@@ -1,0 +1,8 @@
+{
+  "id": "food_match",
+  "title": "Ken midä šyöy?",
+  "relation_key": "eats",
+  "entity_type": "animal",
+  "option_type": "food",
+  "options_count": 3
+}

@@ -1,0 +1,62 @@
+{
+  "dog": {
+    "krl": "koira",
+    "ru": "собака",
+    "category": "animal",
+    "image": "assets/images/animals/dog.png"
+  },
+  "cat": {
+    "krl": "kazi",
+    "ru": "кошка",
+    "category": "animal",
+    "image": "assets/images/animals/cat.png"
+  },
+  "mouse": {
+    "krl": "hiiri",
+    "ru": "мышь",
+    "category": "animal",
+    "image": "assets/images/animals/mouse.png"
+  },
+  "bear": {
+    "krl": "kondie",
+    "ru": "медведь",
+    "category": "animal",
+    "image": "assets/images/animals/bear.png"
+  },
+  "cow": {
+    "krl": "lehmä",
+    "ru": "корова",
+    "category": "animal",
+    "image": "assets/images/animals/cow.png"
+  },
+  "moose": {
+    "krl": "hirvi",
+    "ru": "лось",
+    "category": "animal",
+    "image": "assets/images/animals/moose.png"
+  },
+  "bird": {
+    "krl": "lindu",
+    "ru": "птица",
+    "category": "animal",
+    "image": "assets/images/animals/bird.png"
+  },
+  "squirrel": {
+    "krl": "orava",
+    "ru": "белка",
+    "category": "animal",
+    "image": "assets/images/animals/squirrel.png"
+  },
+  "duck": {
+    "krl": "šorža",
+    "ru": "утка",
+    "category": "animal",
+    "image": "assets/images/animals/duck.png"
+  },
+  "butterfly": {
+    "krl": "liipukka",
+    "ru": "бабочка",
+    "category": "animal",
+    "image": "assets/images/animals/butterfly.png"
+  }
+}

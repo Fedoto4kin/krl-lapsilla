@@ -1,0 +1,62 @@
+{
+  "bug": {
+    "krl": "börö",
+    "ru": "жук",
+    "category": "food",
+    "image": "assets/images/food/bug.png"
+  },
+  "grass": {
+    "krl": "heinä",
+    "ru": "трава",
+    "category": "food",
+    "image": "assets/images/food/grass.png"
+  },
+  "grain": {
+    "krl": "jyvä",
+    "ru": "зерно",
+    "category": "food",
+    "image": "assets/images/food/grain.png"
+  },
+  "flower_pollen": {
+    "krl": "kukkapölyne",
+    "ru": "цветочная пыльца",
+    "category": "food",
+    "image": "assets/images/food/flower_pollen.png"
+  },
+  "algae": {
+    "krl": "liiva",
+    "ru": "водоросли",
+    "category": "food",
+    "image": "assets/images/food/algae.png"
+  },
+  "bone": {
+    "krl": "luut",
+    "ru": "кость",
+    "category": "food",
+    "image": "assets/images/food/bone.png"
+  },
+  "milk": {
+    "krl": "maido",
+    "ru": "молоко",
+    "category": "food",
+    "image": "assets/images/food/milk.png"
+  },
+  "honey": {
+    "krl": "mezi",
+    "ru": "мёд",
+    "category": "food",
+    "image": "assets/images/food/honey.png"
+  },
+  "nut": {
+    "krl": "orieha",
+    "ru": "орех",
+    "category": "food",
+    "image": "assets/images/food/nut.png"
+  },
+  "mushroom": {
+    "krl": "šieni",
+    "ru": "гриб",
+    "category": "food",
+    "image": "assets/images/food/mushroom.png"
+  }
+}

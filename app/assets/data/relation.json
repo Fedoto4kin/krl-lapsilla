@@ -1,0 +1,52 @@
+{
+  "dog": {
+    "eats": "bone",
+    "home": null,
+    "baby": null
+  },
+  "cat": {
+    "eats": "milk",
+    "home": null,
+    "baby": null
+  },
+  "mouse": {
+    "eats": "grain",
+    "home": null,
+    "baby": null
+  },
+  "bear": {
+    "eats": "honey",
+    "home": null,
+    "baby": null
+  },
+  "cow": {
+    "eats": "grass",
+    "home": null,
+    "baby": null
+  },
+  "moose": {
+    "eats": "mushroom",
+    "home": null,
+    "baby": null
+  },
+  "bird": {
+    "eats": "bug",
+    "home": null,
+    "baby": null
+  },
+  "squirrel": {
+    "eats": "nut",
+    "home": null,
+    "baby": null
+  },
+  "duck": {
+    "eats": "algae",
+    "home": null,
+    "baby": null
+  },
+  "butterfly": {
+    "eats": "flower_pollen",
+    "home": null,
+    "baby": null
+  }
+}

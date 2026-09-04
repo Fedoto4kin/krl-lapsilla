@@ -1,0 +1,46 @@
+{
+  "title": "Ken midä šyöy?",
+  "buttons": [
+    {
+      "text": "Vapaha tutkiččendu",
+      "subtext": "Свободное исследование",
+      "color": [0.11, 0.62, 0.46, 1],
+      "enabled": true,
+      "action": "explore",
+      "entity_type": "animal",
+      "relation_key": "eats"
+    },
+    {
+      "text": "Ken midä šyöy?",
+      "subtext": "Накорми животное",
+      "color": [0.22, 0.54, 0.87, 1],
+      "enabled": true,
+      "action": "game",
+      "config": "games/food_match.json"
+    },
+    {
+      "text": "Vedä ja pudota",
+      "subtext": "Drag-and-drop",
+      "color": [0.73, 0.46, 0.14, 1],
+      "enabled": false,
+      "action": "stub",
+      "target": "stub_home"
+    },
+    {
+      "text": "Mitä šyöy ken?",
+      "subtext": "Обратная игра",
+      "color": [0.64, 0.18, 0.18, 1],
+      "enabled": false,
+      "action": "stub",
+      "target": "stub_home"
+    },
+    {
+      "text": "Lopuš",
+      "subtext": "Игра завершение",
+      "color": [0.64, 0.18, 0.18, 1],
+      "enabled": false,
+      "action": "stub",
+      "target": "stub_home"
+    }
+  ]
+}

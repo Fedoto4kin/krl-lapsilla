@@ -1,0 +1,14 @@
+from widgets.nav_button import NavButton
+
+
+class NextButton(NavButton):
+    def __init__(self, **kwargs):
+        super().__init__(source="assets/images/ui/next.png", **kwargs)
+        self._callback = None
+
+    def set_callback(self, callback):
+        self._callback = callback
+
+    def on_release(self):
+        if self._callback:
+            self._callback()
