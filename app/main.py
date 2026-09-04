@@ -12,11 +12,12 @@ from screens.menu.stub_screen import StubScreen
 from screens.game.match_game_screen import MatchGameScreen
 from screens.game.explore_screen import ExploreScreen
 
-from services import MatchService, ExploreService
+from services import MatchService, ExploreService, AudioService
 
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(BASE_DIR, "assets", "data")
+ASSETS_DIR = os.path.join(BASE_DIR, "assets")
 
 
 def load_json(filename):
@@ -41,6 +42,7 @@ class GameApp(App):
         self.relations = None
         self.entities_food = None
         self.entities_animals = None
+        self.audio = None
 
     def build(self):
         self.title = "Karielan keildä lapšilla"
@@ -48,6 +50,7 @@ class GameApp(App):
         self.entities_animals = load_json("entities_animals.json")
         self.entities_food = load_json("entities_food.json")
         self.relations = load_json("relation.json")
+        self.audio = AudioService(ASSETS_DIR)
 
         self.nav = NavigationStack()
         self.sm = ScreenManager()

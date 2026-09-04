@@ -29,11 +29,14 @@ class UIStyle:
     SPACING_MD = dp(10)
 
     # карточки
-    CARD_HEIGHT = dp(200)
+    CARD_HEIGHT = dp(360)
     CARD_RADIUS = dp(12)
     CARD_PADDING = dp(8)
-    CARD_LABEL_HEIGHT = dp(48)
-    CARD_TOP_PADDING = dp(24)
+    CARD_TOP_PADDING = dp(32)
+    CARD_BOTTOM_PADDING = dp(20)
+    CARD_LABEL_HEIGHT = dp(52)
+    CARD_LABEL_FONT = sp(22)  # FONT_MD +10%
+    CARD_LABEL_GAP = dp(10)   # отступ между картинкой и словом
 
     # карта игр
     NODE_RADIUS = dp(48)
@@ -52,6 +55,17 @@ class UIStyle:
     GRID_SPACING = dp(12)
     GRID_PADDING_TOP = dp(120)
     GRID_PADDING_SIDE = dp(16)
+
+    # match feedback
+    MATCH_PULSE_SCALE = 1.12
+    MATCH_CORRECT_HOLD = 0.85
+    # hold after wrong reveal before reverse flip (proxy until audio duration)
+    MATCH_WRONG_HOLD = 0.9
+
+    # explore / audio placeholders (until real SoundLoader duration)
+    EXPLORE_ENLARGE_SCALE = 1.2
+    EXPLORE_FLIP_PAUSE = 0.35
+    AUDIO_PLACEHOLDER_DURATION = 0.85
 
     @staticmethod
     def animate_hover(widget):

@@ -31,10 +31,11 @@ app/
 │       └── explore_screen.py    # Свободное исследование (flip-карточки)
 ├── services/
 │   ├── match_service.py
-│   └── explore_service.py
+│   ├── explore_service.py
+│   └── audio_service.py         # каркас playback (no-op / resolve path)
 ├── widgets/
 │   ├── back_button.py / next_button.py / nav_button.py
-│   ├── menu_button.py / map_node.py / flip_card.py
+│   ├── menu_button.py / map_node.py / flip_card.py / match_option_card.py
 │   ├── labeled_image.py / hover_behavior.py / ui_style.py
 ├── configs/
 │   ├── menus/food_games_map.json
@@ -42,7 +43,7 @@ app/
 └── assets/
     ├── data/                    # entities_*.json, relation.json
     ├── images/{animals,food,home,baby,common,ui}/
-    └── audio/{animals,food,home,baby}/   # каталоги есть, playback нет
+    └── audio/{animals,food,home,baby}/   # AudioService каркас; файлы по id
 ```
 
 ## 3. Навигация
@@ -203,6 +204,6 @@ RELATION_MAP = {
 См. актуальный список в [`STATUS.md`](STATUS.md). Важное для агентов:
 
 - `home` / `baby` в `RELATION_MAP`, но JSON/load/`get_entities` не готовы
-- Аудиокаталоги пустые, playback не реализован
+- `AudioService` есть; реальный SoundLoader и состав озвучки — TBD
 - Прогресс узлов карты (серый/жёлтый/зелёный) в UI не персистится
 - Киоск / PIN / buildozer — не начаты

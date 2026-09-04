@@ -43,6 +43,13 @@ class MatchService:
             "progress": f"{self.index}/{len(self.sequence)}"
         }
 
+    def partner_of(self, related_id: str):
+        """Entity linked to related_id via relation_key (e.g. honey → bear)."""
+        for entity, rel in self.relations.items():
+            if rel.get(self.relation_key) == related_id:
+                return entity
+        return None
+
     def reset(self):
         """Перезапуск последовательности"""
         random.shuffle(self.sequence)

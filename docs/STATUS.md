@@ -40,8 +40,8 @@
 
 | Механика | Статус | Где |
 |----------|--------|-----|
-| Свободное исследование (tap / flip) | done | `ExploreScreen` + `FlipCard` |
-| Найди пару (match) | done | `MatchGameScreen` |
+| Свободное исследование (tap / flip) | done | enlarge+name → pause → flip → track → shrink |
+| Найди пару (match) | done | pulse + ✓/✕; wrong → flip = пара к выбранному (не к заданию) |
 | Drag and drop | stub | узел на карте еды, `enabled: false` |
 | Обратная игра (еда→животное) | stub | узел disabled |
 | Игра-завершение категории | stub | узел disabled |
@@ -58,7 +58,7 @@
 | relation.json (eats) | done | home/baby = null |
 | Images animals/food | done | |
 | Images home/baby | todo | каталоги пустые |
-| Audio playback | todo | каталоги `assets/audio/*` пустые |
+| Audio playback | partial | `AudioService` каркас (no-op); что озвучивать — TBD; файлы подключать в `assets/audio/` |
 | Прогресс карты (цвета узлов) | todo | цвет задаётся в JSON статически |
 | Автовозврат при бездействии | todo | киоск |
 
