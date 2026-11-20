@@ -15,6 +15,7 @@ PHRASE_CAPS = {
     "da": "DA",
     "verno": "VERNO",
     "oigie": "OIGIE",
+    "toži": "TOŽI",
     "ei": "EI",
     "valehuš": "VALEHUŠ",
 }

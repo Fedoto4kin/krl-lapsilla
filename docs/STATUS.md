@@ -61,7 +61,7 @@
 | relation.json (eats) | done | home/baby = null |
 | Images animals/food | done | |
 | Images home/baby | todo | каталоги пустые |
-| Audio playback | done | paplay + ogg; все 10 пар eats озвучены; bone=`luu`; верно→random hyvin/ka/da/verno/oigie; ошибка→random ei/valehuš |
+| Audio playback | done | paplay + ogg; все 10 пар eats озвучены; bone=`luu`; match: ошибка→только ei/valehuš; верно→hyvin/ka/da/verno/oigie/toži → затем слово ответа |
 | Прогресс карты (цвета узлов) | todo | цвет задаётся в JSON статически |
 | Автовозврат при бездействии | todo | киоск |
 
@@ -85,6 +85,6 @@
 - Контент home/baby ещё не создан (лексика + картинки + relation)
 - Озвучка: курс «Miun harpaukšet karielan kieleh» → MHKK `miun-harpaukset` → `tools/import_audio_from_mhkk.py` → `assets/audio/` (см. CONTENT_RULES)
 - Пары eats: утка→`veziheinä`; курица→`šättä` (вместо бабочки/`kukkapölyne`)
-- Верно: random `hyvin`/`ka`/`da`/`verno`/`oigie`; ошибка: random `ei`/`valehuš`
+- Верно: random `hyvin`/`ka`/`da`/`verno`/`oigie`/`toži`; ошибка: random `ei`/`valehuš`
 
 - В ТЗ упоминаются `mobile.json` / kiosk configs — в репозитории их нет

@@ -29,7 +29,7 @@
 
 - Берём только слово с **точным** `word_clean` из MHKK; ничего не синтезируем и не подменяем «похожим» клипом.
 - Если в MHKK нет речи для `krl` сущности — файл не появляется; UI: mute / исключение из match (см. ниже).
-- Фразы обратной связи (`hyvin`, `ka`, `da`, `verno`, `oigie`, `ei`, `valehuš`, …) — те же правила, список в таблице ниже.
+- Фразы обратной связи (`hyvin`, `ka`, `da`, `verno`, `oigie`, `toži`, `ei`, `valehuš`, …) — те же правила, список в таблице ниже.
 
 ## Запреты для LLM и разработчиков
 
@@ -55,6 +55,7 @@
 | `phrases/da.ogg` | MHKK `da` | Пул верного |
 | `phrases/verno.ogg` | MHKK `verno` | Пул верного |
 | `phrases/oigie.ogg` | MHKK `oigie` | Пул верного |
+| `phrases/toži.ogg` | MHKK `toži` | Пул верного («правда») |
 | `phrases/ei.ogg` | MHKK `ei` | Пул неверного (random) |
 | `phrases/valehuš.ogg` | MHKK `valehuš` | Пул неверного |
 | `phrases/molocca.ogg` | MHKK `moločča` | **Не** для ошибки; в UI не играет |

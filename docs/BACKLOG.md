@@ -29,7 +29,7 @@
 |---|--------|-------------|
 | 0.1 | `[x]` Реальный playback (`SoundLoader` в `AudioService`) | импорт: `tools/import_audio_from_mhkk.py` |
 | 0.2 | `[x]` Озвучка названий при tap (explore / match) | все 10 пар eats из MHKK |
-| 0.3 | `[~]` Подтверждение верного / мягкая фраза при ошибке | random `hyvin`/`ka`/`da`/`verno`/`oigie`; ошибка `ei`/`valehuš` |
+| 0.3 | `[~]` Подтверждение верного / мягкая фраза при ошибке | random `hyvin`/`ka`/`da`/`verno`/`oigie`/`toži`; ошибка `ei`/`valehuš` |
 | 0.3a | `[ ]` Комикс-облако при фразе результата (ПРОПИСНЫЕ, тонкий контур как map-bg, акварель; с правого края страницы) | прототип: `widgets/comic_bubble.py`, флаг `MatchGameScreen.SHOW_FEEDBACK_BUBBLE` (сейчас `False`) |
 | 0.4 | `[~]` Включить reverse match на карте еды (`enabled: true`) | сервис готов |
 | 0.5 | `[ ]` Цвета узлов карты по прогрессу: серый / жёлтый / зелёный | персист прогресса |

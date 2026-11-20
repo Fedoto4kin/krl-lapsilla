@@ -15,7 +15,7 @@ from screens.base.base_screen import BaseScreen
 
 
 class MatchGameScreen(BaseScreen):
-    CORRECT_PHRASES = ("hyvin", "ka", "da", "verno", "oigie")
+    CORRECT_PHRASES = ("hyvin", "ka", "da", "verno", "oigie", "toži")
     WRONG_PHRASES = ("ei", "valehuš")
     # Prototype off until polish (see docs/BACKLOG.md — comic feedback bubble)
     SHOW_FEEDBACK_BUBBLE = False
@@ -230,20 +230,11 @@ class MatchGameScreen(BaseScreen):
             return
 
         self.input_locked = True
-
-        def after_name():
-            if chosen_key == self.correct_option:
-                self._feedback_correct(card)
-            else:
-                self._feedback_wrong(card, chosen_key)
-
-        audio = self._audio()
-        if audio and self._has(self._option_folder, chosen_key):
-            audio.play_entity(
-                self._option_folder, chosen_key, on_complete=after_name
-            )
+        # Wrong: reaction only. Correct: reaction, then answer name audio.
+        if chosen_key == self.correct_option:
+            self._feedback_correct(card)
         else:
-            after_name()
+            self._feedback_wrong(card, chosen_key)
 
     def _place_bubble(self, *_):
         """Tail tip against the right page edge; body sits just inside."""
@@ -280,15 +271,30 @@ class MatchGameScreen(BaseScreen):
                 if chosen:
                     self._show_bubble(chosen, "ok")
             else:
-                self._hold_ev = Clock.schedule_once(
-                    self._next_round, UIStyle.MATCH_CORRECT_HOLD
-                )
+                after_phrase()
 
         def after_phrase():
             self._hide_bubble()
-            self._hold_ev = Clock.schedule_once(self._next_round, 0.25)
+            self._play_answer_then_next()
 
         card.enlarge(on_complete=after_enlarge)
+
+    def _play_answer_then_next(self):
+        """After correct reaction: speak the answer word, then next round."""
+        audio = self._audio()
+        answer_id = self.correct_option
+
+        def go_next(*_):
+            self._hold_ev = Clock.schedule_once(self._next_round, 0.25)
+
+        if audio and self._has(self._option_folder, answer_id):
+            audio.play_entity(
+                self._option_folder, answer_id, on_complete=go_next
+            )
+        else:
+            self._hold_ev = Clock.schedule_once(
+                self._next_round, UIStyle.MATCH_CORRECT_HOLD
+            )
 
     def _feedback_wrong(self, card: MatchOptionCard, chosen_key: str):
         app = App.get_running_app()

@@ -38,6 +38,7 @@ PHRASES = {
     "da": "da",
     "verno": "verno",
     "oigie": "oigie",
+    "toži": "toži",  # правда / истина
     # wrong-answer pool
     "ei": "ei",
     "valehuš": "valehuš",
