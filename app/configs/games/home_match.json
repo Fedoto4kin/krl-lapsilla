@@ -4,5 +4,8 @@
   "relation_key": "home",
   "entity_type": "animal",
   "option_type": "home",
-  "options_count": 3
+  "options_count": 3,
+  "alternatives": {
+    "pike": ["lake"]
+  }
 }
