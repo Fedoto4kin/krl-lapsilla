@@ -114,6 +114,7 @@
 | `entity_type` | Вопрос: ключ для `get_entities` |
 | `option_type` | Варианты ответа: ключ для `get_entities` |
 | `options_count` | Число кнопок-ответов (обычно 3) |
+| `alternatives` | Необязательно. Объект «id вопроса → список id ответов, которые тоже верны». Каноническая пара в `relation.json` не дублируется. Пример: в `home_match_reverse.json` у `coop` альтернатива `hen` — курица в выборе засчитывается, прямая игра по-прежнему спрашивает только петуха |
 
 Направление match:
 
@@ -182,6 +183,7 @@
 {
   "entity": "cat",
   "correct": "milk",
+  "accepted": ["milk"],
   "options": ["milk", "fish", "grass"],
   "progress": "3/10"
 }

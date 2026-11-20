@@ -58,5 +58,53 @@
     "ru": "курица",
     "category": "animal",
     "image": "assets/images/animals/hen.png"
+  },
+  "wolf": {
+    "krl": "hukka",
+    "ru": "волк",
+    "category": "animal",
+    "image": "assets/images/animals/wolf.png"
+  },
+  "rooster": {
+    "krl": "kukko",
+    "ru": "петух",
+    "category": "animal",
+    "image": "assets/images/animals/rooster.png"
+  },
+  "bee": {
+    "krl": "čola",
+    "ru": "пчела",
+    "category": "animal",
+    "image": "assets/images/animals/bee.png"
+  },
+  "crow": {
+    "krl": "broni",
+    "ru": "ворона",
+    "category": "animal",
+    "image": "assets/images/animals/crow.png"
+  },
+  "pike": {
+    "krl": "haugi",
+    "ru": "щука",
+    "category": "animal",
+    "image": "assets/images/animals/pike.png"
+  },
+  "goat": {
+    "krl": "čiba",
+    "ru": "коза",
+    "category": "animal",
+    "image": "assets/images/animals/goat.png"
+  },
+  "horse": {
+    "krl": "hebone",
+    "ru": "лошадь",
+    "category": "animal",
+    "image": "assets/images/animals/horse.png"
+  },
+  "sheep": {
+    "krl": "lammaš",
+    "ru": "овца",
+    "category": "animal",
+    "image": "assets/images/animals/sheep.png"
   }
 }

@@ -1,0 +1,62 @@
+{
+  "burrow": {
+    "krl": "nora",
+    "ru": "нора",
+    "category": "home",
+    "image": "assets/images/home/burrow.png"
+  },
+  "coop": {
+    "krl": "koda",
+    "ru": "курятник",
+    "category": "home",
+    "image": "assets/images/home/coop.png"
+  },
+  "yard": {
+    "krl": "tanhuo",
+    "ru": "скотный двор",
+    "category": "home",
+    "image": "assets/images/home/yard.png"
+  },
+  "hive": {
+    "krl": "čolapačaš",
+    "ru": "улей",
+    "category": "home",
+    "image": "assets/images/home/hive.png"
+  },
+  "hollow": {
+    "krl": "liukku",
+    "ru": "дупло",
+    "category": "home",
+    "image": "assets/images/home/hollow.png"
+  },
+  "nest": {
+    "krl": "pežo",
+    "ru": "гнездо",
+    "category": "home",
+    "image": "assets/images/home/nest.png"
+  },
+  "river": {
+    "krl": "jogi",
+    "ru": "река",
+    "category": "home",
+    "image": "assets/images/home/river.png"
+  },
+  "house": {
+    "krl": "talo",
+    "ru": "дом",
+    "category": "home",
+    "image": "assets/images/home/house.png"
+  },
+  "shed": {
+    "krl": "liävä",
+    "ru": "хлев",
+    "category": "home",
+    "image": "assets/images/home/shed.png"
+  },
+  "lake": {
+    "krl": "järvi",
+    "ru": "озеро",
+    "category": "home",
+    "image": "assets/images/home/lake.png"
+  }
+}

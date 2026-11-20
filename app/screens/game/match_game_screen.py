@@ -42,6 +42,7 @@ class MatchGameScreen(BaseScreen):
             "match",
             entity_type=config["entity_type"],
             option_type=config["option_type"],
+            alternatives=config.get("alternatives"),
         )
         self._apply_audio_filter()
 
@@ -112,6 +113,7 @@ class MatchGameScreen(BaseScreen):
 
         self.current_entity = round_data["entity"]
         self.correct_option = round_data["correct"]
+        self.accepted = set(round_data.get("accepted") or [self.correct_option])
         self.options = round_data["options"]
         self.option_type = option_type
         self.entity_type = entity_type
@@ -230,8 +232,10 @@ class MatchGameScreen(BaseScreen):
             return
 
         self.input_locked = True
-        # Wrong: reaction only. Correct: reaction, then answer name audio.
-        if chosen_key == self.correct_option:
+        # Wrong: reaction only. Correct: reaction, then the chosen word.
+        # Alternatives from the game manifest count as correct too.
+        if chosen_key in self.accepted:
+            self._spoken_answer = chosen_key
             self._feedback_correct(card)
         else:
             self._feedback_wrong(card, chosen_key)
@@ -282,7 +286,7 @@ class MatchGameScreen(BaseScreen):
     def _play_answer_then_next(self):
         """After correct reaction: speak the answer word, then next round."""
         audio = self._audio()
-        answer_id = self.correct_option
+        answer_id = getattr(self, "_spoken_answer", None) or self.correct_option
 
         def go_next(*_):
             self._hold_ev = Clock.schedule_once(self._next_round, 0.25)

@@ -1,0 +1,8 @@
+{
+  "id": "home_match",
+  "title": "Ken missä eläy?",
+  "relation_key": "home",
+  "entity_type": "animal",
+  "option_type": "home",
+  "options_count": 3
+}

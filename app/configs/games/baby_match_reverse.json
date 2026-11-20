@@ -1,0 +1,8 @@
+{
+  "id": "baby_match_reverse",
+  "title": "Poigazet da zvierit",
+  "relation_key": "baby",
+  "entity_type": "baby",
+  "option_type": "animal",
+  "options_count": 3
+}

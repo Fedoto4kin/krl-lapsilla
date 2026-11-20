@@ -9,6 +9,7 @@ class MatchService:
         relations,
         relation_key,
         direction="forward",
+        alternatives=None,
     ):
         self.subject_entities = subject_entities
         self.related_entities = related_entities
@@ -27,7 +28,9 @@ class MatchService:
             ]
             self._option_pool = related_entities
         elif direction == "reverse":
-            # Question = related (food); answer = subject (animal)
+            # Question = related (home); answer = subject (animal).
+            # Pool stays the whole subject type. Extra true answers
+            # (hen for a coop) are listed in `alternatives`, not hidden.
             seen = set()
             self.sequence = []
             for entity, rel in relations.items():
@@ -44,6 +47,7 @@ class MatchService:
         else:
             raise ValueError(f"Unknown direction: {direction!r}")
 
+        self.alternatives = self._normalize_alternatives(alternatives)
         random.shuffle(self.sequence)
         self.index = 0
 
@@ -70,9 +74,51 @@ class MatchService:
         return {
             "entity": entity,
             "correct": correct,
+            "accepted": self.accepted_ids(entity, correct),
             "options": options,
             "progress": f"{self.index}/{len(self.sequence)}",
         }
+
+    def accepted_ids(self, question_id: str, correct: str):
+        """Canonical answer plus manifest alternatives still in the pool."""
+        accepted = [correct]
+        for alt in self.alternatives.get(question_id, []):
+            if alt != correct and alt in self._option_pool and alt not in accepted:
+                accepted.append(alt)
+        return accepted
+
+    def _normalize_alternatives(self, alternatives):
+        if not alternatives:
+            return {}
+        if not isinstance(alternatives, dict):
+            raise ValueError(
+                "alternatives must be an object of question id → [option ids]"
+            )
+        questions = set(self.sequence)
+        cleaned = {}
+        for question_id, extra in alternatives.items():
+            if not isinstance(extra, list) or not all(
+                isinstance(item, str) for item in extra
+            ):
+                raise ValueError(
+                    f"alternatives[{question_id!r}] must be a list of ids"
+                )
+            if question_id not in questions:
+                raise ValueError(
+                    f"alternatives key {question_id!r} is not a question "
+                    f"for relation {self.relation_key!r}"
+                )
+            ids = []
+            for eid in extra:
+                if eid not in self._option_pool:
+                    raise ValueError(
+                        f"alternative {eid!r} for {question_id!r} "
+                        f"is not in the option pool"
+                    )
+                if eid not in ids:
+                    ids.append(eid)
+            cleaned[question_id] = ids
+        return cleaned
 
     def partner_of(self, related_id: str):
         """Subject linked to related_id via relation_key (e.g. honey → bear)."""

@@ -12,6 +12,7 @@
 6. [`docs/RECIPES.md`](docs/RECIPES.md) — пошаговые рецепты расширения
 7. При продуктовых/UX вопросах: [`Техническое задание.md`](Техническое%20задание.md), [`docs/PRODUCT_BRIEF.md`](docs/PRODUCT_BRIEF.md), [`docs/CONTENT_RULES.md`](docs/CONTENT_RULES.md)
 8. Визуал и генерация ассетов: [`docs/ART_GUIDE.md`](docs/ART_GUIDE.md), рефы [`docs/art_refs/`](docs/art_refs/)
+9. Черновик пар home/baby (озвучка MHKK): [`docs/LEXICON_HOME_BABY.md`](docs/LEXICON_HOME_BABY.md)
 
 Корень приложения: `app/`. Запуск: `cd app && python main.py`.
 

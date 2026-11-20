@@ -1,0 +1,57 @@
+{
+  "title": "Zvierit da poigazet",
+  "layout": {
+    "map_height_factor": 1.9,
+    "positions": [
+      [0.47, 0.10],
+      [0.63, 0.35],
+      [0.28, 0.48],
+      [0.6, 0.66],
+      [0.31, 0.91]
+    ],
+    "trail_color": [0.95, 0.75, 0.65, 1]
+  },
+  "buttons": [
+    {
+      "text": "Vapaha tutkiččendu",
+      "subtext": "Свободное исследование",
+      "color": [0.11, 0.62, 0.46, 1],
+      "enabled": true,
+      "action": "explore",
+      "entity_type": "animal",
+      "relation_key": "baby"
+    },
+    {
+      "text": "Zvierit da poigazet",
+      "subtext": "Найди детёныша",
+      "color": [0.22, 0.54, 0.87, 1],
+      "enabled": true,
+      "action": "match",
+      "config": "games/baby_match.json"
+    },
+    {
+      "text": "Poigazet da zvierit",
+      "subtext": "Обратная игра",
+      "color": [0.64, 0.18, 0.18, 1],
+      "enabled": true,
+      "action": "match",
+      "config": "games/baby_match_reverse.json"
+    },
+    {
+      "text": "Vedä ja pudota",
+      "subtext": "Drag-and-drop",
+      "color": [0.73, 0.46, 0.14, 1],
+      "enabled": false,
+      "action": "stub",
+      "target": "stub_baby"
+    },
+    {
+      "text": "Lopuš",
+      "subtext": "Игра завершение",
+      "color": [0.64, 0.18, 0.18, 1],
+      "enabled": false,
+      "action": "stub",
+      "target": "stub_baby"
+    }
+  ]
+}

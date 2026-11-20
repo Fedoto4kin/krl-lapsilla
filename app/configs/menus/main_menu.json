@@ -11,15 +11,15 @@
       "title": "Ken missä eläy?",
       "subtitle": "Кто где живёт?",
       "ink": [0.20, 0.42, 0.78, 1],
-      "action": "stub",
-      "target": "stub_home"
+      "action": "menu",
+      "config": "menus/home_games_map.json"
     },
     {
       "title": "Zvierit da poigazet",
       "subtitle": "Животные и детёныши",
       "ink": [0.78, 0.38, 0.22, 1],
-      "action": "stub",
-      "target": "stub_baby"
+      "action": "menu",
+      "config": "menus/baby_games_map.json"
     }
   ]
 }

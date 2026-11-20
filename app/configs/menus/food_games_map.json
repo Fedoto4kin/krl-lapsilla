@@ -30,20 +30,20 @@
       "config": "games/food_match.json"
     },
     {
+      "text": "Mitä šyöy ken?",
+      "subtext": "Обратная игра",
+      "color": [0.64, 0.18, 0.18, 1],
+      "enabled": true,
+      "action": "match",
+      "config": "games/food_match_reverse.json"
+    },
+    {
       "text": "Vedä ja pudota",
       "subtext": "Drag-and-drop",
       "color": [0.73, 0.46, 0.14, 1],
       "enabled": false,
       "action": "stub",
       "target": "stub_home"
-    },
-    {
-      "text": "Mitä šyöy ken?",
-      "subtext": "Обратная игра",
-      "color": [0.64, 0.18, 0.18, 1],
-      "enabled": false,
-      "action": "match",
-      "config": "games/food_match_reverse.json"
     },
     {
       "text": "Lopuš",

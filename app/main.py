@@ -66,6 +66,7 @@ class GameApp(App):
         service_type: str,
         entity_type: str = None,
         option_type: str = None,
+        alternatives: dict = None,
     ):
         if relation_key not in RELATION_MAP:
             raise ValueError(f"Unknown relation_key: {relation_key}")
@@ -96,6 +97,7 @@ class GameApp(App):
                 relations=self.relations,
                 relation_key=relation_key,
                 direction=direction,
+                alternatives=alternatives,
             )
         elif service_type == "explore":
             return ExploreService(

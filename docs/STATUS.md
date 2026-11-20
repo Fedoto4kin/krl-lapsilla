@@ -33,11 +33,11 @@
 
 | Тема | Меню | Данные | Explore | Match |
 |------|-------|--------|---------|-------|
-| Животное — еда (`eats`) | done | done | done | done (+ reverse конфиг, узел disabled) |
-| Животное — жилище (`home`) | stub | todo | todo | todo |
-| Животное — детёныш (`baby`) | stub | todo | todo | todo |
+| Животное — еда (`eats`) | done | done | done | done (+ reverse на карте) |
+| Животное — жилище (`home`) | done | done | done | done (+ reverse) |
+| Животное — детёныш (`baby`) | done | done | done | done (+ reverse; 5 пар) |
 
-`RELATION_MAP` / `ENTITY_FILES` содержат `home`/`baby`; файлов entities нет → `get_service` бросает `ValueError`. В `relation.json` поля `null`.
+Карты: `home_games_map.json`, `baby_games_map.json`. Лексика: [`LEXICON_HOME_BABY.md`](LEXICON_HOME_BABY.md). Картинки новых animals, home и baby — акварельные карточки по ART_GUIDE.
 
 ## Механики (ТЗ)
 
@@ -45,7 +45,7 @@
 |----------|--------|-----|
 | Свободное исследование (tap / flip) | done | enlarge+name → pause → flip → track → shrink |
 | Найди пару (match) | done | pulse + ✓/✕; wrong → flip = пара к выбранному |
-| Обратная игра (еда→животное) | partial | сервис+JSON готовы; узел на карте `enabled: false` |
+| Обратная игра (еда→животное) | done | 3-й узел карты еды; `food_match_reverse.json` |
 | Drag and drop | stub | узел на карте еды, `enabled: false` |
 | Игра-завершение категории | stub | узел disabled |
 | Найди по звуку | todo | нужен audio playback |
@@ -57,11 +57,12 @@
 
 | Область | Статус | Заметки |
 |---------|--------|---------|
-| entities_animals / food | done | 10 животных, 10 видов еды |
-| relation.json (eats) | done | home/baby = null |
-| Images animals/food | done | |
-| Images home/baby | todo | каталоги пустые |
-| Audio playback | done | paplay + ogg; все 10 пар eats озвучены; bone=`luu`; match: ошибка→только ei/valehuš; верно→hyvin/ka/da/verno/oigie/toži → затем слово ответа |
+| entities_animals / food | done | eats: 10 животных; всего animals 18 (+ home/baby) |
+| entities_home / baby | done | 10 home + 5 baby; [`LEXICON_HOME_BABY.md`](LEXICON_HOME_BABY.md) |
+| relation.json | done | eats + home×10 + baby×5; прочие `null` |
+| Images animals/food | done | eats-набор и новые animals (wolf…sheep) |
+| Images home/baby | done | 10 home + 5 baby |
+| Audio playback | done | eats+home+baby из MHKK (0 missing); match: ei/valehuš / hyvin… → слово ответа |
 | Прогресс карты (цвета узлов) | todo | цвет задаётся в JSON статически |
 | Автовозврат при бездействии | todo | киоск |
 
@@ -77,12 +78,12 @@
 | `docs/RECIPES.md` | How-to |
 | `docs/PRODUCT_BRIEF.md` | Продукт кратко |
 | `docs/CONTENT_RULES.md` | Лингвистика |
+| `docs/LEXICON_HOME_BABY.md` | Черновик пар home/baby + gaps MHKK |
 | `Техническое задание.md` | Полное ТЗ |
 | `app/tech-doc.MD` | Указатель → ARCHITECTURE |
 
 ## Известные баги / долги кода
 
-- Контент home/baby ещё не создан (лексика + картинки + relation)
 - Озвучка: курс «Miun harpaukšet karielan kieleh» → MHKK `miun-harpaukset` → `tools/import_audio_from_mhkk.py` → `assets/audio/` (см. CONTENT_RULES)
 - Пары eats: утка→`veziheinä`; курица→`šättä` (вместо бабочки/`kukkapölyne`)
 - Верно: random `hyvin`/`ka`/`da`/`verno`/`oigie`/`toži`; ошибка: random `ei`/`valehuš`

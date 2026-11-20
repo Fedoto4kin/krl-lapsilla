@@ -6,7 +6,7 @@
   },
   "cat": {
     "eats": "milk",
-    "home": null,
+    "home": "house",
     "baby": null
   },
   "mouse": {
@@ -21,8 +21,8 @@
   },
   "cow": {
     "eats": "grass",
-    "home": null,
-    "baby": null
+    "home": "yard",
+    "baby": "calf"
   },
   "moose": {
     "eats": "mushroom",
@@ -36,17 +36,57 @@
   },
   "squirrel": {
     "eats": "nut",
-    "home": null,
+    "home": "hollow",
     "baby": null
   },
   "duck": {
     "eats": "water_grass",
-    "home": null,
+    "home": "lake",
     "baby": null
   },
   "hen": {
     "eats": "earthworm",
     "home": null,
+    "baby": "chick"
+  },
+  "wolf": {
+    "eats": null,
+    "home": "burrow",
     "baby": null
+  },
+  "rooster": {
+    "eats": null,
+    "home": "coop",
+    "baby": null
+  },
+  "bee": {
+    "eats": null,
+    "home": "hive",
+    "baby": null
+  },
+  "crow": {
+    "eats": null,
+    "home": "nest",
+    "baby": null
+  },
+  "pike": {
+    "eats": null,
+    "home": "river",
+    "baby": null
+  },
+  "goat": {
+    "eats": null,
+    "home": "shed",
+    "baby": "kid"
+  },
+  "horse": {
+    "eats": null,
+    "home": null,
+    "baby": "foal"
+  },
+  "sheep": {
+    "eats": null,
+    "home": null,
+    "baby": "lamb"
   }
 }

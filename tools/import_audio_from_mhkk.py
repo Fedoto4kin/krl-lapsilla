@@ -28,6 +28,8 @@ DEFAULT_MHKK = Path(
 TYPE_FOLDER = {
     "animal": "animals",
     "food": "food",
+    "home": "home",
+    "baby": "baby",
 }
 
 # Local phrase id → MHKK word_clean
@@ -53,7 +55,11 @@ def load_entities():
     for path, etype in (
         (DATA / "entities_animals.json", "animal"),
         (DATA / "entities_food.json", "food"),
+        (DATA / "entities_home.json", "home"),
+        (DATA / "entities_baby.json", "baby"),
     ):
+        if not path.is_file():
+            continue
         data = json.loads(path.read_text(encoding="utf-8"))
         folder = TYPE_FOLDER[etype]
         for eid, meta in data.items():

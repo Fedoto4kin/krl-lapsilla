@@ -46,6 +46,8 @@
 3. Связать в `relation.json`.
 4. Озвучка: только импорт из MHKK в `assets/audio/<folder>/<entity_id>.ogg` (folders: animals, food, home, baby, phrases). Не класть произвольные записи и не генерировать TTS.
 
+Темы **home / baby**: утверждённый черновик пар и gaps — [`LEXICON_HOME_BABY.md`](LEXICON_HOME_BABY.md). Не подставлять голый `poiga` как карточку детёныша; сложения `*poiga` — только при точном `word_clean` в MHKK.
+
 ## Аудио-фразы обратной связи
 
 | Файл | Источник | Примечание |

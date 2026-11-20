@@ -1,0 +1,32 @@
+{
+  "calf": {
+    "krl": "važa",
+    "ru": "телёнок",
+    "category": "baby",
+    "image": "assets/images/baby/calf.png"
+  },
+  "foal": {
+    "krl": "varža",
+    "ru": "жеребёнок",
+    "category": "baby",
+    "image": "assets/images/baby/foal.png"
+  },
+  "lamb": {
+    "krl": "bira",
+    "ru": "ягнёнок",
+    "category": "baby",
+    "image": "assets/images/baby/lamb.png"
+  },
+  "kid": {
+    "krl": "čibanpoiga",
+    "ru": "козлёнок",
+    "category": "baby",
+    "image": "assets/images/baby/kid.png"
+  },
+  "chick": {
+    "krl": "tipa",
+    "ru": "цыплёнок",
+    "category": "baby",
+    "image": "assets/images/baby/chick.png"
+  }
+}

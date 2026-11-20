@@ -3,6 +3,7 @@ import math
 from kivy.metrics import dp
 from kivy.uix.behaviors import ButtonBehavior
 from kivy.uix.boxlayout import BoxLayout
+from kivy.uix.widget import Widget
 from kivy.graphics import Color, RoundedRectangle, Line
 
 from widgets.hover_behavior import HoverBehavior
@@ -92,7 +93,7 @@ class MenuButton(HoverBehavior, ButtonBehavior, BoxLayout):
         super().__init__(
             orientation="vertical",
             padding=(dp(16), dp(10)),
-            spacing=dp(2),
+            spacing=dp(0),
             **kwargs
         )
         self._pressed = False
@@ -113,14 +114,16 @@ class MenuButton(HoverBehavior, ButtonBehavior, BoxLayout):
                 close=True,
             )
 
-        # Crisp ink letters + soft pastel bloom (readable on frosted cards)
+        # Crisp ink letters + soft pastel bloom (readable on frosted cards).
+        # Fixed line heights + spacers: title/subtitle sit close, pair centered.
         self._title = WatercolorText(
             text=title,
             font_size=font_size,
             fill=ink,
             glow=glow,
             bold=True,
-            size_hint=(1, 0.62),
+            size_hint=(1, None),
+            height=font_size * 1.25,
         )
         sub_fill = (
             min(ink[0] * 0.75 + 0.08, 0.55),
@@ -135,10 +138,13 @@ class MenuButton(HoverBehavior, ButtonBehavior, BoxLayout):
             glow=sub_glow,
             bold=False,
             italic=True,
-            size_hint=(1, 0.38),
+            size_hint=(1, None),
+            height=UIStyle.FONT_MD * 1.2,
         )
+        self.add_widget(Widget(size_hint=(1, 1)))
         self.add_widget(self._title)
         self.add_widget(self._subtitle)
+        self.add_widget(Widget(size_hint=(1, 1)))
 
         self.bind(pos=self._update_graphics, size=self._update_graphics)
         self.bind(state=self._on_state)

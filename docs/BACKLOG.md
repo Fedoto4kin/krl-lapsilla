@@ -15,7 +15,7 @@
 |---------|-----|
 | Каркас | NavigationStack, BaseScreen, config-меню, registry, paths, `get_service` |
 | Тема еда | entities animals/food, relation `eats`, картинки |
-| Механики | explore, match forward; reverse — сервис+JSON, узел disabled |
+| Механики | explore, match forward + reverse на карте еды |
 | Аудио | SoundLoader; 17/20 сущностей еды; phrases `hyvin` / `molocca`; explore+match |
 | Платформа | desktop Kivy |
 
@@ -31,7 +31,7 @@
 | 0.2 | `[x]` Озвучка названий при tap (explore / match) | все 10 пар eats из MHKK |
 | 0.3 | `[~]` Подтверждение верного / мягкая фраза при ошибке | random `hyvin`/`ka`/`da`/`verno`/`oigie`/`toži`; ошибка `ei`/`valehuš` |
 | 0.3a | `[ ]` Комикс-облако при фразе результата (ПРОПИСНЫЕ, тонкий контур как map-bg, акварель; с правого края страницы) | прототип: `widgets/comic_bubble.py`, флаг `MatchGameScreen.SHOW_FEEDBACK_BUBBLE` (сейчас `False`) |
-| 0.4 | `[~]` Включить reverse match на карте еды (`enabled: true`) | сервис готов |
+| 0.4 | `[x]` Включить reverse match на карте еды (`enabled: true`) | сервис готов |
 | 0.5 | `[ ]` Цвета узлов карты по прогрессу: серый / жёлтый / зелёный | персист прогресса |
 | 0.6 | `[ ]` Progress-bar доли пройденных игр в категории | 0.5 |
 | 0.7 | `[ ]` После успеха: узел зелёный + короткая согласованная фраза | 0.5, лексика |
@@ -48,8 +48,8 @@
 
 | # | Пункт | Зависимости |
 |---|--------|-------------|
-| 1.1 | `[ ]` Тема `home`: entities + relation + картинки + menu map + explore + match | лексика + медиа |
-| 1.2 | `[ ]` Тема `baby`: то же | лексика + медиа |
+| 1.1 | `[x]` Тема `home`: меню+explore+match+audio+картинки | [`LEXICON_HOME_BABY.md`](LEXICON_HOME_BABY.md) |
+| 1.2 | `[x]` Тема `baby`: то же (5 пар) | тот же файл |
 | 1.3 | `[ ]` Главное меню: пиктограммы (миска / крыша / сердечко), hit ≥120×120 | ассеты иконок |
 
 ### Механики
@@ -131,5 +131,5 @@ flowchart LR
 
 ## Рекомендуемый следующий шаг
 
-**0.4** — включить reverse match на карте (`enabled: true`).  
-Параллельно: уточнить форму «Hyviin!» у контент-ответственного (сейчас proxy `hyvin`).
+**0.3a** — комикс-облако при фразе результата match (прототип есть, флаг `SHOW_FEEDBACK_BUBBLE`).  
+Либо **0.5** — цвета узлов карты по прогрессу.

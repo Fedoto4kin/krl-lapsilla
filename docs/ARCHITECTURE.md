@@ -163,18 +163,19 @@ RELATION_MAP = {
 
 `GameApp.build()` заполняет `self.entities[type]` только для существующих файлов.
 
-### get_service(relation_key, service_type, entity_type=None, option_type=None)
+### get_service(relation_key, service_type, entity_type=None, option_type=None, alternatives=None)
 
-- `"match"` → `MatchService(subject, related, relations, relation_key, direction)`  
-  direction: `forward` если `(entity_type, option_type) == RELATION_MAP[key]`, иначе `reverse`
+- `"match"` → `MatchService(subject, related, relations, relation_key, direction, alternatives)`  
+  direction: `forward` если `(entity_type, option_type) == RELATION_MAP[key]`, иначе `reverse`  
+  `alternatives`: из game config, вопрос → дополнительные верные id ответов
 - `"explore"` → `ExploreService(subject, relations, relation_key, related)`
 - Незагруженный пул → явный `ValueError`
 
 ### MatchService
 
 - **forward**: sequence = subject ids с ненулевым relation; options = related pool
-- **reverse**: sequence = уникальные related ids; options = subject pool
-- `new_round(options_count)` → `{entity, correct, options, progress}` или `None`
+- **reverse**: sequence = уникальные related ids; options = весь пул субъектов. Лишние верные ответы не выкидываются из пула, а перечислены в `alternatives` конфига игры (курятник → ещё и курица)
+- `new_round(options_count)` → `{entity, correct, accepted, options, progress}` или `None`. `accepted` — канонический ответ плюс альтернативы
 - `partner_of(related_id)` / `counterpart_for_wrong(chosen)` — для wrong-flip
 - `reset()` — перемешать и с начала
 
