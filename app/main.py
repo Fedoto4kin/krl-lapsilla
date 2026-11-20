@@ -24,6 +24,8 @@ class GameApp(App):
         self.relations = None
         self.entities = {}
         self.audio = None
+        # Turntable focus on main menu (radians); survives leave/re-enter.
+        self.main_menu_angle = 0.0
 
     def build(self):
         self.title = "Karielan keildä lapšilla"

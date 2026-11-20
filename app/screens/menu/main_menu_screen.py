@@ -1,44 +1,50 @@
-from kivy.uix.boxlayout import BoxLayout
 from kivy.app import App
 
 from paths import load_config
 from screens.base.base_screen import BaseScreen
-from widgets.menu_button import MenuButton
-from widgets.ui_style import UIStyle
+from widgets.theme_carousel import ThemeCarousel
 
 
 class MainMenuScreen(BaseScreen):
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self._carousel = None
+
     def on_enter(self):
-        self.clear_widgets()
         self._back_btn.opacity = 0
         self._back_btn.disabled = True
 
-        cfg = load_config("menus/main_menu.json")
+        app = App.get_running_app()
+        saved = float(getattr(app, "main_menu_angle", 0.0))
 
-        root = BoxLayout(
-            orientation="vertical",
-            padding=UIStyle.PADDING_LG,
-            spacing=UIStyle.SPACING_LG
-        )
-
-        palette = UIStyle.MENU_INK_COLORS
-        for i, item in enumerate(cfg.get("items", [])):
-            ink = item.get("ink", palette[i % len(palette)])
-            btn = MenuButton(
-                title=item.get("title") or item.get("text", ""),
-                subtitle=item.get("subtitle", ""),
-                ink=ink,
-                font_size=UIStyle.FONT_XL,
-                size_hint=(1, 0.25),
+        if self._carousel is None:
+            cfg = load_config("menus/main_menu.json")
+            self._carousel = ThemeCarousel(
+                items=cfg.get("items", []),
+                on_select=self._handle_item,
+                size_hint=(1, 1),
+                angle=saved,
             )
-            btn.bind(on_release=lambda _, it=item: self._handle_item(it))
-            root.add_widget(btn)
+            self._carousel.bind(angle=self._persist_angle)
+            self.add_widget(self._carousel)
+        elif abs(self._carousel.angle - saved) > 1e-6:
+            self._carousel.angle = saved
 
-        self.add_widget(root)
+    def on_leave(self, *args):
+        self._persist_angle()
+        super().on_leave(*args)
+
+    def _persist_angle(self, *_):
+        if self._carousel is None:
+            return
+        app = App.get_running_app()
+        if app is not None:
+            app.main_menu_angle = float(self._carousel.angle)
 
     def _handle_item(self, item: dict):
         action = item["action"]
         app = App.get_running_app()
+        self._persist_angle()
         if action == "menu":
             self._open_menu(item["config"])
         elif action == "stub":

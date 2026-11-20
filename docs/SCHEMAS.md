@@ -19,9 +19,13 @@
 | `title` | string | да | Заголовок (карельский) |
 | `subtitle` | string | нет | Подпись (русский) |
 | `ink` | `[r,g,b,a]` | нет | Цвет букв / акварельного свечения |
+| `icon_big` | string | нет | Крупная иконка темы; путь от `assets/images/` (напр. `animals/cow.png`) |
+| `icon_small` | string | нет | Маленькая иконка справа-снизу; путь от `assets/images/` |
 | `action` | string | да | `menu` \| `stub` |
 | `config` | string | для `menu` | Путь к menu map |
 | `target` | string | для `stub` | Имя экрана в ScreenManager |
+
+UI: карусель-вертушка (карточки по эллипсу, передняя крупнее). Тап по центру открывает тему; swipe / тап по боковой — поворот.
 
 ---
 
