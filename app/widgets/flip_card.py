@@ -18,6 +18,11 @@ class FlipCard(FloatLayout, ButtonBehavior):
     visual_scale = NumericProperty(1.0)  # whole card (match feedback)
     image_scale = NumericProperty(1.0)   # image only (explore)
 
+    _MARK_ICON = {
+        "ok": "assets/images/ui/yes.png",
+        "bad": "assets/images/ui/no.png",
+    }
+
     def __init__(self, front_image: str, front_label: str,
                  back_image: str, back_label: str,
                  front_muted=False, back_muted=False, **kwargs):
@@ -69,6 +74,17 @@ class FlipCard(FloatLayout, ButtonBehavior):
         )
         self.back_widget.opacity = 0
         self.add_widget(self.back_widget)
+
+        self.mark = Image(
+            source="",
+            size_hint=(None, None),
+            size=(dp(72), dp(72)),
+            opacity=0,
+            allow_stretch=True,
+            keep_ratio=True,
+        )
+        self.add_widget(self.mark)
+        self.bind(pos=self._place_mark, size=self._place_mark)
 
         self.bind(size=self._update_sides, pos=self._update_sides)
 
@@ -176,6 +192,30 @@ class FlipCard(FloatLayout, ButtonBehavior):
         self.add_widget(self.back_widget)
         self._update_sides()
         self._apply_image_scale()
+        self._raise_mark()
+
+    def _place_mark(self, *_):
+        # Top-left; nudged down/in so more of the mark sits on the image
+        self.mark.top = self.top - dp(18)
+        self.mark.x = self.x + dp(6) + self.mark.width * 0.5
+
+    def _raise_mark(self):
+        if self.mark.parent is self:
+            self.remove_widget(self.mark)
+            self.add_widget(self.mark)
+
+    def show_mark(self, kind: str):
+        rel = self._MARK_ICON.get(kind)
+        if not rel:
+            self.clear_mark()
+            return
+        self.mark.source = asset_path(rel)
+        self.mark.opacity = 1
+        self._raise_mark()
+
+    def clear_mark(self):
+        self.mark.opacity = 0
+        self.mark.source = ""
 
     def _update_bg(self, *_):
         self.bg_rect.pos = self.pos

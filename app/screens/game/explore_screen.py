@@ -214,6 +214,7 @@ class ExploreScreen(BaseScreen):
                 self.current_open = card
                 if card.meta.get("counts_for_progress", True):
                     self.flipped_cards.add(id(card))
+                    card.show_mark("ok")
             else:
                 if self.current_open is card:
                     self.current_open = None
