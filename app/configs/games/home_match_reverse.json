@@ -11,6 +11,7 @@
     "burrow": ["mouse"],
     "house": ["dog"],
     "yard": ["horse", "sheep"],
-    "shed": ["horse", "sheep"]
+    "shed": ["horse", "sheep"],
+    "lake": ["pike"]
   }
 }

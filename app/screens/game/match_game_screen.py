@@ -266,7 +266,6 @@ class MatchGameScreen(BaseScreen):
 
     def _feedback_correct(self, card: MatchOptionCard):
         def after_enlarge():
-            card.show_mark("ok")
             audio = self._audio()
             if audio and audio.available_phrases(self.CORRECT_PHRASES):
                 chosen = audio.play_random_phrase(
@@ -279,6 +278,7 @@ class MatchGameScreen(BaseScreen):
 
         def after_phrase():
             self._hide_bubble()
+            card.show_mark("ok")
             self._play_answer_then_next()
 
         card.enlarge(on_complete=after_enlarge)
@@ -309,9 +309,15 @@ class MatchGameScreen(BaseScreen):
             else None
         )
         if not partner_data:
-            card.show_mark("bad")
+            def after_wrong_phrase():
+                card.show_mark("bad")
+                self._hold_ev = Clock.schedule_once(
+                    lambda *_: self._unlock_after_wrong(card),
+                    0.25,
+                )
+
             self._play_wrong_phrase_then(
-                lambda: self._unlock_after_wrong(card),
+                after_wrong_phrase,
                 UIStyle.MATCH_WRONG_HOLD,
             )
             return
@@ -319,6 +325,9 @@ class MatchGameScreen(BaseScreen):
         partner_muted = not self._has(self._entity_folder, partner_id)
 
         def after_pulse():
+            self._play_wrong_phrase_then(after_phrase, UIStyle.MATCH_WRONG_HOLD)
+
+        def after_phrase():
             card.show_mark("bad")
             card.set_back_content(
                 partner_data["image"], partner_data["krl"], muted=partner_muted
@@ -326,7 +335,9 @@ class MatchGameScreen(BaseScreen):
             card.flip_to_back(on_complete=after_reveal)
 
         def after_reveal():
-            self._play_wrong_phrase_then(start_reverse, UIStyle.MATCH_WRONG_HOLD)
+            self._hold_ev = Clock.schedule_once(
+                lambda *_: start_reverse(), UIStyle.MATCH_WRONG_HOLD
+            )
 
         def start_reverse():
             card.flip_to_front(on_complete=lambda: self._unlock_after_wrong(card))

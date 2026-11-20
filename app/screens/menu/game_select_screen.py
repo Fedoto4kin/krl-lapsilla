@@ -2,7 +2,6 @@ from kivy.uix.scrollview import ScrollView
 from kivy.uix.floatlayout import FloatLayout
 from kivy.graphics import Color, Line, Ellipse, Rectangle
 from kivy.app import App
-from kivy.clock import Clock
 from kivy.core.window import Window
 
 from paths import asset_path, load_config
@@ -66,12 +65,8 @@ class GameSelectScreen(BaseScreen):
 
     def start_with_config(self, config_path: str):
         self.menu_config = load_config(config_path)
-
-    def on_enter(self):
-        if not self.menu_config:
-            return
-        self.clear_widgets()
-        Clock.schedule_once(self._build_map, 0)
+        # Rebuild before navigation so the transition shows the new trail colour.
+        self._build_map()
 
     def _layout_settings(self):
         layout_cfg = self.menu_config.get("layout") or {}
@@ -93,7 +88,9 @@ class GameSelectScreen(BaseScreen):
         max_ry = max(p[1] for p in rel_positions) if rel_positions else 1.0
         ry_span = max(max_ry, 1.0)
         map_height = Window.height * height_factor * ry_span
-        screen_width = self.width
+        # Window.width: self.width can still be the default 100 on first open
+        # before ScreenManager has laid the screen out.
+        screen_width = Window.width
 
         scroll = ScrollView(do_scroll_x=False, size_hint=(1, 1))
         layout = FloatLayout(
