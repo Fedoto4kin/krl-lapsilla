@@ -54,7 +54,7 @@ class LabeledImage(ButtonBehavior, BoxLayout):
         self.add_widget(img_slot)
 
         self.add_widget(Label(
-            text=label,
+            text=(label or "").upper(),
             font_size=font_size,
             bold=True,
             color=(0, 0, 0, 1),

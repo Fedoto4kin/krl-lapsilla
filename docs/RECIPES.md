@@ -112,6 +112,7 @@
 - Фон карты игр: `common/select_game_background.png`
 - Навигационные иконки: `assets/images/ui/back.png`, `next.png`
 - Пути ассетов резолвятся через `paths.asset_path` (не зависят от cwd)
+- Карточки сущностей: канон `{id}.png`, заглушка `{id}.stub.png` — см. [`ART_GUIDE.md`](ART_GUIDE.md)
 
 ---
 

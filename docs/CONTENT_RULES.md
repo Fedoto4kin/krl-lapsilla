@@ -6,9 +6,30 @@
 
 ## Источники истины
 
-1. Книжка-раскладушка серии «Karielan keildä lapšilla» — лексическая база.
+1. Книжка-раскладушка серии «Karielan keildä lapšilla» — лексическая база (не визуальный эталон; картинки — [`ART_GUIDE.md`](ART_GUIDE.md)).
 2. Список слов согласован с д. фил. н. **Новак И. П.** (КарНЦ РАН), носитель тверского диалекта.
-3. Аудио — из курса **«Miun harpaukšet karielan kieleh»** (И. Новак, И. Комиссарова); в репозитории клипы копируются из MHKK lexicon (`tools/import_audio_from_mhkk.py`) в `app/assets/audio/`.
+3. Аудио — см. раздел **«Откуда озвучка»** ниже.
+
+## Откуда озвучка
+
+Единственный источник речи в приложении — записи курса  
+**«Miun harpaukšet karielan kieleh»** (И. П. Новак, И. Комиссарова), тверской диалект.
+
+| Что | Где |
+|-----|-----|
+| Курс / контент | «Miun harpaukšet karielan kieleh» |
+| Техническая копия лексикона и mp3 | репозиторий **MHKK** `miun-harpaukset` (типичный путь на машине разработки: `/home/tolli/Projects/KRL/karielankieleh/miun-harpaukset`) |
+| Fixture слов + привязка к speech | `miun-harpaukset/app/lexicon/fixtures/lexicon.json` (`word_clean` ↔ файл речи) |
+| Сырые клипы | `miun-harpaukset/app/media/…` (часто `.mp3`) |
+| Импорт в игру | `tools/import_audio_from_mhkk.py` — точное совпадение `krl` / phrase id с `word_clean`, перекодировка **mp3→ogg** |
+| Клипы в сборке | `app/assets/audio/{animals,food,phrases}/<id>.ogg` |
+| Playback | `AudioService` (paplay/ffplay + ogg), не TTS |
+
+Правила импорта:
+
+- Берём только слово с **точным** `word_clean` из MHKK; ничего не синтезируем и не подменяем «похожим» клипом.
+- Если в MHKK нет речи для `krl` сущности — файл не появляется; UI: mute / исключение из match (см. ниже).
+- Фразы обратной связи (`hyvin`, `ka`, `da`, `verno`, `oigie`, `ei`, `valehuš`, …) — те же правила, список в таблице ниже.
 
 ## Запреты для LLM и разработчиков
 
@@ -23,7 +44,7 @@
 1. Взять форму из согласованного списка / у контент-ответственного.
 2. Записать в `entities_*.json`: `krl`, `ru`, `image`.
 3. Связать в `relation.json`.
-4. Озвучка: `assets/audio/<folder>/<entity_id>.ogg` (предпочтительно; folders: animals, food, home, baby). Импорт: `tools/import_audio_from_mhkk.py` копирует из MHKK и перекодирует mp3→ogg — сырые MHKK mp3 на этой машине часто не играют через Pulse/SDL2.
+4. Озвучка: только импорт из MHKK в `assets/audio/<folder>/<entity_id>.ogg` (folders: animals, food, home, baby, phrases). Не класть произвольные записи и не генерировать TTS.
 
 ## Аудио-фразы обратной связи
 

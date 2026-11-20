@@ -17,17 +17,17 @@
     "category": "food",
     "image": "assets/images/food/grain.png"
   },
-  "flower_pollen": {
-    "krl": "kukkapölyne",
-    "ru": "цветочная пыльца",
+  "water_grass": {
+    "krl": "veziheinä",
+    "ru": "водная трава",
     "category": "food",
-    "image": "assets/images/food/flower_pollen.png"
+    "image": "assets/images/food/water_grass.png"
   },
-  "algae": {
-    "krl": "liiva",
-    "ru": "водоросли",
+  "earthworm": {
+    "krl": "šättä",
+    "ru": "дождевой червь",
     "category": "food",
-    "image": "assets/images/food/algae.png"
+    "image": "assets/images/food/earthworm.png"
   },
   "bone": {
     "krl": "luu",

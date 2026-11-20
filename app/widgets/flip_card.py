@@ -169,7 +169,7 @@ class FlipCard(FloatLayout, ButtonBehavior):
         side.add_widget(img_slot)
 
         side.add_widget(Label(
-            text=label,
+            text=(label or "").upper(),
             font_size=UIStyle.CARD_LABEL_FONT,
             bold=True,
             color=(0.1, 0.1, 0.1, 1),

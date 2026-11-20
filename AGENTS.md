@@ -11,6 +11,7 @@
 5. [`docs/SCHEMAS.md`](docs/SCHEMAS.md) — JSON-контракты
 6. [`docs/RECIPES.md`](docs/RECIPES.md) — пошаговые рецепты расширения
 7. При продуктовых/UX вопросах: [`Техническое задание.md`](Техническое%20задание.md), [`docs/PRODUCT_BRIEF.md`](docs/PRODUCT_BRIEF.md), [`docs/CONTENT_RULES.md`](docs/CONTENT_RULES.md)
+8. Визуал и генерация ассетов: [`docs/ART_GUIDE.md`](docs/ART_GUIDE.md), рефы [`docs/art_refs/`](docs/art_refs/)
 
 Корень приложения: `app/`. Запуск: `cd app && python main.py`.
 
@@ -22,7 +23,7 @@
 3. **Сервисы** — через `app.get_service(relation_key, "match"|"explore", …)`. Не хардкодить `eats_service`.
 4. **Сущности** — через `app.get_entities(entity_type)`. Новые типы — ключ в `ENTITY_FILES` (`registry.py`) + JSON-файл.
 5. **Экраны** наследуют `BaseScreen`. Кнопки Back/Next уже на базовом экране.
-6. **Лингвистика** — не выдумывать карельские слова/аудио. См. `docs/CONTENT_RULES.md`.
+6. **Лингвистика** — не выдумывать карельские слова/аудио. Озвучка только из курса «Miun harpaukšet karielan kieleh» через MHKK (`tools/import_audio_from_mhkk.py`). См. `docs/CONTENT_RULES.md` § «Откуда озвучка».
 7. **Не коммитить** `venv/`, `.venv/`, `app/venv/`, IDE-мусор.
 8. Менять только то, что нужно для задачи. Не рефакторить «заодно».
 

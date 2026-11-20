@@ -53,10 +53,10 @@
     "category": "animal",
     "image": "assets/images/animals/duck.png"
   },
-  "butterfly": {
-    "krl": "liipukka",
-    "ru": "бабочка",
+  "hen": {
+    "krl": "kana",
+    "ru": "курица",
     "category": "animal",
-    "image": "assets/images/animals/butterfly.png"
+    "image": "assets/images/animals/hen.png"
   }
 }

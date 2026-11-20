@@ -195,7 +195,7 @@ RELATION_MAP = {
 
 - Playback через `paplay` / `ffplay` (PulseAudio); не Kivy SoundLoader — на desktop SDL2 часто «играет» без звука
 - `resolve` / `has` / `play_entity` / `play_phrase`; папки через `audio_folder(entity_type)`
-- Конвенция: `assets/audio/{animals,food,phrases}/{id}.ogg`; импорт: `tools/import_audio_from_mhkk.py` (mp3→ogg)
+- Источник озвучки: курс «Miun harpaukšet karielan kieleh» → копия в MHKK `miun-harpaukset` → `tools/import_audio_from_mhkk.py` → `assets/audio/{animals,food,phrases}/{id}.ogg` (подробности: `docs/CONTENT_RULES.md`)
 
 ## 6. Данные
 
@@ -235,6 +235,6 @@ RELATION_MAP = {
 См. актуальный список в [`STATUS.md`](STATUS.md). Важное для агентов:
 
 - `home` / `baby` в `RELATION_MAP` / `ENTITY_FILES`, но JSON-файлов ещё нет (fail-fast при `get_service`)
-- `AudioService` есть; реальный SoundLoader и состав озвучки — TBD
+- `AudioService`: paplay/ogg; клипы из MHKK (курс «Miun harpaukšet karielan kieleh») — см. CONTENT_RULES
 - Прогресс узлов карты (серый/жёлтый/зелёный) в UI не персистится
 - Киоск / PIN / buildozer — не начаты

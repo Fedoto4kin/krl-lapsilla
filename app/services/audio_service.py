@@ -40,14 +40,19 @@ class AudioService:
 
     Convention: assets/audio/{category}/{entity_id}.ogg|.wav|.mp3
     Missing files → on_complete after PLACEHOLDER_DURATION.
+
+    PLAYBACK_RATE ≠ 1 → ffmpeg atempo (pitch kept) piped to paplay,
+    or ffplay -af atempo; falls back to normal speed if neither works.
     """
 
     PLACEHOLDER_DURATION = 0.85
+    PLAYBACK_RATE = 1.1  # slight speed-up; atempo keeps pitch
 
     def __init__(self, assets_dir: str):
         self.assets_dir = assets_dir
         self.audio_dir = os.path.join(assets_dir, "audio")
         self._proc = None
+        self._pipe_proc = None  # ffmpeg when piping into paplay
         self._complete_ev = None
         self._poll_ev = None
         self._player_prefix, _ = _which_player()
@@ -90,13 +95,7 @@ class AudioService:
             if self._poll_ev is not None:
                 self._poll_ev.cancel()
                 self._poll_ev = None
-            proc = self._proc
-            self._proc = None
-            if proc is not None and proc.poll() is None:
-                try:
-                    proc.terminate()
-                except Exception:
-                    pass
+            self._kill_procs()
             if on_complete:
                 try:
                     on_complete()
@@ -108,12 +107,13 @@ class AudioService:
             return
 
         try:
-            self._proc = subprocess.Popen(
-                self._player_prefix + [path],
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-            )
+            self._start_player(path)
         except Exception:
+            self._kill_procs()
+            self._complete_ev = Clock.schedule_once(_finish, hold)
+            return
+
+        if self._proc is None:
             self._complete_ev = Clock.schedule_once(_finish, hold)
             return
 
@@ -126,9 +126,74 @@ class AudioService:
                 return False
             return True
 
-        # Complete as soon as paplay exits (no ffprobe delay on the hot path)
+        # Complete as soon as player exits (no ffprobe delay on the hot path)
         self._poll_ev = Clock.schedule_interval(_poll, 0.05)
         self._complete_ev = Clock.schedule_once(_finish, 12.0)  # safety cap
+
+    def _start_player(self, path: str):
+        """Start playback; prefer rate-adjusted path when PLAYBACK_RATE ≠ 1."""
+        rate = float(self.PLAYBACK_RATE or 1.0)
+        use_tempo = abs(rate - 1.0) > 0.001
+
+        if use_tempo and shutil.which("ffmpeg") and shutil.which("paplay"):
+            # atempo: 0.5–2.0 per filter; keeps pitch
+            ff = subprocess.Popen(
+                [
+                    "ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error",
+                    "-i", path,
+                    "-af", f"atempo={rate}",
+                    "-f", "wav", "-",
+                ],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+            )
+            self._pipe_proc = ff
+            self._proc = subprocess.Popen(
+                ["paplay"],
+                stdin=ff.stdout,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+            if ff.stdout is not None:
+                ff.stdout.close()
+            return
+
+        if use_tempo and shutil.which("ffplay"):
+            self._proc = subprocess.Popen(
+                [
+                    "ffplay", "-nodisp", "-autoexit", "-loglevel", "quiet",
+                    "-af", f"atempo={rate}",
+                    path,
+                ],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+            return
+
+        # Normal speed (or no tempo tools available)
+        self._proc = subprocess.Popen(
+            self._player_prefix + [path],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+
+    def _kill_procs(self):
+        for attr in ("_proc", "_pipe_proc"):
+            proc = getattr(self, attr, None)
+            setattr(self, attr, None)
+            if proc is None or proc.poll() is not None:
+                continue
+            try:
+                proc.terminate()
+            except Exception:
+                pass
+            try:
+                proc.wait(timeout=0.5)
+            except Exception:
+                try:
+                    proc.kill()
+                except Exception:
+                    pass
 
     def play_entity(self, category: str, entity_id: str, on_complete=None,
                     placeholder_duration=None):
@@ -175,17 +240,4 @@ class AudioService:
         if self._poll_ev is not None:
             self._poll_ev.cancel()
             self._poll_ev = None
-        proc = self._proc
-        self._proc = None
-        if proc is not None and proc.poll() is None:
-            try:
-                proc.terminate()
-            except Exception:
-                pass
-            try:
-                proc.wait(timeout=0.5)
-            except Exception:
-                try:
-                    proc.kill()
-                except Exception:
-                    pass
+        self._kill_procs()

@@ -40,12 +40,12 @@
     "baby": null
   },
   "duck": {
-    "eats": "algae",
+    "eats": "water_grass",
     "home": null,
     "baby": null
   },
-  "butterfly": {
-    "eats": "flower_pollen",
+  "hen": {
+    "eats": "earthworm",
     "home": null,
     "baby": null
   }
