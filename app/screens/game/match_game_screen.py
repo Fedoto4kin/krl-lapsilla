@@ -22,6 +22,7 @@ class MatchGameScreen(BaseScreen):
         self.round_running = False
         self.input_locked = False
         self.buttons = {}
+        self.subject_widget = None
         self._hold_ev = None
 
     def start_with_config(self, config: dict):
@@ -127,6 +128,7 @@ class MatchGameScreen(BaseScreen):
             muted=subject_muted,
         )
         subject.bind(on_release=lambda *_: self._play_subject())
+        self.subject_widget = subject
         layout.add_widget(subject)
 
         row = BoxLayout(
@@ -153,6 +155,46 @@ class MatchGameScreen(BaseScreen):
 
         layout.add_widget(row)
         self.add_widget(layout)
+        # Next frame: paint normal size first, then normal → big → normal
+        self.input_locked = True
+        Clock.schedule_once(self._announce_subject, 0)
+
+    def _announce_subject(self, *_):
+        """Cycle: normal → enlarge while name plays → shrink back."""
+        subject = getattr(self, "subject_widget", None)
+        if subject is None or not self.round_running:
+            return
+
+        self.input_locked = True
+        subject.image_scale = 1.0
+
+        def unlock():
+            if self.round_running:
+                self.input_locked = False
+
+        def after_audio(*_):
+            subject.shrink_image(
+                on_complete=unlock,
+                duration=UIStyle.MATCH_SUBJECT_ENLARGE_DURATION,
+            )
+
+        def begin(*_):
+            subject.enlarge_image(
+                scale=UIStyle.MATCH_SUBJECT_ENLARGE_SCALE,
+                duration=UIStyle.MATCH_SUBJECT_ENLARGE_DURATION,
+            )
+            audio = self._audio()
+            if audio and self._has(self._entity_folder, self.current_entity):
+                audio.play_entity(
+                    self._entity_folder,
+                    self.current_entity,
+                    on_complete=after_audio,
+                )
+            else:
+                Clock.schedule_once(after_audio, 0.45)
+
+        # Brief beat at normal size so the grow is visible
+        Clock.schedule_once(begin, 0.08)
 
     def _play_subject(self):
         if not self.round_running or self.input_locked:

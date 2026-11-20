@@ -1,8 +1,7 @@
 from kivy.uix.boxlayout import BoxLayout
-from kivy.graphics import Rectangle, Color
 from kivy.app import App
 
-from paths import asset_path, load_config
+from paths import load_config
 from screens.base.base_screen import BaseScreen
 from widgets.menu_button import MenuButton
 from widgets.ui_style import UIStyle
@@ -22,24 +21,13 @@ class MainMenuScreen(BaseScreen):
             spacing=UIStyle.SPACING_LG
         )
 
-        bg_src = cfg.get("background", "assets/images/background.png")
-        with root.canvas.before:
-            Color(1, 1, 1, 1)
-            self.bg_rect = Rectangle(
-                source=asset_path(bg_src),
-                pos=root.pos,
-                size=root.size
-            )
-
-        def update_bg(*_):
-            self.bg_rect.pos = root.pos
-            self.bg_rect.size = root.size
-
-        root.bind(pos=update_bg, size=update_bg)
-
-        for item in cfg.get("items", []):
+        palette = UIStyle.MENU_INK_COLORS
+        for i, item in enumerate(cfg.get("items", [])):
+            ink = item.get("ink", palette[i % len(palette)])
             btn = MenuButton(
-                text=item["text"],
+                title=item.get("title") or item.get("text", ""),
+                subtitle=item.get("subtitle", ""),
+                ink=ink,
                 font_size=UIStyle.FONT_XL,
                 size_hint=(1, 0.25),
             )

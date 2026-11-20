@@ -8,14 +8,17 @@
 
 ```json
 {
-  "background": "assets/images/background.png",
   "items": [ /* кнопки сверху вниз */ ]
 }
 ```
 
+Опционально: `"background"` — путь к фону (по умолчанию без фона).
+
 | Поле item | Тип | Обяз. | Описание |
 |-----------|-----|-------|----------|
-| `text` | string | да | Markup для `MenuButton` |
+| `title` | string | да | Заголовок (карельский) |
+| `subtitle` | string | нет | Подпись (русский) |
+| `ink` | `[r,g,b,a]` | нет | Цвет букв / акварельного свечения |
 | `action` | string | да | `menu` \| `stub` |
 | `config` | string | для `menu` | Путь к menu map |
 | `target` | string | для `stub` | Имя экрана в ScreenManager |

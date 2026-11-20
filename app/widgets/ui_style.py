@@ -5,16 +5,25 @@ from kivy.metrics import dp, sp
 class UIStyle:
     TEXT_COLOR = (0, 0, 0, 1)
 
-    BUTTON_BG = (1, 1, 1, 0.25)
-    BUTTON_BG_HOVER = (1, 1, 1, 0.35)
-    BUTTON_BG_DOWN = (1, 1, 1, 0.15)
+    # frosted buttons on map-style line-art background
+    BUTTON_BG = (1, 1, 1, 0.82)
+    BUTTON_BG_HOVER = (1, 1, 1, 0.92)
+    BUTTON_BG_DOWN = (0.96, 0.96, 0.96, 0.9)
 
-    BORDER_COLOR = (1, 1, 1, 1)
-    BORDER_COLOR_HOVER = (1, 1, 1, 1)
-    BORDER_COLOR_DOWN = (0.9, 0.9, 0.9, 1)
+    # ink-like rim (not soft pencil gray)
+    BORDER_COLOR = (0.08, 0.08, 0.1, 1)
+    BORDER_COLOR_HOVER = (0.05, 0.05, 0.07, 1)
+    BORDER_COLOR_DOWN = (0.12, 0.12, 0.14, 1)
 
     RADIUS = dp(25)
-    BORDER_WIDTH = dp(3)
+    BORDER_WIDTH = dp(3.2)
+
+    # акварельные «чернила» заголовков главного меню
+    MENU_INK_COLORS = (
+        (0.12, 0.52, 0.48, 1),  # teal wash
+        (0.20, 0.42, 0.78, 1),  # ultramarine
+        (0.78, 0.38, 0.22, 1),  # warm sienna
+    )
 
     # текст
     FONT_XL = sp(36)    # заголовки кнопок главного меню
@@ -61,6 +70,8 @@ class UIStyle:
     MATCH_CORRECT_HOLD = 0.85
     # hold after wrong reveal before reverse flip (proxy until audio duration)
     MATCH_WRONG_HOLD = 0.9
+    MATCH_SUBJECT_ENLARGE_SCALE = 1.22
+    MATCH_SUBJECT_ENLARGE_DURATION = 0.28
 
     # explore
     EXPLORE_ENLARGE_SCALE = 1.2

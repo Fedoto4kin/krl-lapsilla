@@ -60,4 +60,5 @@
 
 - `assets/images/ui/yes.png` — check-mark by Delapouite, [game-icons.net](https://game-icons.net/), CC BY 3.0  
 - `assets/images/ui/no.png` — cross-mark by Lorc, [game-icons.net](https://game-icons.net/), CC BY 3.0  
+- `assets/images/ui/back.png` / `next.png` — doodle-стрелки (детский sketch-стиль; реф. pngwing painted arrows)  
 - Атрибуция также в `assets/images/ui/ATTRIBUTION_game_icons.txt`

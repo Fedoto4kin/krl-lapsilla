@@ -109,7 +109,7 @@
 
 - Токены: `widgets/ui_style.py`
 - Крупные зоны касания и киоск-UX — из ТЗ (≥60×60 px, минимум текста)
-- Фоновые картинки: `assets/images/background.png`, `common/select_game_background.png`
+- Фон карты игр: `common/select_game_background.png`
 - Навигационные иконки: `assets/images/ui/back.png`, `next.png`
 - Пути ассетов резолвятся через `paths.asset_path` (не зависят от cwd)
 
