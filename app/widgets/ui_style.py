@@ -62,10 +62,10 @@ class UIStyle:
     # hold after wrong reveal before reverse flip (proxy until audio duration)
     MATCH_WRONG_HOLD = 0.9
 
-    # explore / audio placeholders (until real SoundLoader duration)
+    # explore
     EXPLORE_ENLARGE_SCALE = 1.2
-    EXPLORE_FLIP_PAUSE = 0.35
-    AUDIO_PLACEHOLDER_DURATION = 0.85
+    EXPLORE_ENLARGE_DURATION = 0.12
+    EXPLORE_FLIP_PAUSE = 0.12
 
     @staticmethod
     def animate_hover(widget):

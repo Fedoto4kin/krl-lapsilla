@@ -1,6 +1,24 @@
 # JSON-схемы (контракты)
 
-Все пути конфигов относительно `app/configs/`. Загрузка: `os.path.join(CONFIGS_DIR, path)`.
+Все пути конфигов относительно `app/configs/`. Загрузка: `paths.load_config(rel_path)`.
+
+---
+
+## 0. Main menu — `configs/menus/main_menu.json`
+
+```json
+{
+  "background": "assets/images/background.png",
+  "items": [ /* кнопки сверху вниз */ ]
+}
+```
+
+| Поле item | Тип | Обяз. | Описание |
+|-----------|-----|-------|----------|
+| `text` | string | да | Markup для `MenuButton` |
+| `action` | string | да | `menu` \| `stub` |
+| `config` | string | для `menu` | Путь к menu map |
+| `target` | string | для `stub` | Имя экрана в ScreenManager |
 
 ---
 
@@ -11,23 +29,39 @@
 ```json
 {
   "title": "Ken midä šyöy?",
-  "buttons": [ /* узлы на тропе, порядок = порядок на зигзаге */ ]
+  "background": "assets/images/common/select_game_background.png",
+  "layout": {
+    "map_height_factor": 1.9,
+    "positions": [[0.47, 0.10], [0.63, 0.35]],
+    "trail_color": [0.6, 0.85, 0.7, 1]
+  },
+  "buttons": [ /* узлы на тропе */ ]
 }
 ```
+
+### `layout` (все поля опциональны)
+
+| Поле | Default | Описание |
+|------|---------|----------|
+| `positions` | встроенный зигзаг из 5 точек | Относительные `[rx, ry]` |
+| `map_height_factor` | `1.9` | Множитель `Window.height` (растёт, если `ry` > 1) |
+| `trail_color` | зелёный | Цвет тропы RGBA 0..1 |
+
+Если узлов больше, чем позиций, зигзаг **продлевается** автоматически.
 
 ### Поля узла (`buttons[]`)
 
 | Поле | Тип | Обяз. | Описание |
 |------|-----|-------|----------|
 | `text` | string | да | Подпись на узле (обычно карельский) |
-| `subtext` | string | нет | Русская подпись (в UI карты сейчас не рисуется, поле для будущего) |
+| `subtext` | string | нет | Русская подпись (в UI карты сейчас не рисуется) |
 | `color` | `[r,g,b,a]` 0..1 | нет | Цвет узла; default серый |
 | `enabled` | bool | нет | default `true`; `false` → замок, без клика |
-| `action` | string | да | `game` \| `explore` \| `stub` |
+| `action` | string | да | `match` \| `game` \| `explore` \| `stub` |
 
 ### По action
 
-**`action: "game"`**
+**`action: "match"`** (предпочтительно; alias `"game"` устаревший)
 
 | Поле | Описание |
 |------|----------|
@@ -38,7 +72,7 @@
 | Поле | Описание |
 |------|----------|
 | `relation_key` | Ключ в `relation.json`, напр. `"eats"` |
-| `entity_type` | Тип левой стороны пары, напр. `"animal"` (используется сервисом через RELATION_MAP) |
+| `entity_type` | Тип левой стороны пары, напр. `"animal"` |
 
 **`action: "stub"`**
 
@@ -46,13 +80,11 @@
 |------|----------|
 | `target` | Имя экрана в ScreenManager, напр. `"stub_home"` |
 
-### Ограничение UI
-
-На карте зашито до **5** позиций (`ZIGZAG` в `game_select_screen.py`). Лишние кнопки не отображаются. При >5 узлах нужно расширить `ZIGZAG` / высоту карты.
+**Generic:** любое другое `action` при наличии поля `screen` — `go_to(screen)`; если есть `config` и у экрана есть `start_with_config`, конфиг загружается.
 
 ### Эталон
 
-См. `app/configs/menus/food_games_map.json`.
+См. `app/configs/menus/food_games_map.json`, `main_menu.json`.
 
 ---
 
@@ -76,11 +108,17 @@
 | `id` | Уникальный идентификатор |
 | `title` | Отображаемое имя (сейчас почти не используется в UI) |
 | `relation_key` | Ключ в `relation.json` и в `RELATION_MAP` |
-| `entity_type` | Вопрос: ключ для `get_entities` (`animal`, …) |
-| `option_type` | Варианты ответа: ключ для `get_entities` (`food`, …) |
+| `entity_type` | Вопрос: ключ для `get_entities` |
+| `option_type` | Варианты ответа: ключ для `get_entities` |
 | `options_count` | Число кнопок-ответов (обычно 3) |
 
-Эталон: `app/configs/games/food_match.json`.
+Направление match:
+
+- `(entity_type, option_type) == RELATION_MAP[relation_key]` → **forward**
+- наоборот → **reverse**
+- иначе → ошибка
+
+Эталоны: `food_match.json`, `food_match_reverse.json`.
 
 ---
 
@@ -104,10 +142,10 @@
 | `krl` | Слово на тверском карельском (показывается в UI) |
 | `ru` | Русский перевод (для авторов; в match/explore как label не используется) |
 | `category` | Логическая категория |
-| `image` | Путь относительно cwd (`app/`) |
+| `image` | Путь относительно `app/` (резолв через `paths.asset_path`) |
 
 Файлы сейчас: `entities_animals.json`, `entities_food.json`.  
-Планируются: `entities_home.json`, `entities_baby.json`.
+Ключи в `ENTITY_FILES` готовы для `home` / `baby` — файл грузится, если существует.
 
 ---
 
@@ -135,7 +173,7 @@
 
 ### MatchService.new_round(options_count=3)
 
-Успех:
+Успех (forward — вопрос animal, ответ food; reverse — наоборот):
 
 ```json
 {

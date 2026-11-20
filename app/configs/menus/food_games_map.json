@@ -1,5 +1,16 @@
 {
   "title": "Ken midä šyöy?",
+  "layout": {
+    "map_height_factor": 1.9,
+    "positions": [
+      [0.47, 0.10],
+      [0.63, 0.35],
+      [0.28, 0.48],
+      [0.6, 0.66],
+      [0.31, 0.91]
+    ],
+    "trail_color": [0.6, 0.85, 0.7, 1]
+  },
   "buttons": [
     {
       "text": "Vapaha tutkiččendu",
@@ -15,7 +26,7 @@
       "subtext": "Накорми животное",
       "color": [0.22, 0.54, 0.87, 1],
       "enabled": true,
-      "action": "game",
+      "action": "match",
       "config": "games/food_match.json"
     },
     {
@@ -31,8 +42,8 @@
       "subtext": "Обратная игра",
       "color": [0.64, 0.18, 0.18, 1],
       "enabled": false,
-      "action": "stub",
-      "target": "stub_home"
+      "action": "match",
+      "config": "games/food_match_reverse.json"
     },
     {
       "text": "Lopuš",

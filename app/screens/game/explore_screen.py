@@ -4,18 +4,11 @@ from kivy.graphics import Color, Rectangle
 from kivy.app import App
 from kivy.clock import Clock
 
+from registry import RELATION_MAP
 from screens.base.base_screen import BaseScreen
+from services.audio_service import AudioService, audio_folder
 from widgets.flip_card import FlipCard
 from widgets.ui_style import UIStyle
-
-
-# entity_type from menu config → audio folder name
-_AUDIO_FOLDER = {
-    "animal": "animals",
-    "food": "food",
-    "home": "home",
-    "baby": "baby",
-}
 
 
 class ExploreScreen(BaseScreen):
@@ -57,23 +50,38 @@ class ExploreScreen(BaseScreen):
             self._pause_ev.cancel()
             self._pause_ev = None
 
+    def _audio(self):
+        return getattr(App.get_running_app(), "audio", None)
+
     def _build(self):
         app = App.get_running_app()
         relation_key = self.explore_config["relation_key"]
         entity_type = self.explore_config.get("entity_type", "animal")
         service = app.get_service(relation_key, "explore")
         pairs = service.get_pairs()
-        self.total_count = len(pairs)
 
-        # Related side folder from RELATION_MAP second type
-        related_type = {
-            "eats": "food",
-            "home": "home",
-            "baby": "baby",
-        }.get(relation_key, "food")
+        if relation_key not in RELATION_MAP:
+            raise ValueError(f"Unknown relation_key: {relation_key!r}")
+        related_type = RELATION_MAP[relation_key][1]
 
-        front_cat = _AUDIO_FOLDER.get(entity_type, entity_type)
-        back_cat = _AUDIO_FOLDER.get(related_type, related_type)
+        front_cat = audio_folder(entity_type)
+        back_cat = audio_folder(related_type)
+        audio = self._audio()
+
+        voiced = []
+        muted_pairs = []
+        for pair in pairs:
+            front_ok = audio.has(front_cat, pair["key"]) if audio else False
+            back_ok = audio.has(back_cat, pair["related_key"]) if audio else False
+            if front_ok and back_ok:
+                voiced.append((pair, False, False))
+            else:
+                # Dev: still show, but muted and not required for completion
+                muted_pairs.append((pair, not front_ok, not back_ok))
+
+        # Playable study set first; muted leftovers at the end for visibility
+        display = voiced + muted_pairs
+        self.total_count = len(voiced)
 
         scroll = ScrollView(do_scroll_x=False)
 
@@ -100,12 +108,15 @@ class ExploreScreen(BaseScreen):
         )
         grid.bind(minimum_height=grid.setter("height"))
 
-        for pair in pairs:
+        for pair, front_muted, back_muted in display:
+            incomplete = front_muted or back_muted
             card = FlipCard(
                 front_image=pair["data"]["image"],
                 front_label=pair["data"]["krl"],
                 back_image=pair["related_data"]["image"],
                 back_label=pair["related_data"]["krl"],
+                front_muted=front_muted,
+                back_muted=back_muted,
                 size_hint=(1, None),
                 height=UIStyle.CARD_HEIGHT
             )
@@ -114,28 +125,38 @@ class ExploreScreen(BaseScreen):
                 "back_id": pair["related_key"],
                 "front_cat": front_cat,
                 "back_cat": back_cat,
+                "counts_for_progress": not incomplete,
+                "front_muted": front_muted,
+                "back_muted": back_muted,
             }
-            card.set_tap_handler(self._on_card_tap)
+            if incomplete:
+                card.set_locked(True, opacity=0.75)
+            else:
+                card.set_tap_handler(self._on_card_tap)
             grid.add_widget(card)
             self.cards.append(card)
 
         scroll.add_widget(grid)
         self.add_widget(scroll)
 
-    def _audio(self):
-        return getattr(App.get_running_app(), "audio", None)
+        if self.total_count == 0:
+            # Nothing playable — still allow leaving via Back
+            pass
 
-    def _play(self, category, entity_id, on_complete):
+    def _play(self, category, entity_id, on_complete, muted=False):
+        if muted:
+            Clock.schedule_once(lambda *_: on_complete(), 0.05)
+            return
         audio = self._audio()
-        if audio:
+        if audio and audio.has(category, entity_id):
             audio.play_entity(category, entity_id, on_complete=on_complete)
         else:
             Clock.schedule_once(
-                lambda *_: on_complete(), UIStyle.AUDIO_PLACEHOLDER_DURATION
+                lambda *_: on_complete(), AudioService.PLACEHOLDER_DURATION
             )
 
     def _on_card_tap(self, card: FlipCard):
-        if self._busy:
+        if self._busy or getattr(card, "locked", False):
             return
 
         self._busy = True
@@ -151,18 +172,24 @@ class ExploreScreen(BaseScreen):
             self._run_sequence(card)
 
     def _run_sequence(self, card: FlipCard):
-        """Tap flow: enlarge+name → pause → flip (still large) → track → shrink."""
+        """Tap: voice starts immediately; enlarge runs in parallel → pause → flip → …"""
         opening = not card.is_flipped
+        ready = {"name": False, "enlarge": False}
 
-        def after_enlarge():
-            cat = card.meta["front_cat"] if opening else card.meta["back_cat"]
-            eid = card.meta["front_id"] if opening else card.meta["back_id"]
-            self._play(cat, eid, on_complete=after_name)
-
-        def after_name():
+        def after_first_side():
+            if not (ready["name"] and ready["enlarge"]):
+                return
             self._pause_ev = Clock.schedule_once(
                 lambda *_: do_flip(), UIStyle.EXPLORE_FLIP_PAUSE
             )
+
+        def after_name():
+            ready["name"] = True
+            after_first_side()
+
+        def after_enlarge():
+            ready["enlarge"] = True
+            after_first_side()
 
         def do_flip():
             self._pause_ev = None
@@ -174,7 +201,10 @@ class ExploreScreen(BaseScreen):
         def after_flip():
             cat = card.meta["back_cat"] if opening else card.meta["front_cat"]
             eid = card.meta["back_id"] if opening else card.meta["front_id"]
-            self._play(cat, eid, on_complete=after_track)
+            muted = (
+                card.meta["back_muted"] if opening else card.meta["front_muted"]
+            )
+            self._play(cat, eid, on_complete=after_track, muted=muted)
 
         def after_track():
             card.shrink_image(on_complete=finish)
@@ -182,15 +212,21 @@ class ExploreScreen(BaseScreen):
         def finish():
             if opening:
                 self.current_open = card
-                self.flipped_cards.add(id(card))
+                if card.meta.get("counts_for_progress", True):
+                    self.flipped_cards.add(id(card))
             else:
                 if self.current_open is card:
                     self.current_open = None
             self._busy = False
             self._maybe_show_next()
 
+        # Voice first — do not wait for enlarge to finish
+        cat0 = card.meta["front_cat"] if opening else card.meta["back_cat"]
+        eid0 = card.meta["front_id"] if opening else card.meta["back_id"]
+        muted0 = card.meta["front_muted"] if opening else card.meta["back_muted"]
+        self._play(cat0, eid0, on_complete=after_name, muted=muted0)
         card.enlarge_image(on_complete=after_enlarge)
 
     def _maybe_show_next(self):
-        if len(self.flipped_cards) >= self.total_count:
+        if self.total_count and len(self.flipped_cards) >= self.total_count:
             self.show_next(callback=App.get_running_app().go_back)

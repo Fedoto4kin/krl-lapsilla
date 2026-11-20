@@ -1,12 +1,12 @@
 # Karielan Lapšilla — Architecture Spec
 
-Версия 3.0 — сентябрь 2026. Отражает текущий код в `app/`.
+Версия 4.0 — ноябрь 2026. Отражает текущий код в `app/`.
 
 ## 1. Обзор
 
 Модульная образовательная платформа на **Kivy**. Четыре опоры:
 
-- **Menus** — экраны навигации; подменю (карта игр) — из JSON
+- **Menus** — экраны навигации; главное меню и карта игр — из JSON
 - **Games** — переиспользуемые движки (`match`, `explore`)
 - **Configs** — декларативные JSON для меню и игр
 - **Navigation** — стек истории, отдельный от Kivy `ScreenManager`
@@ -17,17 +17,19 @@
 
 ```
 app/
-├── main.py                      # GameApp: данные, сервисы, навигация, ScreenManager
+├── main.py                      # GameApp: registry load, сервисы, навигация, ScreenManager
+├── paths.py                     # BASE_DIR, load_data/load_config, asset_path
+├── registry.py                  # ENTITY_FILES, RELATION_MAP
 ├── navigation/
 │   └── stack.py                 # NavigationStack
 ├── screens/
 │   ├── base/base_screen.py      # BaseScreen + Back/Next
 │   ├── menu/
-│   │   ├── main_menu_screen.py  # Фиксированное главное меню
+│   │   ├── main_menu_screen.py  # Главное меню из JSON
 │   │   ├── game_select_screen.py# Карта игр из JSON
 │   │   └── stub_screen.py       # Заглушка
 │   └── game/
-│       ├── match_game_screen.py # «Найди пару»
+│       ├── match_game_screen.py # «Найди пару» (forward/reverse)
 │       └── explore_screen.py    # Свободное исследование (flip-карточки)
 ├── services/
 │   ├── match_service.py
@@ -38,8 +40,9 @@ app/
 │   ├── menu_button.py / map_node.py / flip_card.py / match_option_card.py
 │   ├── labeled_image.py / hover_behavior.py / ui_style.py
 ├── configs/
+│   ├── menus/main_menu.json
 │   ├── menus/food_games_map.json
-│   └── games/food_match.json
+│   └── games/food_match.json, food_match_reverse.json
 └── assets/
     ├── data/                    # entities_*.json, relation.json
     ├── images/{animals,food,home,baby,common,ui}/
@@ -68,12 +71,13 @@ app.go_back()             # pop + sm.current
 ### Поток
 
 ```
-main_menu
-  └─ go_to("game_select")     # start_with_config("menus/food_games_map.json")
+main_menu                    # configs/menus/main_menu.json
+  └─ action "menu" → game_select + start_with_config(map)
        ├─ action "explore" → go_to("explore")
-       ├─ action "game"    → match_game.start_with_config(cfg) → go_to("match_game")
-       └─ action "stub"    → go_to(target)
-  └─ go_to("stub_home" | "stub_baby")   # темы жилище / детёныши пока заглушки
+       ├─ action "match"|"game" → match_game.start_with_config(cfg) → go_to("match_game")
+       ├─ action "stub"    → go_to(target)
+       └─ иначе + "screen" → generic start_with_config / go_to
+  └─ action "stub" → stub_home | stub_baby
 ```
 
 ### BackButton / NextButton
@@ -89,46 +93,50 @@ main_menu
 - Корень: `FloatLayout`
 - Автоматически держит Back (всегда) и Next (обычно скрыт) поверх контента
 - `add_widget` / `clear_widgets` не снимают Back/Next
-- `set_previous()` — legacy, навигация идёт через стек
 
 ### MainMenuScreen
 
-Фиксированные 3 кнопки. Только «еда» открывает карту:
+Кнопки из `configs/menus/main_menu.json`:
 
-```python
-self._open_menu("menus/food_games_map.json")
-```
-
-Home/baby → stub-экраны.
+| action | Поведение |
+|--------|-----------|
+| `menu` | `game_select.start_with_config(config)` → `go_to("game_select")` |
+| `stub` | `go_to(target)` |
 
 ### GameSelectScreen
 
 Карта (ScrollView + зигзаг узлов `MapNode`). Конфиг: `start_with_config("menus/….json")`.
+
+Опциональный блок `layout`: `positions`, `map_height_factor`, `trail_color`. Если узлов больше позиций — зигзаг продлевается автоматически.
 
 Actions в `_handle_action`:
 
 | action | Поведение |
 |--------|-----------|
 | `stub` | `go_to(btn_cfg["target"])` |
-| `game` | load `btn_cfg["config"]` → `MatchGameScreen.start_with_config` → `go_to("match_game")` |
+| `match` (alias `game`) | load game config → `MatchGameScreen.start_with_config` → `go_to("match_game")` |
 | `explore` | `ExploreScreen.start_with_config(btn_cfg)` → `go_to("explore")` |
+| + поле `screen` | generic: optional `start_with_config` → `go_to(screen)` |
 
 Узлы с `enabled: false` не кликабельны (иконка замка).
 
 ### MatchGameScreen
 
-Движок «животное → N вариантов». Берёт сервис:
+Движок «вопрос → N вариантов». Берёт сервис с направлением из JSON:
 
 ```python
-self.service = app.get_service(config["relation_key"], "match")
-self.service.reset()
+self.service = app.get_service(
+    config["relation_key"], "match",
+    entity_type=config["entity_type"],
+    option_type=config["option_type"],
+)
 ```
 
-При `new_round() is None` → `go_back()`. Верный ответ → подсветка → следующий раунд.
+При `new_round() is None` → `go_back()`. Верный ответ → подсветка → следующий раунд. Неверный → flip к паре выбранного варианта (`counterpart_for_wrong`).
 
 ### ExploreScreen
 
-Пары из `ExploreService.get_pairs()`, UI — `FlipCard`. После всех уникальных флипов — `show_next(go_back)`.
+Пары из `ExploreService.get_pairs()`, UI — `FlipCard`. Related type для audio — из `RELATION_MAP`. После всех уникальных флипов — `show_next(go_back)`.
 
 ### StubScreen
 
@@ -136,26 +144,38 @@ self.service.reset()
 
 ## 5. Сервисы и фабрика
 
-### RELATION_MAP (`main.py`)
+### Registry (`registry.py`)
 
 ```python
+ENTITY_FILES = {
+    "animal": "entities_animals.json",
+    "food": "entities_food.json",
+    "home": "entities_home.json",   # грузится, если файл есть
+    "baby": "entities_baby.json",
+}
+
 RELATION_MAP = {
-    "eats": ("entities_animals", "entities_food"),
-    "home": ("entities_animals", "entities_home"),  # entities не загружены
-    "baby": ("entities_animals", "entities_baby"),  # entities не загружены
+    "eats": ("animal", "food"),
+    "home": ("animal", "home"),
+    "baby": ("animal", "baby"),
 }
 ```
 
-### get_service(relation_key, service_type)
+`GameApp.build()` заполняет `self.entities[type]` только для существующих файлов.
 
-- `"match"` → `MatchService(entities=related, relations, relation_key)`  
-  (варианты ответов из *связанных* сущностей)
-- `"explore"` → `ExploreService(entities, relations, relation_key, related_entities)`
+### get_service(relation_key, service_type, entity_type=None, option_type=None)
+
+- `"match"` → `MatchService(subject, related, relations, relation_key, direction)`  
+  direction: `forward` если `(entity_type, option_type) == RELATION_MAP[key]`, иначе `reverse`
+- `"explore"` → `ExploreService(subject, relations, relation_key, related)`
+- Незагруженный пул → явный `ValueError`
 
 ### MatchService
 
-- Фильтрует entities с ненулевым `relation_key` в `relation.json`
+- **forward**: sequence = subject ids с ненулевым relation; options = related pool
+- **reverse**: sequence = уникальные related ids; options = subject pool
 - `new_round(options_count)` → `{entity, correct, options, progress}` или `None`
+- `partner_of(related_id)` / `counterpart_for_wrong(chosen)` — для wrong-flip
 - `reset()` — перемешать и с начала
 
 ### ExploreService
@@ -164,7 +184,18 @@ RELATION_MAP = {
 
 ### get_entities(entity_type)
 
-Сейчас только `"animal"` и `"food"`. Для home/baby нужно расширить mapping и загрузку в `build()`.
+Только из `self.entities`. Неизвестный / незагруженный тип → `ValueError`.
+
+### Paths (`paths.py`)
+
+- `load_data`, `load_config` — от `BASE_DIR`, не от cwd
+- `asset_path(rel)` — абсолютный путь к ассету; JSON хранит относительные `assets/...`
+
+### AudioService
+
+- Playback через `paplay` / `ffplay` (PulseAudio); не Kivy SoundLoader — на desktop SDL2 часто «играет» без звука
+- `resolve` / `has` / `play_entity` / `play_phrase`; папки через `audio_folder(entity_type)`
+- Конвенция: `assets/audio/{animals,food,phrases}/{id}.ogg`; импорт: `tools/import_audio_from_mhkk.py` (mp3→ogg)
 
 ## 6. Данные
 
@@ -178,6 +209,8 @@ RELATION_MAP = {
   "image": "assets/images/animals/cat.png"
 }
 ```
+
+Путь `image` относительный; UI резолвит через `asset_path`.
 
 ### Relations (`assets/data/relation.json`)
 
@@ -197,13 +230,11 @@ RELATION_MAP = {
 | `FlipCard` | Двусторонняя карточка explore |
 | `UIStyle` | Цвета, радиусы, шрифты, анимации hover |
 
-Пути к ассетам — относительно cwd при запуске из `app/`.
-
 ## 8. Известные ограничения
 
 См. актуальный список в [`STATUS.md`](STATUS.md). Важное для агентов:
 
-- `home` / `baby` в `RELATION_MAP`, но JSON/load/`get_entities` не готовы
+- `home` / `baby` в `RELATION_MAP` / `ENTITY_FILES`, но JSON-файлов ещё нет (fail-fast при `get_service`)
 - `AudioService` есть; реальный SoundLoader и состав озвучки — TBD
 - Прогресс узлов карты (серый/жёлтый/зелёный) в UI не персистится
 - Киоск / PIN / buildozer — не начаты

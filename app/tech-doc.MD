@@ -2,7 +2,7 @@
 
 Актуальная спецификация перенесена в:
 
-**[`docs/ARCHITECTURE.md`](../docs/ARCHITECTURE.md)** (версия 3.0)
+**[`docs/ARCHITECTURE.md`](../docs/ARCHITECTURE.md)** (версия 4.0)
 
 Связанные документы для LLM:
 

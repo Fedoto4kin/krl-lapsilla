@@ -2,6 +2,8 @@ from kivy.uix.boxlayout import BoxLayout
 from kivy.app import App
 from kivy.clock import Clock
 
+from registry import RELATION_MAP
+from services.audio_service import audio_folder
 from widgets.labeled_image import LabeledImage
 from widgets.match_option_card import MatchOptionCard
 from widgets.ui_style import UIStyle
@@ -10,6 +12,9 @@ from screens.base.base_screen import BaseScreen
 
 
 class MatchGameScreen(BaseScreen):
+    CORRECT_PHRASES = ("hyvin", "ka", "da", "verno", "oigie")
+    WRONG_PHRASES = ("ei", "valehuš")
+
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
         self.game_config = None
@@ -19,15 +24,32 @@ class MatchGameScreen(BaseScreen):
         self.buttons = {}
         self._hold_ev = None
 
-    def start_with_config(self, config: dict, previous_screen: str):
+    def start_with_config(self, config: dict):
         self.game_config = config
-        self.set_previous(previous_screen)
         self.round_running = False
         self.input_locked = False
 
         app = App.get_running_app()
-        self.service = app.get_service(config["relation_key"], "match")
-        self.service.reset()
+        self.service = app.get_service(
+            config["relation_key"],
+            "match",
+            entity_type=config["entity_type"],
+            option_type=config["option_type"],
+        )
+        self._apply_audio_filter()
+
+    def _apply_audio_filter(self):
+        """Drop rounds/options where either side of the relation lacks a clip."""
+        audio = self._audio()
+        if not audio or not self.service or not self.game_config:
+            return
+        subject_type, related_type = RELATION_MAP[self.game_config["relation_key"]]
+        subj_folder = audio_folder(subject_type)
+        rel_folder = audio_folder(related_type)
+        self.service.filter_voiced(
+            has_subject=lambda eid, f=subj_folder: audio.has(f, eid),
+            has_related=lambda eid, f=rel_folder: audio.has(f, eid),
+        )
 
     def on_pre_enter(self):
         if self.game_config:
@@ -37,11 +59,21 @@ class MatchGameScreen(BaseScreen):
         self.round_running = False
         self.input_locked = False
         self._cancel_hold()
+        audio = self._audio()
+        if audio:
+            audio.stop()
+
+    def _audio(self):
+        return getattr(App.get_running_app(), "audio", None)
 
     def _cancel_hold(self):
         if self._hold_ev is not None:
             self._hold_ev.cancel()
             self._hold_ev = None
+
+    def _has(self, folder, eid):
+        audio = self._audio()
+        return bool(audio and audio.has(folder, eid))
 
     def _start_round(self, *_):
         if self.round_running:
@@ -55,6 +87,9 @@ class MatchGameScreen(BaseScreen):
 
         self.clear_widgets()
         app = App.get_running_app()
+        audio = self._audio()
+        if audio:
+            audio.stop()
 
         entity_type = self.game_config["entity_type"]
         option_type = self.game_config["option_type"]
@@ -72,6 +107,8 @@ class MatchGameScreen(BaseScreen):
         self.options = round_data["options"]
         self.option_type = option_type
         self.entity_type = entity_type
+        self._entity_folder = audio_folder(entity_type)
+        self._option_folder = audio_folder(option_type)
 
         layout = BoxLayout(
             orientation="vertical",
@@ -80,15 +117,17 @@ class MatchGameScreen(BaseScreen):
         )
 
         entity_data = app.get_entities(entity_type)[self.current_entity]
+        subject_muted = not self._has(self._entity_folder, self.current_entity)
 
-        # Subject (animal) — never flips on feedback
-        layout.add_widget(LabeledImage(
+        subject = LabeledImage(
             source=entity_data["image"],
             label=entity_data["krl"],
             font_size=UIStyle.FONT_XL,
-            size_hint=(1, 0.5)
-        ))
-        # TODO: audio on subject tap — undecided
+            size_hint=(1, 0.5),
+            muted=subject_muted,
+        )
+        subject.bind(on_release=lambda *_: self._play_subject())
+        layout.add_widget(subject)
 
         row = BoxLayout(
             orientation="horizontal",
@@ -99,11 +138,13 @@ class MatchGameScreen(BaseScreen):
 
         for key in self.options:
             opt_data = app.get_entities(option_type)[key]
+            opt_muted = not self._has(self._option_folder, key)
 
             card = MatchOptionCard(
                 front_image=opt_data["image"],
                 front_label=opt_data["krl"],
                 option_key=key,
+                muted=opt_muted,
                 size_hint=(1, 1)
             )
             card.set_tap_handler(lambda c, k=key: self.check_answer(k))
@@ -112,6 +153,15 @@ class MatchGameScreen(BaseScreen):
 
         layout.add_widget(row)
         self.add_widget(layout)
+
+    def _play_subject(self):
+        if not self.round_running or self.input_locked:
+            return
+        if not self._has(self._entity_folder, self.current_entity):
+            return
+        audio = self._audio()
+        if audio:
+            audio.play_entity(self._entity_folder, self.current_entity)
 
     def check_answer(self, chosen_key):
         if not self.round_running or self.input_locked:
@@ -122,52 +172,87 @@ class MatchGameScreen(BaseScreen):
             return
 
         self.input_locked = True
-        # TODO: audio — what to play on option tap / verdict still undecided
-        app = App.get_running_app()
-        audio = getattr(app, "audio", None)
-        if audio:
-            audio.stop()
 
-        if chosen_key == self.correct_option:
-            self._feedback_correct(card)
+        def after_name():
+            if chosen_key == self.correct_option:
+                self._feedback_correct(card)
+            else:
+                self._feedback_wrong(card, chosen_key)
+
+        audio = self._audio()
+        if audio and self._has(self._option_folder, chosen_key):
+            audio.play_entity(
+                self._option_folder, chosen_key, on_complete=after_name
+            )
         else:
-            self._feedback_wrong(card, chosen_key)
+            after_name()
 
     def _feedback_correct(self, card: MatchOptionCard):
         def after_enlarge():
             card.show_mark("ok")
-            self._hold_ev = Clock.schedule_once(
-                self._next_round, UIStyle.MATCH_CORRECT_HOLD
-            )
+            audio = self._audio()
+            if audio and audio.available_phrases(self.CORRECT_PHRASES):
+                audio.play_random_phrase(
+                    self.CORRECT_PHRASES, on_complete=after_phrase
+                )
+            else:
+                self._hold_ev = Clock.schedule_once(
+                    self._next_round, UIStyle.MATCH_CORRECT_HOLD
+                )
+
+        def after_phrase():
+            self._hold_ev = Clock.schedule_once(self._next_round, 0.25)
 
         card.enlarge(on_complete=after_enlarge)
 
     def _feedback_wrong(self, card: MatchOptionCard, chosen_key: str):
         app = App.get_running_app()
-        # Reveal pair of the tapped option (honey → bear), not the correct answer
-        partner_id = self.service.partner_of(chosen_key)
-        partner_data = app.get_entities(self.entity_type).get(partner_id) if partner_id else None
+        partner_id = self.service.counterpart_for_wrong(chosen_key)
+        partner_data = (
+            app.get_entities(self.entity_type).get(partner_id)
+            if partner_id
+            else None
+        )
         if not partner_data:
             card.show_mark("bad")
-            self._hold_ev = Clock.schedule_once(
-                lambda *_: self._unlock_after_wrong(card), UIStyle.MATCH_WRONG_HOLD
+            self._play_wrong_phrase_then(
+                lambda: self._unlock_after_wrong(card),
+                UIStyle.MATCH_WRONG_HOLD,
             )
             return
 
+        partner_muted = not self._has(self._entity_folder, partner_id)
+
         def after_pulse():
             card.show_mark("bad")
-            card.set_back_content(partner_data["image"], partner_data["krl"])
+            card.set_back_content(
+                partner_data["image"], partner_data["krl"], muted=partner_muted
+            )
             card.flip_to_back(on_complete=after_reveal)
 
         def after_reveal():
-            self._hold_ev = Clock.schedule_once(
-                lambda *_: start_reverse(), UIStyle.MATCH_WRONG_HOLD
-            )
+            self._play_wrong_phrase_then(start_reverse, UIStyle.MATCH_WRONG_HOLD)
 
         def start_reverse():
             card.flip_to_front(on_complete=lambda: self._unlock_after_wrong(card))
 
         card.pulse(on_complete=after_pulse)
+
+    def _play_wrong_phrase_then(self, then_cb, min_hold):
+        """Wrong-answer pool: ei / valehuš (never moločča)."""
+        audio = self._audio()
+
+        def after_phrase():
+            self._hold_ev = Clock.schedule_once(
+                lambda *_: then_cb(), 0.25
+            )
+
+        if audio and audio.available_phrases(self.WRONG_PHRASES):
+            audio.play_random_phrase(
+                self.WRONG_PHRASES, on_complete=after_phrase
+            )
+        else:
+            self._hold_ev = Clock.schedule_once(lambda *_: then_cb(), min_hold)
 
     def _unlock_after_wrong(self, card: MatchOptionCard):
         card.clear_mark()

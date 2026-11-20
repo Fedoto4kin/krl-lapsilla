@@ -16,14 +16,14 @@
      "subtext": "…",
      "color": [0.22, 0.54, 0.87, 1],
      "enabled": true,
-     "action": "game",
+     "action": "match",
      "config": "games/<id>.json"
    }
    ```
-3. Убедиться, что число узлов ≤ 5 или расширить `ZIGZAG`.
+3. При желании задать `layout.positions` под число узлов (иначе зигзаг продлится сам).
 4. Запустить приложение, проверить раунды и `go_back`.
 
-Обратная игра (еда → животное): тот же `relation_key`, но `entity_type: "food"`, `option_type: "animal"` — **после** того как `MatchService` и `get_entities` корректно поддерживают такой режим (сейчас match берёт варианты из *related* entities через RELATION_MAP; для инверсии может понадобиться доработка сервиса/фабрики).
+Обратная игра (еда → животное): тот же `relation_key`, но `entity_type: "food"`, `option_type: "animal"` — эталон `games/food_match_reverse.json` (узел на карте пока `enabled: false`).
 
 ---
 
@@ -39,23 +39,23 @@
 
 ## R3. Подключить тему «жилище» или «детёныш»
 
-Сейчас MainMenu ведёт на stub; `RELATION_MAP` уже знает `home`/`baby`, но данные не загружены.
+`RELATION_MAP` / `ENTITY_FILES` уже знают `home`/`baby`. MainMenu ведёт на stub.
 
 1. Создать `assets/data/entities_home.json` или `entities_baby.json` (схема entities).
 2. Положить картинки в `assets/images/home/` или `baby/`.
 3. Заполнить `home` / `baby` в `relation.json` (не `null`).
-4. В `main.py` → `build()`:
-   ```python
-   self.entities_home = load_json("entities_home.json")  # или baby
+4. Убедиться, что тип есть в `ENTITY_FILES` в [`app/registry.py`](../app/registry.py) (уже есть) — файл подхватится при старте.
+5. Создать `configs/menus/home_games_map.json` (или baby) по образцу food map.
+6. Создать `configs/games/home_match.json` с `"relation_key": "home"`, `"option_type": "home"`.
+7. В `configs/menus/main_menu.json` заменить stub-item на:
+   ```json
+   {
+     "text": "…",
+     "action": "menu",
+     "config": "menus/home_games_map.json"
+   }
    ```
-5. В `get_entities` добавить `"home"` / `"baby"`.
-6. Создать `configs/menus/home_games_map.json` (или baby) по образцу food map.
-7. Создать `configs/games/home_match.json` с `"relation_key": "home"`, `"option_type": "home"`.
-8. В `MainMenuScreen` заменить stub на:
-   ```python
-   self._open_menu("menus/home_games_map.json")
-   ```
-9. Зарегистрировать stub-экраны только если ещё нужны отдельные заглушки для нереализованных мини-игр.
+8. Зарегистрировать stub-экраны в `main.py` только если нужны отдельные заглушки для нереализованных мини-игр.
 
 ---
 
@@ -97,9 +97,9 @@
 3. `screens/game/<name>_screen.py` на базе `BaseScreen`, инициализация через `start_with_config(...)`.
 4. В `main.py`: `add_widget(...(name="…"))`.
 5. При необходимости — ветка в `get_service` или отдельная фабрика.
-6. В `GameSelectScreen._handle_action` — новый `action` (например `"sort"`).
+6. В menu JSON: новый `action` **или** `"screen": "<name>"` (+ опционально `config`).
 7. Документировать action и конфиг в `SCHEMAS.md` + строка в `STATUS.md`.
-8. Узел на карте с новым `action`.
+8. Узел на карте.
 
 Не копировать `MatchGameScreen` целиком «под другое имя» без выноса общей логики.
 
@@ -111,6 +111,7 @@
 - Крупные зоны касания и киоск-UX — из ТЗ (≥60×60 px, минимум текста)
 - Фоновые картинки: `assets/images/background.png`, `common/select_game_background.png`
 - Навигационные иконки: `assets/images/ui/back.png`, `next.png`
+- Пути ассетов резолвятся через `paths.asset_path` (не зависят от cwd)
 
 ---
 

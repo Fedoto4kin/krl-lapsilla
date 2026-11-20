@@ -1,0 +1,8 @@
+{
+  "id": "food_match_reverse",
+  "title": "Mitä šyöy ken?",
+  "relation_key": "eats",
+  "entity_type": "food",
+  "option_type": "animal",
+  "options_count": 3
+}

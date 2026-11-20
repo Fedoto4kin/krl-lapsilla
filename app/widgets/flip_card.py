@@ -6,6 +6,10 @@ from kivy.uix.label import Label
 from kivy.animation import Animation
 from kivy.graphics import Color, RoundedRectangle, PushMatrix, PopMatrix, Scale
 from kivy.properties import NumericProperty
+from kivy.metrics import dp
+
+from paths import asset_path
+from widgets.muted_badge import MutedBadge
 from widgets.ui_style import UIStyle
 
 
@@ -15,7 +19,8 @@ class FlipCard(FloatLayout, ButtonBehavior):
     image_scale = NumericProperty(1.0)   # image only (explore)
 
     def __init__(self, front_image: str, front_label: str,
-                 back_image: str, back_label: str, **kwargs):
+                 back_image: str, back_label: str,
+                 front_muted=False, back_muted=False, **kwargs):
         super().__init__(**kwargs)
         self.is_flipped = False
         self.is_animating = False
@@ -26,6 +31,9 @@ class FlipCard(FloatLayout, ButtonBehavior):
         self.back_image = None
         self._front_img_scale = None
         self._back_img_scale = None
+        self.front_muted = front_muted
+        self.back_muted = back_muted
+        self.locked = False  # incomplete audio: visible but not tappable
 
         with self.canvas.before:
             PushMatrix()
@@ -52,12 +60,12 @@ class FlipCard(FloatLayout, ButtonBehavior):
         )
 
         self.front_widget, self.front_image, self._front_img_scale = (
-            self._make_side(front_image, front_label)
+            self._make_side(front_image, front_label, muted=front_muted)
         )
         self.add_widget(self.front_widget)
 
         self.back_widget, self.back_image, self._back_img_scale = (
-            self._make_side(back_image, back_label)
+            self._make_side(back_image, back_label, muted=back_muted)
         )
         self.back_widget.opacity = 0
         self.add_widget(self.back_widget)
@@ -87,7 +95,7 @@ class FlipCard(FloatLayout, ButtonBehavior):
         self.back_widget.pos = self.pos
         self._apply_image_scale()
 
-    def _make_side(self, image: str, label: str):
+    def _make_side(self, image: str, label: str, muted=False):
         side = BoxLayout(
             orientation="vertical",
             size_hint=(None, None),
@@ -104,7 +112,7 @@ class FlipCard(FloatLayout, ButtonBehavior):
 
         img_slot = FloatLayout(size_hint=(1, 1))
         img = Image(
-            source=image,
+            source=asset_path(image),
             size_hint=(None, None),
             fit_mode="contain",
         )
@@ -126,6 +134,22 @@ class FlipCard(FloatLayout, ButtonBehavior):
                  size=lambda *_: self._apply_image_scale())
 
         img_slot.add_widget(img)
+        if muted:
+            badge = MutedBadge(
+                pos_hint={"right": 1, "top": 1},
+                size_hint=(None, None),
+            )
+
+            def _place_badge(*_):
+                badge.pos = (
+                    img_slot.x + img_slot.width - badge.width - dp(4),
+                    img_slot.y + img_slot.height - badge.height - dp(4),
+                )
+
+            img_slot.bind(pos=_place_badge, size=_place_badge)
+            img_slot.add_widget(badge)
+            _place_badge()
+
         side.add_widget(img_slot)
 
         side.add_widget(Label(
@@ -141,12 +165,12 @@ class FlipCard(FloatLayout, ButtonBehavior):
 
         return side, img, scale_instr
 
-    def set_back_content(self, image: str, label: str):
+    def set_back_content(self, image: str, label: str, muted=False):
         """Replace back face (e.g. reveal partner on wrong match)."""
         was_visible = self.back_widget.opacity
         self.remove_widget(self.back_widget)
         self.back_widget, self.back_image, self._back_img_scale = (
-            self._make_side(image, label)
+            self._make_side(image, label, muted=muted)
         )
         self.back_widget.opacity = was_visible
         self.add_widget(self.back_widget)
@@ -157,7 +181,15 @@ class FlipCard(FloatLayout, ButtonBehavior):
         self.bg_rect.pos = self.pos
         self.bg_rect.size = self.size
 
+    def set_locked(self, locked: bool, opacity: float = 0.75):
+        """Block taps; dim card (opacity 0.75 = mildly transparent)."""
+        self.locked = locked
+        self.opacity = opacity if locked else 1.0
+        self.disabled = locked
+
     def on_touch_down(self, touch):
+        if self.locked or self.disabled:
+            return False
         if self.collide_point(*touch.pos):
             touch.grab(self)
             return True
@@ -166,7 +198,8 @@ class FlipCard(FloatLayout, ButtonBehavior):
     def on_touch_up(self, touch):
         if touch.grab_current is self:
             touch.ungrab(self)
-            self.on_release()
+            if not self.locked and not self.disabled:
+                self.on_release()
             return True
         return False
 
@@ -175,7 +208,7 @@ class FlipCard(FloatLayout, ButtonBehavior):
         self.tap_handler = handler
 
     def on_release(self):
-        if self.is_animating:
+        if self.locked or self.disabled or self.is_animating:
             return
         if self.tap_handler:
             self.tap_handler(self)
@@ -200,16 +233,18 @@ class FlipCard(FloatLayout, ButtonBehavior):
             anim.bind(on_complete=lambda *_: on_complete())
         anim.start(self)
 
-    def enlarge_image(self, on_complete=None, scale=None):
+    def enlarge_image(self, on_complete=None, scale=None, duration=None):
         """Enlarge only the illustration inside the card (explore)."""
         target = scale if scale is not None else UIStyle.EXPLORE_ENLARGE_SCALE
-        anim = Animation(image_scale=target, duration=0.18)
+        d = duration if duration is not None else UIStyle.EXPLORE_ENLARGE_DURATION
+        anim = Animation(image_scale=target, duration=d)
         if on_complete:
             anim.bind(on_complete=lambda *_: on_complete())
         anim.start(self)
 
-    def shrink_image(self, on_complete=None):
-        anim = Animation(image_scale=1.0, duration=0.18)
+    def shrink_image(self, on_complete=None, duration=None):
+        d = duration if duration is not None else UIStyle.EXPLORE_ENLARGE_DURATION
+        anim = Animation(image_scale=1.0, duration=d)
         if on_complete:
             anim.bind(on_complete=lambda *_: on_complete())
         anim.start(self)

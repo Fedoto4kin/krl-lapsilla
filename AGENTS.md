@@ -6,10 +6,11 @@
 
 1. Этот файл (`AGENTS.md`)
 2. [`docs/STATUS.md`](docs/STATUS.md) — что уже сделано / stub / не начато
-3. [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — структура и правила кода
-4. [`docs/SCHEMAS.md`](docs/SCHEMAS.md) — JSON-контракты
-5. [`docs/RECIPES.md`](docs/RECIPES.md) — пошаговые рецепты расширения
-6. При продуктовых/UX вопросах: [`Техническое задание.md`](Техническое%20задание.md), [`docs/PRODUCT_BRIEF.md`](docs/PRODUCT_BRIEF.md), [`docs/CONTENT_RULES.md`](docs/CONTENT_RULES.md)
+3. [`docs/BACKLOG.md`](docs/BACKLOG.md) — порядок реализации по ТЗ (P0→P3)
+4. [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — структура и правила кода
+5. [`docs/SCHEMAS.md`](docs/SCHEMAS.md) — JSON-контракты
+6. [`docs/RECIPES.md`](docs/RECIPES.md) — пошаговые рецепты расширения
+7. При продуктовых/UX вопросах: [`Техническое задание.md`](Техническое%20задание.md), [`docs/PRODUCT_BRIEF.md`](docs/PRODUCT_BRIEF.md), [`docs/CONTENT_RULES.md`](docs/CONTENT_RULES.md)
 
 Корень приложения: `app/`. Запуск: `cd app && python main.py`.
 
@@ -18,8 +19,8 @@
 1. **Навигация** — только `App.get_running_app().go_to(name)` и `go_back()`.  
    Запрещено: `self.manager.current = …`, `app.root.current = …` — ломает `NavigationStack`.
 2. **Контент игр и подменю** — через JSON в `app/configs/`. Не дублировать логику match/explore в новых экранах-копиях.
-3. **Сервисы** — через `app.get_service(relation_key, "match"|"explore")`. Не хардкодить `eats_service`.
-4. **Сущности** — через `app.get_entities(entity_type)`. Новые типы — в `get_entities` + загрузка в `build()`.
+3. **Сервисы** — через `app.get_service(relation_key, "match"|"explore", …)`. Не хардкодить `eats_service`.
+4. **Сущности** — через `app.get_entities(entity_type)`. Новые типы — ключ в `ENTITY_FILES` (`registry.py`) + JSON-файл.
 5. **Экраны** наследуют `BaseScreen`. Кнопки Back/Next уже на базовом экране.
 6. **Лингвистика** — не выдумывать карельские слова/аудио. См. `docs/CONTENT_RULES.md`.
 7. **Не коммитить** `venv/`, `.venv/`, `app/venv/`, IDE-мусор.
@@ -29,16 +30,17 @@
 
 | Задача | Действие |
 |--------|----------|
-| Новый match в теме «еда» | JSON в `configs/games/` + кнопка в menu map |
-| Новый узел на карте (stub/game/explore) | Правка `configs/menus/*.json` |
+| Новый match в теме «еда» | JSON в `configs/games/` + кнопка в menu map (`action: "match"`) |
+| Новый узел на карте (stub/match/explore) | Правка `configs/menus/*.json` |
+| Подключить тему home/baby (данные готовы) | entities JSON + menu map + правка `main_menu.json` |
 | Новые животные/еда (если лексика согласована) | `assets/data/*.json` + картинки |
 
 ## Что требует Python
 
 | Задача | Где |
 |--------|-----|
-| Новая тема (home/baby) | данные + `main.py` load/map + menu map + MainMenu |
-| Новая механика (не match/explore) | screen + service + action в `GameSelectScreen` + регистрация в `ScreenManager` |
+| Новый тип сущностей вне `ENTITY_FILES` | `registry.py` (+ при необходимости `RELATION_MAP`) |
+| Новая механика (не match/explore) | screen + service + action/`screen` + регистрация в `ScreenManager` |
 | Аудио / киоск / PIN | новые модули; см. ТЗ и STATUS |
 
 ## Стек

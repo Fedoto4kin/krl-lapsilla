@@ -1,6 +1,6 @@
 # STATUS — состояние проекта
 
-Обновлено: сентябрь 2026. Сверять с кодом в `app/` перед началом задачи.
+Обновлено: ноябрь 2026. Сверять с кодом в `app/` перед началом задачи.
 
 ## Легенда
 
@@ -18,9 +18,12 @@
 | Kivy desktop запуск | done | `cd app && python main.py` |
 | NavigationStack + go_to/go_back | done | |
 | BaseScreen + Back/Next | done | |
-| Config-driven меню (карта) | done | `food_games_map.json` |
-| Config-driven match | done | `food_match.json` |
-| Фабрика `get_service` | done | |
+| Config-driven главное меню | done | `menus/main_menu.json` |
+| Config-driven меню (карта) | done | `food_games_map.json` + `layout` |
+| Config-driven match (+ reverse) | done | `food_match.json`, `food_match_reverse.json` |
+| Entity registry + RELATION_MAP | done | `registry.py`; fail-fast если пул не загружен |
+| Paths / asset_path | done | `paths.py` — не от cwd |
+| Фабрика `get_service` | done | direction из entity_type/option_type |
 | Android mobile / buildozer | todo | |
 | Kiosk mode (Android/Linux) | todo | idle timeout, Lock Task, immersive |
 | Parental / admin PIN | todo | |
@@ -30,20 +33,20 @@
 
 | Тема | Меню | Данные | Explore | Match |
 |------|-------|--------|---------|-------|
-| Животное — еда (`eats`) | done | done | done | done |
+| Животное — еда (`eats`) | done | done | done | done (+ reverse конфиг, узел disabled) |
 | Животное — жилище (`home`) | stub | todo | todo | todo |
 | Животное — детёныш (`baby`) | stub | todo | todo | todo |
 
-`RELATION_MAP` уже содержит `home`/`baby`, но `entities_home` / `entities_baby` не загружаются; в `relation.json` поля `null`.
+`RELATION_MAP` / `ENTITY_FILES` содержат `home`/`baby`; файлов entities нет → `get_service` бросает `ValueError`. В `relation.json` поля `null`.
 
 ## Механики (ТЗ)
 
 | Механика | Статус | Где |
 |----------|--------|-----|
 | Свободное исследование (tap / flip) | done | enlarge+name → pause → flip → track → shrink |
-| Найди пару (match) | done | pulse + ✓/✕; wrong → flip = пара к выбранному (не к заданию) |
+| Найди пару (match) | done | pulse + ✓/✕; wrong → flip = пара к выбранному |
+| Обратная игра (еда→животное) | partial | сервис+JSON готовы; узел на карте `enabled: false` |
 | Drag and drop | stub | узел на карте еды, `enabled: false` |
-| Обратная игра (еда→животное) | stub | узел disabled |
 | Игра-завершение категории | stub | узел disabled |
 | Найди по звуку | todo | нужен audio playback |
 | Сортировка по категориям | todo | |
@@ -58,7 +61,7 @@
 | relation.json (eats) | done | home/baby = null |
 | Images animals/food | done | |
 | Images home/baby | todo | каталоги пустые |
-| Audio playback | partial | `AudioService` каркас (no-op); что озвучивать — TBD; файлы подключать в `assets/audio/` |
+| Audio playback | done | paplay + ogg; gaps: flower_pollen, algae; bone=`luu`; верно→random hyvin/ka/da/verno/oigie; ошибка→random ei/valehuš |
 | Прогресс карты (цвета узлов) | todo | цвет задаётся в JSON статически |
 | Автовозврат при бездействии | todo | киоск |
 
@@ -67,6 +70,8 @@
 | Файл | Назначение |
 |------|------------|
 | `AGENTS.md` | Вход для агентов |
+| `docs/STATUS.md` | Что уже в сборке |
+| `docs/BACKLOG.md` | Порядок реализации P0→P3 |
 | `docs/ARCHITECTURE.md` | Актуальная архитектура |
 | `docs/SCHEMAS.md` | JSON-контракты |
 | `docs/RECIPES.md` | How-to |
@@ -77,6 +82,8 @@
 
 ## Известные баги / долги кода
 
-- `get_entities` не знает `home`/`baby` — упадёт при match с такими типами
-- Match для инверсии (food→animal) не проверен / может требовать доработки фабрики
+- Контент home/baby ещё не создан (лексика + картинки + relation)
+- Нет озвучки: `flower_pollen`, `algae` — в explore locked+muted; из match исключены
+- Верно: random `hyvin`/`ka`/`da`/`verno`/`oigie`; ошибка: random `ei`/`valehuš` (MHKK)
+
 - В ТЗ упоминаются `mobile.json` / kiosk configs — в репозитории их нет

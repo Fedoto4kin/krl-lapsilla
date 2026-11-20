@@ -57,6 +57,3 @@ class BaseScreen(Screen):
                 self._root_layout.remove_widget(w)
         else:
             super().clear_widgets(children)
-
-    def set_previous(self, name):
-        self.previous_screen = name

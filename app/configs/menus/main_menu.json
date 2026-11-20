@@ -1,0 +1,20 @@
+{
+  "background": "assets/images/background.png",
+  "items": [
+    {
+      "text": "[b]Ken midä šyöy?[/b]\n[i][color=777777]Кто что ест?[/color][/i]",
+      "action": "menu",
+      "config": "menus/food_games_map.json"
+    },
+    {
+      "text": "[b]Ken missä eläy?[/b]\n[i][color=777777]Кто где живёт?[/color][/i]",
+      "action": "stub",
+      "target": "stub_home"
+    },
+    {
+      "text": "[b]Zvierit da poigazet[/b]\n[i][color=777777]Животные и детёныши[/color][/i]",
+      "action": "stub",
+      "target": "stub_baby"
+    }
+  ]
+}

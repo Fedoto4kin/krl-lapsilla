@@ -1,11 +1,12 @@
 import os
-import json
 
 from kivy.app import App
 from kivy.core.window import Window
 from kivy.uix.screenmanager import ScreenManager
 
 from navigation.stack import NavigationStack
+from paths import ASSETS_DIR, load_data
+from registry import ENTITY_FILES, RELATION_MAP
 from screens.menu.main_menu_screen import MainMenuScreen
 from screens.menu.game_select_screen import GameSelectScreen
 from screens.menu.stub_screen import StubScreen
@@ -15,41 +16,25 @@ from screens.game.explore_screen import ExploreScreen
 from services import MatchService, ExploreService, AudioService
 
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DATA_DIR = os.path.join(BASE_DIR, "assets", "data")
-ASSETS_DIR = os.path.join(BASE_DIR, "assets")
-
-
-def load_json(filename):
-    path = os.path.join(DATA_DIR, filename)
-    with open(path, "r", encoding="utf-8") as f:
-        return json.load(f)
-
-
-# маппинг relation_key → (entities, related_entities)
-RELATION_MAP = {
-    "eats": ("entities_animals", "entities_food"),
-    "home": ("entities_animals", "entities_home"),
-    "baby": ("entities_animals", "entities_baby"),
-}
-
-
 class GameApp(App):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
         self.sm = None
         self.nav = None
         self.relations = None
-        self.entities_food = None
-        self.entities_animals = None
+        self.entities = {}
         self.audio = None
 
     def build(self):
         self.title = "Karielan keildä lapšilla"
 
-        self.entities_animals = load_json("entities_animals.json")
-        self.entities_food = load_json("entities_food.json")
-        self.relations = load_json("relation.json")
+        self.entities = {}
+        for entity_type, filename in ENTITY_FILES.items():
+            path = os.path.join(ASSETS_DIR, "data", filename)
+            if os.path.isfile(path):
+                self.entities[entity_type] = load_data(filename)
+
+        self.relations = load_data("relation.json")
         self.audio = AudioService(ASSETS_DIR)
 
         self.nav = NavigationStack()
@@ -67,39 +52,74 @@ class GameApp(App):
 
         return self.sm
 
-    def _get_entities(self, name):
-        return getattr(self, name, None)
-
     def get_entities(self, entity_type: str) -> dict:
-        mapping = {
-            "animal": self.entities_animals,
-            "food": self.entities_food,
-        }
-        return mapping.get(entity_type)
+        if entity_type not in self.entities:
+            raise ValueError(
+                f"Unknown or unloaded entity type: {entity_type!r}. "
+                f"Loaded: {sorted(self.entities)}"
+            )
+        return self.entities[entity_type]
 
-    def get_service(self, relation_key: str, service_type: str):
+    def get_service(
+        self,
+        relation_key: str,
+        service_type: str,
+        entity_type: str = None,
+        option_type: str = None,
+    ):
         if relation_key not in RELATION_MAP:
             raise ValueError(f"Unknown relation_key: {relation_key}")
 
-        entities_name, related_name = RELATION_MAP[relation_key]
-        entities = self._get_entities(entities_name)
-        related = self._get_entities(related_name)
+        subject_type, related_type = RELATION_MAP[relation_key]
+
+        if subject_type not in self.entities:
+            raise ValueError(
+                f"Subject entities for {relation_key!r} not loaded "
+                f"(type {subject_type!r})"
+            )
+        if related_type not in self.entities:
+            raise ValueError(
+                f"Related entities for {relation_key!r} not loaded "
+                f"(type {related_type!r})"
+            )
+
+        subject = self.entities[subject_type]
+        related = self.entities[related_type]
 
         if service_type == "match":
+            direction = self._match_direction(
+                relation_key, entity_type, option_type
+            )
             return MatchService(
-                entities=related,
+                subject_entities=subject,
+                related_entities=related,
                 relations=self.relations,
-                relation_key=relation_key
+                relation_key=relation_key,
+                direction=direction,
             )
         elif service_type == "explore":
             return ExploreService(
-                entities=entities,
+                entities=subject,
                 relations=self.relations,
                 relation_key=relation_key,
-                related_entities=related
+                related_entities=related,
             )
         else:
             raise ValueError(f"Unknown service_type: {service_type}")
+
+    def _match_direction(self, relation_key, entity_type, option_type):
+        subject_type, related_type = RELATION_MAP[relation_key]
+        if entity_type is None or option_type is None:
+            return "forward"
+        if entity_type == subject_type and option_type == related_type:
+            return "forward"
+        if entity_type == related_type and option_type == subject_type:
+            return "reverse"
+        raise ValueError(
+            f"entity_type/option_type ({entity_type!r}/{option_type!r}) "
+            f"do not match RELATION_MAP[{relation_key!r}]="
+            f"({subject_type!r}, {related_type!r})"
+        )
 
     def go_to(self, screen_name):
         self.nav.push(screen_name)
