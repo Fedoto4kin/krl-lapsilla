@@ -27,6 +27,7 @@ class LabeledImage(ButtonBehavior, BoxLayout):
             size_hint=(1, 1),
             allow_stretch=True,
             keep_ratio=True,
+            mipmap=True,
             pos_hint={"center_x": 0.5, "center_y": 0.5},
         )
         with img.canvas.before:

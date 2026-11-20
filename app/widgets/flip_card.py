@@ -82,6 +82,7 @@ class FlipCard(FloatLayout, ButtonBehavior):
             opacity=0,
             allow_stretch=True,
             keep_ratio=True,
+            mipmap=True,
         )
         self.add_widget(self.mark)
         self.bind(pos=self._place_mark, size=self._place_mark)
@@ -131,6 +132,7 @@ class FlipCard(FloatLayout, ButtonBehavior):
             source=asset_path(image),
             size_hint=(None, None),
             fit_mode="contain",
+            mipmap=True,
         )
 
         def sync_img(*_):
