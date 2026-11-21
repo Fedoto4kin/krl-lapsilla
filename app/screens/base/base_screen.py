@@ -8,8 +8,9 @@ from widgets.next_button import NextButton
 class BaseScreen(Screen):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
-        self._root_layout = FloatLayout()
+        self._root_layout = FloatLayout(size_hint=(1, 1))
         super().add_widget(self._root_layout)
+        self.bind(size=self._fit_root, pos=self._fit_root)
 
         self._back_btn = BackButton(
             pos_hint={"x": 0.02, "top": 0.98}
@@ -24,6 +25,21 @@ class BaseScreen(Screen):
         )
         self._root_layout.add_widget(self._next_btn)
         Clock.schedule_once(lambda *_: self._next_btn._update(), 0)
+
+    def _fit_root(self, *_):
+        if hasattr(self, "_root_layout"):
+            self._root_layout.size = self.size
+            self._root_layout.pos = self.pos
+
+    def on_parent(self, instance, parent):
+        # Keep screen sized with ScreenManager (avoids stuck 100×100 default).
+        if parent is None:
+            return
+        self.size = parent.size
+        parent.bind(size=self._sync_size_from_parent)
+
+    def _sync_size_from_parent(self, parent, size):
+        self.size = size
 
     def show_next(self, callback):
         self._next_btn.set_callback(callback)

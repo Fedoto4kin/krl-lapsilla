@@ -1,0 +1,225 @@
+from kivy.animation import Animation
+from kivy.metrics import dp
+from kivy.uix.boxlayout import BoxLayout
+from kivy.uix.floatlayout import FloatLayout
+from kivy.uix.image import Image
+from kivy.uix.label import Label
+from kivy.uix.widget import Widget
+
+from paths import asset_path
+from services.drag_feed_layout import (
+    clamp_park_pos,
+    park_anchor_on_target,
+    should_sync_home,
+)
+from widgets.muted_badge import MutedBadge
+from widgets.ui_style import UIStyle
+
+
+class DraggableCard(BoxLayout):
+    """Food card that always lives on the playfield FloatLayout."""
+
+    DRAG_THRESHOLD = dp(12)
+    PARK_SIZE = dp(96)
+
+    def __init__(
+        self,
+        source: str,
+        label: str,
+        option_key: str,
+        muted=False,
+        **kwargs,
+    ):
+        kwargs.setdefault("orientation", "vertical")
+        kwargs.setdefault("size_hint", (None, None))
+        kwargs.setdefault("spacing", UIStyle.CARD_LABEL_GAP)
+        kwargs.setdefault(
+            "padding",
+            [
+                UIStyle.CARD_PADDING,
+                UIStyle.CARD_TOP_PADDING,
+                UIStyle.CARD_PADDING,
+                UIStyle.CARD_BOTTOM_PADDING,
+            ],
+        )
+        super().__init__(**kwargs)
+        self.option_key = option_key
+        self.playfield = None
+        self.home_pos = (0.0, 0.0)
+        self.home_size = (dp(100), dp(100))
+        self.dragging = False
+        self.placed = False
+        self._drag_dist2 = 0.0
+        self._moved = False
+        self._on_drop = None
+        self._on_tap = None
+        self._on_drag_move = None
+
+        img_slot = FloatLayout(size_hint=(1, 1))
+        self._img = Image(
+            source=asset_path(source),
+            size_hint=(1, 1),
+            allow_stretch=True,
+            keep_ratio=True,
+            mipmap=True,
+            pos_hint={"center_x": 0.5, "center_y": 0.5},
+        )
+        img_slot.add_widget(self._img)
+        if muted:
+            badge = MutedBadge(size_hint=(None, None))
+
+            def _place(*_):
+                badge.pos = (
+                    img_slot.x + img_slot.width - badge.width - dp(4),
+                    img_slot.y + img_slot.height - badge.height - dp(4),
+                )
+
+            img_slot.bind(pos=_place, size=_place)
+            img_slot.add_widget(badge)
+
+        self.add_widget(img_slot)
+        self._label = Label(
+            text=(label or "").upper(),
+            font_size=UIStyle.CARD_LABEL_FONT,
+            bold=True,
+            color=(0.1, 0.1, 0.1, 1),
+            size_hint=(1, None),
+            height=UIStyle.CARD_LABEL_HEIGHT,
+            halign="center",
+            valign="middle",
+        )
+        self.add_widget(self._label)
+
+    def set_handlers(self, on_drop=None, on_tap=None, on_drag_move=None):
+        self._on_drop = on_drop
+        self._on_tap = on_tap
+        self._on_drag_move = on_drag_move
+
+    def attach_playfield(self, playfield: FloatLayout):
+        self.playfield = playfield
+
+    def apply_home(self, pos, size):
+        """Set resting rect in playfield space (skip while dragging/placed)."""
+        if not should_sync_home(dragging=self.dragging, placed=self.placed):
+            return
+        self.home_pos = (float(pos[0]), float(pos[1]))
+        self.home_size = (float(size[0]), float(size[1]))
+        self.pos = self.home_pos
+        self.size = self.home_size
+
+    def snap_home(self, on_complete=None, duration=0.2):
+        self.dragging = False
+        anim = Animation(
+            pos=self.home_pos,
+            size=self.home_size,
+            opacity=1,
+            duration=duration,
+        )
+
+        def after(*_):
+            self.pos = self.home_pos
+            self.size = self.home_size
+            self.opacity = 1
+            self._label.opacity = 1
+            if on_complete:
+                on_complete()
+
+        anim.bind(on_complete=after)
+        anim.start(self)
+
+    def park_at(self, target: Widget, on_complete=None, duration=0.28):
+        """Park to the right of the animal name; stay on playfield, stay visible."""
+        if self.playfield is None or target is None:
+            if on_complete:
+                on_complete()
+            return
+
+        parent = self.parent
+        if parent is self.playfield:
+            parent.remove_widget(self)
+            parent.add_widget(self)
+
+        park = float(self.PARK_SIZE)
+        # target.pos is already playfield space (BoxLayout under playfield)
+        lx, ly = park_anchor_on_target(
+            target.x,
+            target.y,
+            target.width,
+            target.height,
+            pad_y=float(dp(8)),
+        )
+        lx, ly = clamp_park_pos(
+            lx,
+            ly,
+            park,
+            max(self.playfield.width, 1),
+            max(self.playfield.height, 1),
+            margin=float(dp(4)),
+        )
+
+        self.size = (park, park)
+        self.spacing = 0
+        self.padding = [0, 0, 0, 0]
+        self._label.opacity = 0
+        self._label.height = 0
+        self.opacity = 1
+        self.do_layout()
+
+        anim = Animation(pos=(lx, ly), opacity=1, duration=duration)
+
+        def after(*_):
+            self.placed = True
+            self.dragging = False
+            self.opacity = 1
+            self.pos = (lx, ly)
+            self.size = (park, park)
+            self.do_layout()
+            if on_complete:
+                on_complete()
+
+        anim.bind(on_complete=after)
+        anim.start(self)
+
+    def on_touch_down(self, touch):
+        if self.placed or self.disabled:
+            return super().on_touch_down(touch)
+        if not self.collide_point(*touch.pos):
+            return super().on_touch_down(touch)
+        touch.grab(self)
+        self._drag_dist2 = 0.0
+        self._moved = False
+        self.dragging = False
+        return True
+
+    def on_touch_move(self, touch):
+        if touch.grab_current is not self:
+            return super().on_touch_move(touch)
+        if self.playfield is None:
+            return True
+        self._drag_dist2 += touch.dx * touch.dx + touch.dy * touch.dy
+        if not self._moved:
+            if self._drag_dist2 < self.DRAG_THRESHOLD ** 2:
+                return True
+            self._moved = True
+            self.dragging = True
+            self.playfield.remove_widget(self)
+            self.playfield.add_widget(self)
+        # Grab: touch.pos is in parent (playfield) coordinates
+        self.center = (touch.x, touch.y)
+        if self._on_drag_move:
+            self._on_drag_move(self)
+        return True
+
+    def on_touch_up(self, touch):
+        if touch.grab_current is not self:
+            return super().on_touch_up(touch)
+        touch.ungrab(self)
+        was_drag = self.dragging
+        self.dragging = False
+        if was_drag:
+            if self._on_drop:
+                self._on_drop(self)
+            return True
+        if self._on_tap and not self._moved:
+            self._on_tap(self)
+        return True

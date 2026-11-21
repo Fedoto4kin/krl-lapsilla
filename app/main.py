@@ -1,6 +1,7 @@
 import os
 
 from kivy.app import App
+from kivy.clock import Clock
 from kivy.core.window import Window
 from kivy.uix.screenmanager import ScreenManager
 
@@ -12,8 +13,9 @@ from screens.menu.game_select_screen import GameSelectScreen
 from screens.menu.stub_screen import StubScreen
 from screens.game.match_game_screen import MatchGameScreen
 from screens.game.explore_screen import ExploreScreen
+from screens.game.drag_feed_screen import DragFeedScreen
 
-from services import MatchService, ExploreService, AudioService
+from services import MatchService, ExploreService, DragFeedService, AudioService
 
 
 class GameApp(App):
@@ -58,6 +60,15 @@ class GameApp(App):
         self.sm.add_widget(StubScreen(name="stub_baby"))
         self.sm.add_widget(MatchGameScreen(name="match_game"))
         self.sm.add_widget(ExploreScreen(name="explore"))
+        self.sm.add_widget(DragFeedScreen(name="drag_feed"))
+
+        def _fit_sm(*_):
+            if Window.width > 0 and Window.height > 0:
+                self.sm.size = Window.size
+
+        Window.bind(on_resize=_fit_sm)
+        Clock.schedule_once(_fit_sm, 0)
+        Clock.schedule_once(_fit_sm, 0.05)
 
         return self.sm
 
@@ -113,6 +124,14 @@ class GameApp(App):
                 relations=self.relations,
                 relation_key=relation_key,
                 related_entities=related,
+            )
+        elif service_type == "drag_feed":
+            return DragFeedService(
+                subject_entities=subject,
+                related_entities=related,
+                relations=self.relations,
+                relation_key=relation_key,
+                hides=self.match_hides.get(relation_key) or [],
             )
         else:
             raise ValueError(f"Unknown service_type: {service_type}")

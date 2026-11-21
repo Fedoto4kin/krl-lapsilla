@@ -70,7 +70,7 @@ UI: карусель-вертушка (карточки по эллипсу, п�
 | `subtext` | string | нет | Русская подпись (в UI карты не рисуется) |
 | `color` | `[r,g,b,a]` 0..1 | нет | Цвет узла; default серый |
 | `enabled` | bool | нет | default `true`; `false` → замок, без клика |
-| `action` | string | да | `match` \| `game` \| `explore` \| `stub` |
+| `action` | string | да | `match` \| `game` \| `explore` \| `drag_feed` \| `stub` |
 
 \* `text` желателен в данных даже при `icon` (документация узлов).
 
@@ -81,6 +81,12 @@ UI: карусель-вертушка (карточки по эллипсу, п�
 | Поле | Описание |
 |------|----------|
 | `config` | Путь к game config, напр. `"games/food_match.json"` |
+
+**`action: "drag_feed"`**
+
+| Поле | Описание |
+|------|----------|
+| `config` | Путь к drag config, напр. `"games/food_drag.json"` |
 
 **`action: "explore"`**
 
@@ -105,7 +111,7 @@ UI: карусель-вертушка (карточки по эллипсу, п�
 
 ## 2. Game config — `configs/games/*.json`
 
-Для `MatchGameScreen`.
+### Match — `MatchGameScreen`
 
 ```json
 {
@@ -134,6 +140,32 @@ UI: карусель-вертушка (карточки по эллипсу, п�
 - иначе → ошибка
 
 Эталоны: `food_match.json`, `food_match_reverse.json`.
+
+### Drag-feed — `DragFeedScreen`
+
+```json
+{
+  "id": "food_drag",
+  "title": "Vedä ja pudota",
+  "relation_key": "eats",
+  "entity_type": "animal",
+  "option_type": "food",
+  "targets_count": 2,
+  "draggables_count": 3
+}
+```
+
+| Поле | Описание |
+|------|----------|
+| `targets_count` | Число мишеней (животных), обычно 2 |
+| `draggables_count` | Число перетаскиваемых (еда): верные пары + дистракторы |
+
+Раунд: `targets_count` животных и `draggables_count` еды (канонические пары + лишние). Эталон: `food_drag.json`.
+
+Поведение UI (не JSON):
+- еда всегда на `playfield`; дома — деление нижней полосы `foods_band` по индексу (`drag_feed_layout.home_rects_in_band`);
+- хитбокс цели — весь `LabeledImage` (картинка + подпись), сравнение в координатах playfield;
+- верный дроп: парковка справа у подписи; озвучка — только похвала (`hyvin`…), **без** слова ответа (в отличие от match); см. `VOICE_CORRECT_OPTION_WORD` / `correct_drop_audio_steps`.
 
 ---
 

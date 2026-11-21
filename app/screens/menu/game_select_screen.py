@@ -327,6 +327,12 @@ class GameSelectScreen(BaseScreen):
             screen.start_with_config(cfg)
             app.go_to("match_game")
 
+        elif action == "drag_feed":
+            cfg = load_config(btn_cfg["config"])
+            screen = app.root.get_screen("drag_feed")
+            screen.start_with_config(cfg)
+            app.go_to("drag_feed")
+
         elif action == "explore":
             screen = app.root.get_screen("explore")
             screen.start_with_config(btn_cfg)

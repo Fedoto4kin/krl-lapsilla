@@ -46,7 +46,7 @@
 | Свободное исследование (tap / flip) | done | enlarge+name → pause → flip → track → shrink |
 | Найди пару (match) | done | pulse + ✓/✕; wrong → flip = пара к выбранному |
 | Обратная игра (еда→животное) | done | 3-й узел карты еды; `food_match_reverse.json` |
-| Drag and drop | stub | узел на карте еды, `enabled: false` |
+| Drag and drop (накорми) | done | еда: 2+3; home по полосе; хит = весь LabeledImage; парковка у подписи; похвала без озвучки ответа; тесты `tests/test_drag_feed_*.py` |
 | Игра-завершение категории | stub | узел disabled |
 | Найди по звуку | todo | нужен audio playback |
 | Сортировка по категориям | todo | |

@@ -24,7 +24,10 @@
 3. Тропа: на карте еды она в `layout.positions`. На карте со строковыми `background_tiles` тропа садится сама. Сдвинуть рисунок — поля `x`, `y`, `w`, `h` у объекта плитки (доли карты).
 4. Запустить приложение, проверить раунды и `go_back`.
 
-Обратная игра (еда → животное): тот же `relation_key`, но `entity_type: "food"`, `option_type: "animal"` — эталон `games/food_match_reverse.json` (узел на карте пока `enabled: false`).
+Обратная игра (еда → животное): тот же `relation_key`, но `entity_type: "food"`, `option_type: "animal"` — эталон `games/food_match_reverse.json`.
+
+Drag-and-drop «накорми» (2 животных + 3 еды): `action: "drag_feed"`, эталон `games/food_drag.json`.
+Геометрия/хит: `services/drag_feed_layout.py`; раунды: `DragFeedService`. После верного дропа — похвала без озвучки слова еды (не как в match). Проверка: `python -m unittest tests.test_drag_feed_layout tests.test_drag_feed_service`.
 
 ---
 
