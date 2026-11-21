@@ -33,6 +33,8 @@ Drag-and-drop (2 животных + 3 опции): `action: "drag_feed"`.
 Геометрия/хит: `services/drag_feed_layout.py`; раунды: `DragFeedService`. Похвала без озвучки слова ответа (не как в match).  
 Проверка: `python -m unittest tests.test_drag_feed_layout tests.test_drag_feed_service`.
 
+Финал секции (`action: "pair_review"`): один экран, у каждой темы свой `mode`. Еда — `assemble` (drag еды на животное), жилище — `settle` (жильца перетаскивают в дом, без заранее выбранного дома), детёныш — `memory` (рубашкой вверх). Верная пара звучит целиком, чужая — нет. Эталоны: `games/food_finish.json`, `home_finish.json`, `baby_finish.json`. Проверка: `python -m unittest tests.test_pair_review_service`.
+
 ---
 
 ## R2. Новая сущность в теме «еда»

@@ -1,4 +1,5 @@
 {
+  "id": "food",
   "title": "Ken midä šyöy?",
   "background_tiles": [
     {"id": "sun", "x": 0.5898, "y": 0.0212, "w": 0.1445, "h": 0.0964},
@@ -25,6 +26,7 @@
   },
   "buttons": [
     {
+      "id": "explore",
       "text": "Vapaha tutkiččendu",
       "subtext": "Свободное исследование",
       "icon": "ui/map_nodes/food_explore.png",
@@ -35,6 +37,7 @@
       "relation_key": "eats"
     },
     {
+      "id": "match",
       "text": "Ken midä šyöy?",
       "subtext": "Накорми животное",
       "icon": "ui/map_nodes/food_match.png",
@@ -44,6 +47,7 @@
       "config": "games/food_match.json"
     },
     {
+      "id": "reverse",
       "text": "Mitä šyöy ken?",
       "subtext": "Обратная игра",
       "icon": "ui/map_nodes/food_reverse.png",
@@ -53,6 +57,7 @@
       "config": "games/food_match_reverse.json"
     },
     {
+      "id": "drag",
       "text": "Vedä ja pudota",
       "subtext": "Drag-and-drop",
       "icon": "ui/map_nodes/food_drag.png",
@@ -62,13 +67,14 @@
       "config": "games/food_drag.json"
     },
     {
+      "id": "finish",
       "text": "Lopuš",
-      "subtext": "Игра завершение",
+      "subtext": "Собери страницу",
       "icon": "ui/map_nodes/food_finish.png",
       "color": [0.64, 0.18, 0.18, 1],
-      "enabled": false,
-      "action": "stub",
-      "target": "stub_home"
+      "enabled": true,
+      "action": "pair_review",
+      "config": "games/food_finish.json"
     }
   ]
 }

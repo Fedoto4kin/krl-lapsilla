@@ -68,12 +68,12 @@
     {
       "id": "finish",
       "text": "Lopuš",
-      "subtext": "Игра завершение",
+      "subtext": "Отведи домой",
       "icon": "ui/map_nodes/home_finish.png",
       "color": [0.64, 0.18, 0.18, 1],
-      "enabled": false,
-      "action": "stub",
-      "target": "stub_home"
+      "enabled": true,
+      "action": "pair_review",
+      "config": "games/home_finish.json"
     }
   ]
 }

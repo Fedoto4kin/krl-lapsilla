@@ -58,6 +58,7 @@ class DragFeedScreen(BaseScreen):
         app = App.get_running_app()
         self.service = app.get_service(config["relation_key"], "drag_feed")
         self._apply_audio_filter()
+        app.mark_progress_started()
 
     def _apply_audio_filter(self):
         audio = self._audio()
@@ -137,6 +138,8 @@ class DragFeedScreen(BaseScreen):
         )
         if round_data is None:
             self.round_running = False
+            if self.service and getattr(self.service, "_rounds_done", 0) > 0:
+                app.mark_progress_done()
             app.go_back()
             return
 

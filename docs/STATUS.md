@@ -47,7 +47,7 @@
 | Найди пару (match) | done | pulse + ✓/✕; wrong → flip = пара к выбранному |
 | Обратная игра (еда→животное) | done | 3-й узел карты еды; `food_match_reverse.json` |
 | Drag and drop (накорми) | done | еда/жилище/детёныш: `food_drag` / `home_drag` / `baby_drag`; одна механика `DragFeedScreen`; похвала без слова ответа; тесты `tests/test_drag_feed_*.py` |
-| Игра-завершение категории | stub | узел disabled |
+| Игра-завершение категории | done | узел `finish`: еда — drag «собери страницу», жилище — drag жильца в дом, детёныш — «найди своих»; пара звучит целиком; `tests/test_pair_review_service.py` |
 | Найди по звуку | todo | нужен audio playback |
 | Сортировка по категориям | todo | |
 | Что лишнее? | todo | |

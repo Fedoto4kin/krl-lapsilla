@@ -7,7 +7,7 @@
 Модульная образовательная платформа на **Kivy**. Четыре опоры:
 
 - **Menus** — экраны навигации; главное меню и карта игр — из JSON
-- **Games** — переиспользуемые движки (`match`, `explore`)
+- **Games** — переиспользуемые движки (`match`, `explore`, `drag_feed`, `pair_review`)
 - **Configs** — декларативные JSON для меню и игр
 - **Navigation** — стек истории, отдельный от Kivy `ScreenManager`
 
@@ -30,15 +30,20 @@ app/
 │   │   └── stub_screen.py       # Заглушка
 │   └── game/
 │       ├── match_game_screen.py # «Найди пару» (forward/reverse)
-│       └── explore_screen.py    # Свободное исследование (flip-карточки)
+│       ├── explore_screen.py    # Свободное исследование (flip-карточки)
+│       └── pair_review_screen.py # финал секции: assemble / settle / memory
 ├── services/
 │   ├── match_service.py
 │   ├── explore_service.py
-│   └── audio_service.py         # каркас playback (no-op / resolve path)
+│   ├── drag_feed_service.py
+│   ├── pair_review_service.py   # батчи пар и контракт озвучки финала
+│   ├── progress_service.py      # персист прогресса узлов карты
+│   └── audio_service.py         # playback + phrases
 ├── widgets/
 │   ├── back_button.py / next_button.py / nav_button.py
 │   ├── menu_button.py / map_node.py / flip_card.py / match_option_card.py
 │   ├── labeled_image.py / hover_behavior.py / ui_style.py
+│   ├── memory_card.py           # рубашка карточки финала «детёныш»
 ├── configs/
 │   ├── menus/main_menu.json
 │   ├── menus/food_games_map.json
@@ -109,12 +114,16 @@ main_menu                    # configs/menus/main_menu.json
 
 Фон — плитки из `background_tiles` (каталог `assets/data/map_tiles.json`). Объекты `{id,x,y,w,h}` стоят вручную: высоту задаёт `h`, ширина на экране берётся из пропорции PNG. Строка id — автоматическая колонка. Тропа: `layout.positions`, если они заданы (карта еды — прежний зигзаг), иначе сбоку от мотива. `map_height_factor`, `trail_color` — в `layout`.
 
+Прогресс: `map.id` + `button.id` → `ProgressService` (серый / жёлтый / зелёный). Следующий незавершённый enabled-узел пульсирует. При входе в игру `app.set_progress_context` + `mark_progress_started`; полный проход → `mark_progress_done`. Карта пересобирается в `on_enter`.
+
 Actions в `_handle_action`:
 
 | action | Поведение |
 |--------|-----------|
 | `stub` | `go_to(btn_cfg["target"])` |
 | `match` (alias `game`) | load game config → `MatchGameScreen.start_with_config` → `go_to("match_game")` |
+| `drag_feed` | load config → `DragFeedScreen.start_with_config` → `go_to("drag_feed")` |
+| `pair_review` | load config → `PairReviewScreen.start_with_config` → `go_to("pair_review")` |
 | `explore` | `ExploreScreen.start_with_config(btn_cfg)` → `go_to("explore")` |
 | + поле `screen` | generic: optional `start_with_config` → `go_to(screen)` |
 
@@ -137,6 +146,16 @@ self.service = app.get_service(
 ### ExploreScreen
 
 Пары из `ExploreService.get_pairs()`, UI — `FlipCard`. Related type для audio — из `RELATION_MAP`. После всех уникальных флипов — `show_next(go_back)`.
+
+### PairReviewScreen
+
+Финал секции, `get_service(relation_key, "pair_review")`. Режим из JSON:
+
+- `assemble` (еда) — drag еды на животное;
+- `settle` (жилище) — жильца перетаскивают в дом, в начале ничего не выделено;
+- `memory` (детёныш) — пара карт рубашкой вверх.
+
+Верное соединение озвучивает оба слова подряд (животное, затем пара), без `hyvin` между ними. Чужое соединение — только `ei` / `valehuš`. Собранная страница перед перелистыванием говорит одну похвалу и `moločča`. `new_round() is None` после хотя бы одного раунда → `mark_progress_done` и `go_back`. Back раньше — узел остаётся `in_progress`.
 
 ### StubScreen
 
@@ -168,6 +187,8 @@ RELATION_MAP = {
 - `"match"` → `MatchService(subject, related, relations, relation_key, direction)`  
   direction: `forward` если `(entity_type, option_type) == RELATION_MAP[key]`, иначе `reverse`
 - `"explore"` → `ExploreService(subject, relations, relation_key, related)`
+- `"drag_feed"` → `DragFeedService(...)`
+- `"pair_review"` → `PairReviewService(subject, related, relations, relation_key)`
 - Незагруженный пул → явный `ValueError`
 
 ### MatchService

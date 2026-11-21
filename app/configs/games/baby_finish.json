@@ -1,0 +1,9 @@
+{
+  "id": "baby_finish",
+  "title": "Zvierit da poigazet",
+  "relation_key": "baby",
+  "entity_type": "animal",
+  "option_type": "baby",
+  "batch_size": 3,
+  "mode": "memory"
+}

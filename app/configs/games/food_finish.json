@@ -1,0 +1,9 @@
+{
+  "id": "food_finish",
+  "title": "Ken midä šyöy?",
+  "relation_key": "eats",
+  "entity_type": "animal",
+  "option_type": "food",
+  "batch_size": 3,
+  "mode": "assemble"
+}

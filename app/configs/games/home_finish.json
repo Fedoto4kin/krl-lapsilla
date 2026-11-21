@@ -1,0 +1,9 @@
+{
+  "id": "home_finish",
+  "title": "Ken missä eläy?",
+  "relation_key": "home",
+  "entity_type": "animal",
+  "option_type": "home",
+  "batch_size": 3,
+  "mode": "settle"
+}

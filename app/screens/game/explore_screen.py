@@ -36,6 +36,7 @@ class ExploreScreen(BaseScreen):
         self.current_open = None
         self._busy = False
         self._build()
+        App.get_running_app().mark_progress_started()
 
     def on_leave(self):
         self._busy = False
@@ -230,4 +231,10 @@ class ExploreScreen(BaseScreen):
 
     def _maybe_show_next(self):
         if self.total_count and len(self.flipped_cards) >= self.total_count:
-            self.show_next(callback=App.get_running_app().go_back)
+            app = App.get_running_app()
+            app.mark_progress_done()
+
+            def leave(*_):
+                app.go_back()
+
+            self.show_next(callback=leave)

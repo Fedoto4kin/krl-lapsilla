@@ -2,6 +2,7 @@ from kivy.uix.scrollview import ScrollView
 from kivy.uix.floatlayout import FloatLayout
 from kivy.graphics import Color, Line, Ellipse, Rectangle
 from kivy.app import App
+from kivy.clock import Clock
 from kivy.core.window import Window
 from kivy.metrics import dp
 
@@ -16,6 +17,7 @@ from screens.menu.map_tiles import (
     tiles_for_map,
     trail_between,
 )
+from services.progress_service import STATUS_COLORS, STATUS_NOT_STARTED
 from widgets.map_node import MapNode
 from widgets.ui_style import UIStyle
 
@@ -83,12 +85,46 @@ class GameSelectScreen(BaseScreen):
         # Rebuild before navigation so the transition shows the new trail colour.
         self._build_map()
 
+    def on_enter(self):
+        # Refresh colours / invite pulse after returning from a game.
+        if self.menu_config:
+            self._build_map()
+
     def _on_window_size(self, *_):
         if self._rebuilding or not self.menu_config:
             return
         if self.manager is None or self.manager.current != self.name:
             return
         self._build_map()
+
+    def _map_id(self) -> str | None:
+        if not self.menu_config:
+            return None
+        return self.menu_config.get("id")
+
+    def _progress(self):
+        return getattr(App.get_running_app(), "progress", None)
+
+    def _node_color(self, btn_cfg: dict, enabled: bool) -> list:
+        """Theme wash from JSON (original look). Progress drives invite only."""
+        if not enabled:
+            return [0.65, 0.65, 0.65, 1]
+        return btn_cfg.get(
+            "color", list(STATUS_COLORS[STATUS_NOT_STARTED])
+        )
+
+    def _invite_node_id(self, buttons: list) -> str | None:
+        progress = self._progress()
+        map_id = self._map_id()
+        if not progress or not map_id:
+            return None
+        ordered = [b["id"] for b in buttons if b.get("id")]
+        enabled = {
+            b["id"]
+            for b in buttons
+            if b.get("id") and b.get("enabled", True)
+        }
+        return progress.next_invite(map_id, ordered, enabled_ids=enabled)
 
     def _layout_settings(self):
         layout_cfg = self.menu_config.get("layout") or {}
@@ -288,11 +324,15 @@ class GameSelectScreen(BaseScreen):
                     )
 
         node_radius = UIStyle.NODE_RADIUS
+        invite_id = self._invite_node_id(buttons)
+        invite_node = None
 
         for i, btn_cfg in enumerate(buttons):
             cx, cy = positions[i]
             enabled = btn_cfg.get("enabled", True)
-            color = btn_cfg.get("color", [0.7, 0.7, 0.7, 1])
+            node_id = btn_cfg.get("id")
+            invite = bool(enabled and node_id and node_id == invite_id)
+            color = self._node_color(btn_cfg, enabled)
 
             icon_rel = btn_cfg.get("icon")
             node = MapNode(
@@ -300,10 +340,13 @@ class GameSelectScreen(BaseScreen):
                 enabled=enabled,
                 radius=node_radius,
                 icon=asset_path(f"assets/images/{icon_rel}") if icon_rel else None,
+                invite=invite,
                 size=(node_radius * 2, node_radius * 2),
                 size_hint=(None, None),
                 pos=(cx - node_radius, cy - node_radius),
             )
+            if invite:
+                invite_node = node
 
             if enabled:
                 node.bind(on_release=lambda _, c=btn_cfg: self._handle_action(c))
@@ -313,10 +356,29 @@ class GameSelectScreen(BaseScreen):
 
         scroll.add_widget(layout)
         self.add_widget(scroll)
+        self._focus_invite(scroll, invite_node)
+
+    def _focus_invite(self, scroll: ScrollView, invite_node: MapNode | None):
+        """After a game, land on the recommended node — not the top of the map."""
+        if invite_node is None:
+            return
+
+        def _go(*_):
+            if invite_node.parent is None or scroll.parent is None:
+                return
+            if scroll.height <= 1 or scroll.width <= 1:
+                return
+            scroll.scroll_to(invite_node, padding=dp(48), animate=False)
+
+        # Layout sizes are often still 100×100 on the first frame after rebuild.
+        Clock.schedule_once(_go, 0)
+        Clock.schedule_once(_go, 0.05)
+        Clock.schedule_once(_go, 0.15)
 
     def _handle_action(self, btn_cfg: dict):
         app = App.get_running_app()
         action = btn_cfg["action"]
+        app.set_progress_context(self._map_id(), btn_cfg.get("id"))
 
         if action == "stub":
             app.go_to(btn_cfg["target"])
@@ -332,6 +394,12 @@ class GameSelectScreen(BaseScreen):
             screen = app.root.get_screen("drag_feed")
             screen.start_with_config(cfg)
             app.go_to("drag_feed")
+
+        elif action == "pair_review":
+            cfg = load_config(btn_cfg["config"])
+            screen = app.root.get_screen("pair_review")
+            screen.start_with_config(cfg)
+            app.go_to("pair_review")
 
         elif action == "explore":
             screen = app.root.get_screen("explore")

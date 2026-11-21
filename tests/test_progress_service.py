@@ -1,0 +1,121 @@
+"""ProgressService: status transitions, invite order, persistence."""
+
+from __future__ import annotations
+
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+APP_ROOT = Path(__file__).resolve().parents[1] / "app"
+if str(APP_ROOT) not in sys.path:
+    sys.path.insert(0, str(APP_ROOT))
+
+from services.progress_service import (  # noqa: E402
+    STATUS_COLORS,
+    STATUS_DONE,
+    STATUS_IN_PROGRESS,
+    STATUS_NOT_STARTED,
+    ProgressService,
+    display_color,
+)
+
+
+class ProgressServiceTests(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.path = str(Path(self._tmp.name) / "map_progress.json")
+        self.svc = ProgressService(self.path)
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def test_default_not_started(self):
+        self.assertEqual(self.svc.status("food", "explore"), STATUS_NOT_STARTED)
+
+    def test_mark_started_then_done(self):
+        self.assertEqual(
+            self.svc.mark_started("food", "explore"), STATUS_IN_PROGRESS
+        )
+        self.assertEqual(
+            self.svc.mark_done("food", "explore"), STATUS_DONE
+        )
+        # Restart does not reopen a finished node
+        self.assertEqual(
+            self.svc.mark_started("food", "explore"), STATUS_DONE
+        )
+
+    def test_persists_across_instances(self):
+        self.svc.mark_started("food", "match")
+        self.svc.mark_done("food", "explore")
+        again = ProgressService(self.path)
+        self.assertEqual(again.status("food", "explore"), STATUS_DONE)
+        self.assertEqual(again.status("food", "match"), STATUS_IN_PROGRESS)
+
+    def test_file_shape(self):
+        self.svc.mark_done("food", "explore")
+        with open(self.path, encoding="utf-8") as f:
+            raw = json.load(f)
+        self.assertEqual(raw["maps"]["food"]["explore"], STATUS_DONE)
+
+    def test_next_invite_skips_done_and_disabled(self):
+        order = ["explore", "match", "reverse", "drag", "finish"]
+        enabled = {"explore", "match", "reverse", "drag"}
+        self.assertEqual(
+            self.svc.next_invite("food", order, enabled_ids=enabled),
+            "explore",
+        )
+        self.svc.mark_done("food", "explore")
+        self.assertEqual(
+            self.svc.next_invite("food", order, enabled_ids=enabled),
+            "match",
+        )
+        self.svc.mark_done("food", "match")
+        self.svc.mark_done("food", "reverse")
+        self.svc.mark_done("food", "drag")
+        # finish is disabled → no invite
+        self.assertIsNone(
+            self.svc.next_invite("food", order, enabled_ids=enabled)
+        )
+
+    def test_completed_fraction(self):
+        nodes = ["explore", "match", "reverse"]
+        self.assertEqual(self.svc.completed_fraction("food", nodes), 0.0)
+        self.svc.mark_done("food", "explore")
+        self.assertAlmostEqual(
+            self.svc.completed_fraction("food", nodes), 1 / 3
+        )
+
+    def test_color_for_changes_with_status(self):
+        grey = self.svc.color_for("food", "explore")
+        self.svc.mark_started("food", "explore")
+        yellow = self.svc.color_for("food", "explore")
+        self.svc.mark_done("food", "explore")
+        green = self.svc.color_for("food", "explore")
+        self.assertNotEqual(grey, yellow)
+        self.assertNotEqual(yellow, green)
+
+    def test_display_color_follows_status(self):
+        self.assertEqual(
+            display_color(STATUS_NOT_STARTED),
+            STATUS_COLORS[STATUS_NOT_STARTED],
+        )
+        self.assertEqual(
+            display_color(STATUS_DONE),
+            STATUS_COLORS[STATUS_DONE],
+        )
+
+    def test_fresh_map_invites_explore_first(self):
+        """Empty progress: each theme trail starts with free exploration."""
+        order = ["explore", "match", "reverse", "drag", "finish"]
+        enabled = {"explore", "match", "reverse", "drag"}
+        for map_id in ("food", "home", "baby"):
+            self.assertEqual(
+                self.svc.next_invite(map_id, order, enabled_ids=enabled),
+                "explore",
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()

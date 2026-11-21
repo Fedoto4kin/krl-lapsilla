@@ -1,0 +1,117 @@
+"""Persistent map-node progress (not started / in progress / done)."""
+
+from __future__ import annotations
+
+import json
+import os
+from typing import Iterable
+
+
+STATUS_NOT_STARTED = "not_started"
+STATUS_IN_PROGRESS = "in_progress"
+STATUS_DONE = "done"
+
+VALID_STATUSES = frozenset(
+    {STATUS_NOT_STARTED, STATUS_IN_PROGRESS, STATUS_DONE}
+)
+
+# Soft watercolor washes for map nodes (ТЗ §3.2).
+STATUS_COLORS = {
+    STATUS_NOT_STARTED: [0.62, 0.62, 0.64, 1],
+    STATUS_IN_PROGRESS: [0.90, 0.72, 0.22, 1],
+    STATUS_DONE: [0.28, 0.62, 0.38, 1],
+}
+
+
+def display_color(status: str) -> list:
+    """Wash colour for a map node by progress status."""
+    if status not in STATUS_COLORS:
+        status = STATUS_NOT_STARTED
+    return list(STATUS_COLORS[status])
+
+
+class ProgressService:
+    """JSON file store: maps[map_id][node_id] -> status string."""
+
+    def __init__(self, path: str):
+        self.path = path
+        self._data = {"maps": {}}
+        self._load()
+
+    def _load(self):
+        if not os.path.isfile(self.path):
+            return
+        try:
+            with open(self.path, "r", encoding="utf-8") as f:
+                raw = json.load(f)
+        except (OSError, json.JSONDecodeError):
+            return
+        if isinstance(raw, dict) and isinstance(raw.get("maps"), dict):
+            self._data = {"maps": raw["maps"]}
+
+    def _save(self):
+        directory = os.path.dirname(self.path)
+        if directory:
+            os.makedirs(directory, exist_ok=True)
+        tmp = self.path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(self._data, f, ensure_ascii=False, indent=2)
+            f.write("\n")
+        os.replace(tmp, self.path)
+
+    def status(self, map_id: str, node_id: str) -> str:
+        maps = self._data["maps"]
+        node = (maps.get(map_id) or {}).get(node_id)
+        if node in VALID_STATUSES:
+            return node
+        return STATUS_NOT_STARTED
+
+    def color_for(self, map_id: str, node_id: str) -> list:
+        return display_color(self.status(map_id, node_id))
+
+    def mark_started(self, map_id: str, node_id: str) -> str:
+        """Set in_progress unless already done. Returns resulting status."""
+        current = self.status(map_id, node_id)
+        if current == STATUS_DONE:
+            return current
+        return self._set(map_id, node_id, STATUS_IN_PROGRESS)
+
+    def mark_done(self, map_id: str, node_id: str) -> str:
+        return self._set(map_id, node_id, STATUS_DONE)
+
+    def _set(self, map_id: str, node_id: str, status: str) -> str:
+        if status not in VALID_STATUSES:
+            raise ValueError(f"Unknown progress status: {status!r}")
+        maps = self._data["maps"]
+        if map_id not in maps or not isinstance(maps[map_id], dict):
+            maps[map_id] = {}
+        maps[map_id][node_id] = status
+        self._save()
+        return status
+
+    def next_invite(
+        self,
+        map_id: str,
+        node_ids: Iterable[str],
+        *,
+        enabled_ids: Iterable[str] | None = None,
+    ) -> str | None:
+        """First node in trail order that is enabled and not yet done."""
+        enabled = set(enabled_ids) if enabled_ids is not None else None
+        for node_id in node_ids:
+            if enabled is not None and node_id not in enabled:
+                continue
+            if self.status(map_id, node_id) != STATUS_DONE:
+                return node_id
+        return None
+
+    def completed_fraction(
+        self, map_id: str, node_ids: Iterable[str]
+    ) -> float:
+        ids = list(node_ids)
+        if not ids:
+            return 0.0
+        done = sum(
+            1 for nid in ids if self.status(map_id, nid) == STATUS_DONE
+        )
+        return done / len(ids)

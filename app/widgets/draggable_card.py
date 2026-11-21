@@ -1,5 +1,7 @@
 from kivy.animation import Animation
+from kivy.graphics import PopMatrix, PushMatrix, Scale
 from kivy.metrics import dp
+from kivy.properties import NumericProperty
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.floatlayout import FloatLayout
 from kivy.uix.image import Image
@@ -21,6 +23,7 @@ class DraggableCard(BoxLayout):
 
     DRAG_THRESHOLD = dp(12)
     PARK_SIZE = dp(96)
+    image_scale = NumericProperty(1.0)
 
     def __init__(
         self,
@@ -64,6 +67,13 @@ class DraggableCard(BoxLayout):
             mipmap=True,
             pos_hint={"center_x": 0.5, "center_y": 0.5},
         )
+        with self._img.canvas.before:
+            PushMatrix()
+            self._img_scale = Scale(1, 1, 1)
+        with self._img.canvas.after:
+            PopMatrix()
+        self._img.bind(pos=self._apply_image_scale, size=self._apply_image_scale)
+        self.bind(image_scale=self._apply_image_scale)
         img_slot.add_widget(self._img)
         if muted:
             badge = MutedBadge(size_hint=(None, None))
@@ -89,6 +99,30 @@ class DraggableCard(BoxLayout):
             valign="middle",
         )
         self.add_widget(self._label)
+
+    def _apply_image_scale(self, *_):
+        instr = getattr(self, "_img_scale", None)
+        img = getattr(self, "_img", None)
+        if instr is None or img is None:
+            return
+        instr.origin = img.center
+        instr.x = self.image_scale
+        instr.y = self.image_scale
+
+    def enlarge_image(self, on_complete=None, scale=None, duration=None):
+        target = scale if scale is not None else UIStyle.MATCH_SUBJECT_ENLARGE_SCALE
+        length = duration if duration is not None else UIStyle.MATCH_SUBJECT_ENLARGE_DURATION
+        anim = Animation(image_scale=target, duration=length)
+        if on_complete:
+            anim.bind(on_complete=lambda *_: on_complete())
+        anim.start(self)
+
+    def shrink_image(self, on_complete=None, duration=None):
+        length = duration if duration is not None else UIStyle.MATCH_SUBJECT_ENLARGE_DURATION
+        anim = Animation(image_scale=1.0, duration=length)
+        if on_complete:
+            anim.bind(on_complete=lambda *_: on_complete())
+        anim.start(self)
 
     def set_handlers(self, on_drop=None, on_tap=None, on_drag_move=None):
         self._on_drop = on_drop

@@ -14,8 +14,16 @@ from screens.menu.stub_screen import StubScreen
 from screens.game.match_game_screen import MatchGameScreen
 from screens.game.explore_screen import ExploreScreen
 from screens.game.drag_feed_screen import DragFeedScreen
+from screens.game.pair_review_screen import PairReviewScreen
 
-from services import MatchService, ExploreService, DragFeedService, AudioService
+from services import (
+    MatchService,
+    ExploreService,
+    DragFeedService,
+    PairReviewService,
+    AudioService,
+    ProgressService,
+)
 
 
 class GameApp(App):
@@ -27,6 +35,9 @@ class GameApp(App):
         self.match_hides = {}
         self.entities = {}
         self.audio = None
+        self.progress = None
+        # Current map node while a game runs: {"map_id", "node_id"}.
+        self.progress_ctx = None
         # Turntable focus on main menu (radians); survives leave/re-enter.
         self.main_menu_angle = 0.0
 
@@ -47,6 +58,8 @@ class GameApp(App):
                 f"match_hide.json has unknown relations: {sorted(unknown)}"
             )
         self.audio = AudioService(ASSETS_DIR)
+        progress_path = os.path.join(self.user_data_dir, "map_progress.json")
+        self.progress = ProgressService(progress_path)
 
         self.nav = NavigationStack()
         self.sm = ScreenManager()
@@ -61,6 +74,7 @@ class GameApp(App):
         self.sm.add_widget(MatchGameScreen(name="match_game"))
         self.sm.add_widget(ExploreScreen(name="explore"))
         self.sm.add_widget(DragFeedScreen(name="drag_feed"))
+        self.sm.add_widget(PairReviewScreen(name="pair_review"))
 
         def _fit_sm(*_):
             if Window.width > 0 and Window.height > 0:
@@ -133,6 +147,13 @@ class GameApp(App):
                 relation_key=relation_key,
                 hides=self.match_hides.get(relation_key) or [],
             )
+        elif service_type == "pair_review":
+            return PairReviewService(
+                subject_entities=subject,
+                related_entities=related,
+                relations=self.relations,
+                relation_key=relation_key,
+            )
         else:
             raise ValueError(f"Unknown service_type: {service_type}")
 
@@ -158,6 +179,24 @@ class GameApp(App):
         prev = self.nav.pop()
         if prev:
             self.sm.current = prev
+
+    def set_progress_context(self, map_id: str | None, node_id: str | None):
+        if map_id and node_id:
+            self.progress_ctx = {"map_id": map_id, "node_id": node_id}
+        else:
+            self.progress_ctx = None
+
+    def mark_progress_started(self):
+        ctx = self.progress_ctx
+        if not ctx or not self.progress:
+            return
+        self.progress.mark_started(ctx["map_id"], ctx["node_id"])
+
+    def mark_progress_done(self):
+        ctx = self.progress_ctx
+        if not ctx or not self.progress:
+            return
+        self.progress.mark_done(ctx["map_id"], ctx["node_id"])
 
 
 if __name__ == "__main__":

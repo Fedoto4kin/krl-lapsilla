@@ -69,12 +69,12 @@
     {
       "id": "finish",
       "text": "Lopuš",
-      "subtext": "Игра завершение",
+      "subtext": "Найди своих",
       "icon": "ui/map_nodes/baby_finish.png",
       "color": [0.64, 0.18, 0.18, 1],
-      "enabled": false,
-      "action": "stub",
-      "target": "stub_baby"
+      "enabled": true,
+      "action": "pair_review",
+      "config": "games/baby_finish.json"
     }
   ]
 }

@@ -60,7 +60,7 @@
 | `phrases/toži.ogg` | MHKK `toži` | Пул верного («правда») |
 | `phrases/ei.ogg` | MHKK `ei` | Пул неверного (random) |
 | `phrases/valehuš.ogg` | MHKK `valehuš` | Пул неверного |
-| `phrases/molocca.ogg` | MHKK `moločča` | **Не** для ошибки; в UI не играет |
+| `phrases/molocca.ogg` | MHKK `moločča` | **Не** для ошибки. Финал: после собранной страницы, следом за одной похвалой |
 
 Проверка наличия клипа в рантайме: `app.audio.has(folder, entity_id)`.  
 Пары без полного аудио временно исключаются из match; в explore показываются с бейджем `muted` и не считаются в прогресс.

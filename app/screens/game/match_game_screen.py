@@ -45,6 +45,7 @@ class MatchGameScreen(BaseScreen):
             option_type=config["option_type"],
         )
         self._apply_audio_filter()
+        app.mark_progress_started()
 
     def _apply_audio_filter(self):
         """Drop rounds/options where either side of the relation lacks a clip."""
@@ -108,6 +109,9 @@ class MatchGameScreen(BaseScreen):
 
         if round_data is None:
             self.round_running = False
+            # Only complete if at least one round was answered.
+            if self.service and self.service.index > 0:
+                app.mark_progress_done()
             app.go_back()
             return
 
