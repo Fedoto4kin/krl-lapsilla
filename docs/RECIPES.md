@@ -14,7 +14,7 @@
    {
      "text": "…",
      "subtext": "…",
-     "icon": "ui/map_nodes/food_….svg",
+     "icon": "ui/map_nodes/food_….png",
      "color": [0.22, 0.54, 0.87, 1],
      "enabled": true,
      "action": "match",
@@ -67,7 +67,7 @@
 ```json
 {
   "text": "Vapaha tutkiččendu",
-  "icon": "ui/map_nodes/food_explore.svg",
+  "icon": "ui/map_nodes/food_explore.png",
   "enabled": true,
   "action": "explore",
   "entity_type": "animal",
@@ -83,7 +83,7 @@
 ```json
 {
   "text": "…",
-  "icon": "ui/map_nodes/food_drag.svg",
+  "icon": "ui/map_nodes/food_drag.png",
   "enabled": false,
   "action": "stub",
   "target": "stub_home",

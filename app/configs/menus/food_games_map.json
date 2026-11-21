@@ -3,13 +3,13 @@
   "background_tiles": [
     {"id": "sun", "x": 0.5898, "y": 0.0212, "w": 0.1445, "h": 0.0964},
     {"id": "bird", "x": 0.3389, "y": 0.1576, "w": 0.1113, "h": 0.0742},
-    {"id": "pines_hill", "x": 0.6611, "y": 0.1875, "w": 0.1953, "h": 0.1302},
-    {"id": "hill_water", "x": 0.0830, "y": 0.2493, "w": 0.3125, "h": 0.2083},
+    {"id": "pines_hill", "x": 0.7611, "y": 0.1875, "w": 0.1953, "h": 0.1302},
+    {"id": "hill_water", "x": 0.0820, "y": 0.2053, "w": 0.3125, "h": 0.2083},
+    {"id": "fish", "x": 0.0528, "y": 0.4026, "w": 0.1201, "h": 0.0801},
     {"id": "deer", "x": 0.6768, "y": 0.4264, "w": 0.1641, "h": 0.1094},
     {"id": "pines_pair", "x": 0.0859, "y": 0.5801, "w": 0.1924, "h": 0.1283},
     {"id": "hill_shore", "x": 0.6357, "y": 0.6201, "w": 0.3057, "h": 0.2038},
     {"id": "tracks", "x": 0.1172, "y": 0.7259, "w": 0.0859, "h": 0.0573},
-    {"id": "fish", "x": 0.0528, "y": 0.4026, "w": 0.1201, "h": 0.0801},
     {"id": "deer_mirror", "x": 0.4541, "y": 0.8085, "w": 0.1484, "h": 0.0990}
   ],
   "layout": {
@@ -27,7 +27,7 @@
     {
       "text": "Vapaha tutkiččendu",
       "subtext": "Свободное исследование",
-      "icon": "ui/map_nodes/food_explore.svg",
+      "icon": "ui/map_nodes/food_explore.png",
       "color": [0.11, 0.62, 0.46, 1],
       "enabled": true,
       "action": "explore",
@@ -37,7 +37,7 @@
     {
       "text": "Ken midä šyöy?",
       "subtext": "Накорми животное",
-      "icon": "ui/map_nodes/food_match.svg",
+      "icon": "ui/map_nodes/food_match.png",
       "color": [0.22, 0.54, 0.87, 1],
       "enabled": true,
       "action": "match",
@@ -46,7 +46,7 @@
     {
       "text": "Mitä šyöy ken?",
       "subtext": "Обратная игра",
-      "icon": "ui/map_nodes/food_reverse.svg",
+      "icon": "ui/map_nodes/food_reverse.png",
       "color": [0.64, 0.18, 0.18, 1],
       "enabled": true,
       "action": "match",
@@ -55,7 +55,7 @@
     {
       "text": "Vedä ja pudota",
       "subtext": "Drag-and-drop",
-      "icon": "ui/map_nodes/food_drag.svg",
+      "icon": "ui/map_nodes/food_drag.png",
       "color": [0.73, 0.46, 0.14, 1],
       "enabled": false,
       "action": "stub",
@@ -64,7 +64,7 @@
     {
       "text": "Lopuš",
       "subtext": "Игра завершение",
-      "icon": "ui/map_nodes/food_finish.svg",
+      "icon": "ui/map_nodes/food_finish.png",
       "color": [0.64, 0.18, 0.18, 1],
       "enabled": false,
       "action": "stub",

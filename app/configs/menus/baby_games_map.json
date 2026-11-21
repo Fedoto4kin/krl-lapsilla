@@ -2,14 +2,14 @@
   "title": "Zvierit da poigazet",
   "background_tiles": [
     {"id": "sun", "x": 0.7251, "y": 0.0055, "w": 0.1411, "h": 0.0941},
-    {"id": "bird_mirror", "x": 0.5232, "y": 0.1264, "w": 0.1087, "h": 0.0725},
-    {"id": "hill_water", "x": 0.5100, "y": 0.2293, "w": 0.3125, "h": 0.2083},
+    {"id": "bird_mirror", "x": 0.2112, "y": 0.1060, "w": 0.1087, "h": 0.0725},
+    {"id": "hill_water", "x": 0.6100, "y": 0.1999, "w": 0.3125, "h": 0.2083},
     {"id": "fish", "x": 0.7700, "y": 0.3393, "w": 0.1201, "h": 0.0801},
     {"id": "pines_pair", "x": 0.1370, "y": 0.3310, "w": 0.1880, "h": 0.1253},
     {"id": "pines_hill", "x": 0.1991, "y": 0.4537, "w": 0.1908, "h": 0.1272},
     {"id": "hill_shore", "x": 0.6128, "y": 0.4840, "w": 0.3052, "h": 0.2035},
     {"id": "tracks", "x": 0.4420, "y": 0.6957, "w": 0.0840, "h": 0.0560},
-    {"id": "deer", "x": 0.7099, "y": 0.7041, "w": 0.1602, "h": 0.1068},
+    {"id": "deer", "x": 0.7299, "y": 0.6841, "w": 0.1602, "h": 0.1068},
     {"id": "deer_mirror", "x": 0.2413, "y": 0.8179, "w": 0.1602, "h": 0.1068}
   ],
   "layout": {
@@ -27,7 +27,7 @@
     {
       "text": "Vapaha tutkiččendu",
       "subtext": "Свободное исследование",
-      "icon": "ui/map_nodes/baby_explore.svg",
+      "icon": "ui/map_nodes/baby_explore.png",
       "color": [0.11, 0.62, 0.46, 1],
       "enabled": true,
       "action": "explore",
@@ -37,7 +37,7 @@
     {
       "text": "Zvierit da poigazet",
       "subtext": "Найди детёныша",
-      "icon": "ui/map_nodes/baby_match.svg",
+      "icon": "ui/map_nodes/baby_match.png",
       "color": [0.22, 0.54, 0.87, 1],
       "enabled": true,
       "action": "match",
@@ -46,7 +46,7 @@
     {
       "text": "Poigazet da zvierit",
       "subtext": "Обратная игра",
-      "icon": "ui/map_nodes/baby_reverse.svg",
+      "icon": "ui/map_nodes/baby_reverse.png",
       "color": [0.64, 0.18, 0.18, 1],
       "enabled": true,
       "action": "match",
@@ -55,7 +55,7 @@
     {
       "text": "Vedä ja pudota",
       "subtext": "Drag-and-drop",
-      "icon": "ui/map_nodes/baby_drag.svg",
+      "icon": "ui/map_nodes/baby_drag.png",
       "color": [0.73, 0.46, 0.14, 1],
       "enabled": false,
       "action": "stub",
@@ -64,7 +64,7 @@
     {
       "text": "Lopuš",
       "subtext": "Игра завершение",
-      "icon": "ui/map_nodes/baby_finish.svg",
+      "icon": "ui/map_nodes/baby_finish.png",
       "color": [0.64, 0.18, 0.18, 1],
       "enabled": false,
       "action": "stub",

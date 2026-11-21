@@ -8,7 +8,7 @@
 |------|------|
 | `ui_map_select_game.png` | Line-art фон карты игр |
 | `ui_nav_back.png` / `ui_nav_next.png` | Doodle-навигация |
-| `ui/map_nodes/*.svg` (рантайм) | Doodle-иконки узлов карты (вектор); см. ART_GUIDE § «Иконки узлов карты» |
+| `ui/map_nodes/*.png` (рантайм) | Акварельные иконки узлов карты; см. ART_GUIDE § «Иконки узлов карты» |
 
 ## Карточки
 

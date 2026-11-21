@@ -48,7 +48,8 @@ class UIStyle:
     CARD_LABEL_GAP = dp(10)   # отступ между картинкой и словом
 
     # карта игр
-    NODE_RADIUS = dp(48)
+    NODE_RADIUS = dp(96)
+    MAP_EDGE_PAD = dp(48)  # воздух сверху/снизу у scroll-карты
     PATH_WIDTH = dp(10)
     PATH_DOT_SIZE = dp(10)
     PATH_DOT_OFFSET = dp(5)

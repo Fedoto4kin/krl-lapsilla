@@ -1,8 +1,8 @@
 {
   "title": "Ken missä eläy?",
   "background_tiles": [
-    {"id": "sun", "x": 0.2678, "y": 0.0140, "w": 0.1529, "h": 0.1019},
-    {"id": "bird_mirror", "x": 0.6443, "y": 0.1357, "w": 0.1177, "h": 0.0785},
+    {"id": "sun", "x": 0.2178, "y": 0.0110, "w": 0.1529, "h": 0.1019},
+    {"id": "bird", "x": 0.6443, "y": 0.1357, "w": 0.1177, "h": 0.0785},
     {"id": "tracks", "x": 0.3910, "y": 0.2506, "w": 0.0909, "h": 0.0606},
     {"id": "pines_pair", "x": 0.0438, "y": 0.3522, "w": 0.2034, "h": 0.1356},
     {"id": "deer", "x": 0.5114, "y": 0.4349, "w": 0.1734, "h": 0.1156},
@@ -26,7 +26,7 @@
     {
       "text": "Vapaha tutkiččendu",
       "subtext": "Свободное исследование",
-      "icon": "ui/map_nodes/home_explore.svg",
+      "icon": "ui/map_nodes/home_explore.png",
       "color": [0.11, 0.62, 0.46, 1],
       "enabled": true,
       "action": "explore",
@@ -36,7 +36,7 @@
     {
       "text": "Ken missä eläy?",
       "subtext": "Найди жилище",
-      "icon": "ui/map_nodes/home_match.svg",
+      "icon": "ui/map_nodes/home_match.png",
       "color": [0.22, 0.54, 0.87, 1],
       "enabled": true,
       "action": "match",
@@ -45,7 +45,7 @@
     {
       "text": "Missä eläy ken?",
       "subtext": "Обратная игра",
-      "icon": "ui/map_nodes/home_reverse.svg",
+      "icon": "ui/map_nodes/home_reverse.png",
       "color": [0.64, 0.18, 0.18, 1],
       "enabled": true,
       "action": "match",
@@ -54,7 +54,7 @@
     {
       "text": "Vedä ja pudota",
       "subtext": "Drag-and-drop",
-      "icon": "ui/map_nodes/home_drag.svg",
+      "icon": "ui/map_nodes/home_drag.png",
       "color": [0.73, 0.46, 0.14, 1],
       "enabled": false,
       "action": "stub",
@@ -63,7 +63,7 @@
     {
       "text": "Lopuš",
       "subtext": "Игра завершение",
-      "icon": "ui/map_nodes/home_finish.svg",
+      "icon": "ui/map_nodes/home_finish.png",
       "color": [0.64, 0.18, 0.18, 1],
       "enabled": false,
       "action": "stub",

@@ -193,6 +193,14 @@ class GameSelectScreen(BaseScreen):
                     map_height * (1 - ry / ry_span),
                 ))
 
+        # Extra air above/below the map content (large nodes need scroll room).
+        edge_pad = UIStyle.MAP_EDGE_PAD
+        map_height += 2 * edge_pad
+        if tile_rects:
+            for rect in tile_rects:
+                rect["y"] += edge_pad
+        positions = [(cx, cy + edge_pad) for cx, cy in positions]
+
         scroll = ScrollView(do_scroll_x=False, size_hint=(1, 1))
         layout = FloatLayout(
             size=(screen_width, map_height),

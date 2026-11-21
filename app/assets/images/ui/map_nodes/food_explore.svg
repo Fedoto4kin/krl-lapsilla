@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none" stroke="#14141a" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
-  <!-- open eye = look -->
-  <ellipse cx="50" cy="48" rx="32" ry="22"/>
-  <circle cx="50" cy="48" r="12"/>
-  <circle cx="50" cy="48" r="4" fill="#14141a" stroke="none"/>
-</svg>
