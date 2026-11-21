@@ -1,29 +1,36 @@
 from kivy.uix.floatlayout import FloatLayout
 from kivy.graphics import Color, Ellipse, Line
-from kivy.uix.label import Label
+from kivy.uix.image import Image
 from kivy.uix.behaviors import ButtonBehavior
 from widgets.ui_style import UIStyle
 
 
 class MapNode(ButtonBehavior, FloatLayout):
-    def __init__(self, label: str, color: list, enabled: bool = True, radius: int = 50, **kwargs):
+    def __init__(
+        self,
+        color: list,
+        enabled: bool = True,
+        radius: int = 50,
+        icon: str | None = None,
+        label: str = "",
+        **kwargs,
+    ):
         super().__init__(**kwargs)
         self.node_color = color if enabled else [0.7, 0.7, 0.7, 1]
         self.node_color_inner = [min(c + 0.15, 1) for c in self.node_color[:3]] + [1]
         self.enabled = enabled
         self.radius = radius
 
-        self.add_widget(Label(
-            text=label,
-            font_size=UIStyle.FONT_SM,
-            bold=True,
-            color=(0.1, 0.1, 0.1, 1),
-            halign="center",
-            valign="middle",
-            size_hint=(1, 1),
-            pos_hint={"center_x": 0.5, "center_y": 0.5},
-            text_size=(radius * 1.6, radius * 1.2)
-        ))
+        if icon:
+            self.add_widget(
+                Image(
+                    source=icon,
+                    allow_stretch=True,
+                    keep_ratio=True,
+                    size_hint=(0.72, 0.72),
+                    pos_hint={"center_x": 0.5, "center_y": 0.5},
+                )
+            )
 
         self.bind(pos=self._draw, size=self._draw)
 

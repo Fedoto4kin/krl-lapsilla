@@ -1,0 +1,89 @@
+{
+  "source": "docs/art_refs/ui_map_select_game.png",
+  "source_width": 1024,
+  "tiles": [
+    {
+      "id": "sun",
+      "image": "assets/images/common/map_tiles/sun.png",
+      "motif_side": "right",
+      "pin": "top",
+      "src_px": 148
+    },
+    {
+      "id": "bird",
+      "image": "assets/images/common/map_tiles/bird.png",
+      "motif_side": "left",
+      "near": "top",
+      "src_px": 114
+    },
+    {
+      "id": "bird_mirror",
+      "image": "assets/images/common/map_tiles/bird_mirror.png",
+      "motif_side": "right",
+      "near": "top",
+      "src_px": 114
+    },
+    {
+      "id": "pines_hill",
+      "image": "assets/images/common/map_tiles/pines_hill.png",
+      "motif_side": "right",
+      "group": "forest",
+      "src_px": 200
+    },
+    {
+      "id": "hill_water",
+      "image": "assets/images/common/map_tiles/hill_water.png",
+      "motif_side": "left",
+      "group": "water",
+      "src_px": 320
+    },
+    {
+      "id": "deer",
+      "image": "assets/images/common/map_tiles/deer.png",
+      "motif_side": "right",
+      "near": "forest",
+      "src_px": 168
+    },
+    {
+      "id": "deer_mirror",
+      "image": "assets/images/common/map_tiles/deer_mirror.png",
+      "motif_side": "left",
+      "near": "forest",
+      "src_px": 168
+    },
+    {
+      "id": "pines_pair",
+      "image": "assets/images/common/map_tiles/pines_pair.png",
+      "motif_side": "left",
+      "group": "forest",
+      "src_px": 197
+    },
+    {
+      "id": "tracks",
+      "image": "assets/images/common/map_tiles/tracks.png",
+      "motif_side": "left",
+      "near": "forest",
+      "src_px": 88
+    },
+    {
+      "id": "hill_shore",
+      "image": "assets/images/common/map_tiles/hill_shore.png",
+      "motif_side": "right",
+      "src_px": 313
+    },
+    {
+      "id": "fish",
+      "image": "assets/images/common/map_tiles/fish.png",
+      "motif_side": "right",
+      "near": "water",
+      "src_px": 123
+    },
+    {
+      "id": "fish_mirror",
+      "image": "assets/images/common/map_tiles/fish_mirror.png",
+      "motif_side": "left",
+      "near": "water",
+      "src_px": 188
+    }
+  ]
+}

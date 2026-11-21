@@ -9,13 +9,15 @@ class MatchService:
         relations,
         relation_key,
         direction="forward",
-        alternatives=None,
+        hides=None,
     ):
         self.subject_entities = subject_entities
         self.related_entities = related_entities
         self.relations = relations
         self.relation_key = relation_key
         self.direction = direction
+        self._hide_related = {}
+        self._hide_animals = {}
 
         if direction == "forward":
             # Question = subject (animal); answer = related (food)
@@ -29,8 +31,6 @@ class MatchService:
             self._option_pool = related_entities
         elif direction == "reverse":
             # Question = related (home); answer = subject (animal).
-            # Pool stays the whole subject type. Extra true answers
-            # (hen for a coop) are listed in `alternatives`, not hidden.
             seen = set()
             self.sequence = []
             for entity, rel in relations.items():
@@ -47,7 +47,7 @@ class MatchService:
         else:
             raise ValueError(f"Unknown direction: {direction!r}")
 
-        self.alternatives = self._normalize_alternatives(alternatives)
+        self._load_hides(hides or [])
         random.shuffle(self.sequence)
         self.index = 0
 
@@ -63,8 +63,11 @@ class MatchService:
         else:
             correct = self.partner_of(entity)
 
+        hidden = self._hidden_options(entity)
         all_options = list(self._option_pool.keys())
-        wrong_options = [o for o in all_options if o != correct]
+        wrong_options = [
+            o for o in all_options if o != correct and o not in hidden
+        ]
         sample_n = min(options_count - 1, len(wrong_options))
         wrong = random.sample(wrong_options, sample_n)
 
@@ -74,51 +77,62 @@ class MatchService:
         return {
             "entity": entity,
             "correct": correct,
-            "accepted": self.accepted_ids(entity, correct),
             "options": options,
             "progress": f"{self.index}/{len(self.sequence)}",
         }
 
-    def accepted_ids(self, question_id: str, correct: str):
-        """Canonical answer plus manifest alternatives still in the pool."""
-        accepted = [correct]
-        for alt in self.alternatives.get(question_id, []):
-            if alt != correct and alt in self._option_pool and alt not in accepted:
-                accepted.append(alt)
-        return accepted
+    def _hidden_options(self, question_id: str):
+        """Distractors that would also read as a true answer.
 
-    def _normalize_alternatives(self, alternatives):
-        if not alternatives:
-            return {}
-        if not isinstance(alternatives, dict):
+        Each hide pair is [animal, related] and applies both ways:
+        the animal's round drops that related id, and the related id's
+        round drops that animal.
+        """
+        if self.direction == "forward":
+            return set(self._hide_related.get(question_id, ()))
+        return {
+            animal
+            for animal in self._hide_animals.get(question_id, ())
+            if animal in self._option_pool
+        }
+
+    def _load_hides(self, hides):
+        if not isinstance(hides, list):
             raise ValueError(
-                "alternatives must be an object of question id → [option ids]"
+                f"hides for {self.relation_key!r} must be a list of [animal, related]"
             )
-        questions = set(self.sequence)
-        cleaned = {}
-        for question_id, extra in alternatives.items():
-            if not isinstance(extra, list) or not all(
-                isinstance(item, str) for item in extra
+        seen = set()
+        for pair in hides:
+            if (
+                not isinstance(pair, (list, tuple))
+                or len(pair) != 2
+                or not all(isinstance(item, str) for item in pair)
             ):
                 raise ValueError(
-                    f"alternatives[{question_id!r}] must be a list of ids"
+                    f"hide pair must be [animal, related], got {pair!r}"
                 )
-            if question_id not in questions:
+            animal, related = pair
+            if (animal, related) in seen:
+                continue
+            seen.add((animal, related))
+            if animal not in self.subject_entities:
                 raise ValueError(
-                    f"alternatives key {question_id!r} is not a question "
-                    f"for relation {self.relation_key!r}"
+                    f"hide animal {animal!r} is not a subject "
+                    f"for {self.relation_key!r}"
                 )
-            ids = []
-            for eid in extra:
-                if eid not in self._option_pool:
-                    raise ValueError(
-                        f"alternative {eid!r} for {question_id!r} "
-                        f"is not in the option pool"
-                    )
-                if eid not in ids:
-                    ids.append(eid)
-            cleaned[question_id] = ids
-        return cleaned
+            if related not in self.related_entities:
+                raise ValueError(
+                    f"hide id {related!r} for {animal!r} "
+                    f"is not a {self.relation_key!r} entity"
+                )
+            canonical = (self.relations.get(animal) or {}).get(self.relation_key)
+            if related == canonical:
+                raise ValueError(
+                    f"hide pair [{animal!r}, {related!r}] "
+                    f"is the canonical {self.relation_key!r} pair"
+                )
+            self._hide_related.setdefault(animal, set()).add(related)
+            self._hide_animals.setdefault(related, set()).add(animal)
 
     def partner_of(self, related_id: str):
         """Subject linked to related_id via relation_key (e.g. honey → bear)."""

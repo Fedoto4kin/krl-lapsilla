@@ -49,4 +49,4 @@
 
 - Python 3.10+, Kivy
 - Данные: JSON; UI: Python (без KV-файлов в текущей версии)
-- Две целевые сборки (ещё не реализованы): Android mobile и Android/Linux kiosk
+- Две целевые сборки (ещё не реализованы): Android mobile (телефон и планшет) и Android/Linux kiosk. План APK — [`docs/PLAN_APK.md`](docs/PLAN_APK.md); сборку не начинать, пока работа явно не взята в ход

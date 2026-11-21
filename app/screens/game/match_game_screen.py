@@ -42,7 +42,6 @@ class MatchGameScreen(BaseScreen):
             "match",
             entity_type=config["entity_type"],
             option_type=config["option_type"],
-            alternatives=config.get("alternatives"),
         )
         self._apply_audio_filter()
 
@@ -113,7 +112,6 @@ class MatchGameScreen(BaseScreen):
 
         self.current_entity = round_data["entity"]
         self.correct_option = round_data["correct"]
-        self.accepted = set(round_data.get("accepted") or [self.correct_option])
         self.options = round_data["options"]
         self.option_type = option_type
         self.entity_type = entity_type
@@ -232,9 +230,8 @@ class MatchGameScreen(BaseScreen):
             return
 
         self.input_locked = True
-        # Wrong: reaction only. Correct: reaction, then the chosen word.
-        # Alternatives from the game manifest count as correct too.
-        if chosen_key in self.accepted:
+        # Wrong: reaction only. Correct: reaction, then the answer word.
+        if chosen_key == self.correct_option:
             self._spoken_answer = chosen_key
             self._feedback_correct(card)
         else:

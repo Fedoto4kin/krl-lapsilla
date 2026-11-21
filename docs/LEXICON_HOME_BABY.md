@@ -19,7 +19,7 @@
 
 Проверка сложений `*poiga` в MHKK (нояб. 2026): есть `čibanpoiga` (уже в пуле), `ristipoiga` (крестник — не животное), голый `poiga` (запрещён). Других `животное+poiga` **нет** → добрать +2 пары через `poiga` сейчас нельзя.
 
-Объём: как у `eats` желательны ~10 пар, но **не раздуваем** за счёт дыр. Home — 10; baby — **5** (сколько есть с озвучкой).
+Объём: как у `eats` желательны ~10 пар, но **не раздуваем** за счёт дыр. Home — 14 (`nora` снята; плюс `merluuga`, `mua`, `piha`, `meččä`, `peldo`); baby — **5** (сколько есть с озвучкой).
 
 ---
 
@@ -27,7 +27,7 @@
 
 | id | animal krl | related krl | ru (смысл) | источник | статус |
 |----|------------|-------------|------------|----------|--------|
-| home_hukka | `hukka` | `nora` | волк — нора | книга | ok |
+| home_hukka | `hukka` | `nora` | волк — нора | книга | снято: нора слишком похожа на берлогу и кротовую кучку |
 | home_kukko | `kukko` | `koda` | петух — курятник | книга | ok |
 | home_lehma | `lehmä` | `tanhuo` | корова — скотный двор | книга | ok |
 | home_cola | `čola` | `čolapačaš` | пчела — улей | книга | ok |
@@ -37,6 +37,11 @@
 | home_kazi | `kazi` | `talo` | кошка — дом | книга | ok |
 | home_ciba | `čiba` | `liävä` | коза — хлев (мелкий скот) | MHKK | fill |
 | home_sorza | `šorža` | `järvi` | утка — озеро | MHKK | fill |
+| home_kondie | `kondie` | `merluuga` | медведь — берлога | MHKK | fill |
+| home_muakondie | `muakondie` | `mua` | крот — земля (рыхлая кучка без входа, немного растений) | MHKK | fill |
+| home_koira | `koira` | `piha` | собака — двор (у дома, не скотный) | MHKK | fill |
+| home_hirvi | `hirvi` | `meččä` | лось — лес | MHKK | fill |
+| home_hiiri | `hiiri` | `peldo` | мышь — поле (пашня) | MHKK | fill |
 
 ### Выкинуто (home)
 
@@ -44,10 +49,11 @@
 |-------|---------|
 | `muurahane` — `muurahikko` | `muurahikko` нет в MHKK; замены «муравейник» нет |
 | `koira` — `koirakoda` | `koirakoda` нет; `koda` уже у петуха |
+| `hukka` — `nora` | карточка норы снята: визуально совпадает с берлогой и землёй |
 
 Пересечение с текущим `entities_animals.json`: `lehmä`, `orava`, `kazi`, `šorža` (+ новые животные для темы).
 
-Обратный match (`home_match_reverse.json`, поле `alternatives`) оставляет в выборе всех животных. Кроме канонической пары засчитываются: `coop` — ещё `hen`; `nest` — `bird`; `burrow` — `mouse`; `house` — `dog`; `yard` и `shed` — `horse`, `sheep`; `lake` — `pike` (канонический дом щуки — река). В прямой игре (`home_match.json`) у `pike` тоже принимается `lake`: показали щуку, ребёнок нажал озеро — верно. В `relation.json` эти связи не пишутся, explore их не спрашивает. Корова и коза остаются разными парами. Утка для реки не принимается.
+Неоднозначные карточки не показываются в выборе. Список пар — `app/assets/data/match_hide.json`, одна строка `[животное, related]` на оба направления. Канон в `relation.json` и explore не меняются. Сейчас там и прежние пары (щука—озеро, курица—курятник, курица—зерно и жук, птица—гнездо, собака—дом, лошадь и овца—двор и хлев), и спорные: утка—река и гнездо, корова—хлев, коза—двор, птица—дупло и червь, медведь—гриб, крот—червь, мышь—дом и орех, собака—двор, лошадь, овца и коза—трава, утка—зерно, белка—гриб, петух—цыплёнок. Карточка `nora` из пула убрана. Для новых жилищ скрыты: с `piha` — корова, коза, лошадь, овца, курица и петух; с `meččä` — волк, медведь, белка, птица, ворона и мышь; с `peldo` — птица, ворона, кошка и крот. Остальной скот на поле остаётся неверным ответом.
 
 ---
 
@@ -99,5 +105,5 @@ Home: alt `liukku` вместо книжного `dupl’a` — считать �
 
 | тема | animal id → related id |
 |------|------------------------|
-| home | wolf→burrow, rooster→coop, cow→yard, bee→hive, squirrel→hollow, crow→nest, pike→river, cat→house, goat→shed, duck→lake |
+| home | rooster→coop, cow→yard, bee→hive, squirrel→hollow, crow→nest, pike→river, cat→house, goat→shed, duck→lake, bear→den, mole→earth, dog→courtyard, moose→forest, mouse→field |
 | baby | cow→calf, horse→foal, sheep→lamb, goat→kid, hen→chick |

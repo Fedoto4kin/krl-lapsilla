@@ -106,5 +106,11 @@
     "ru": "овца",
     "category": "animal",
     "image": "assets/images/animals/sheep.png"
+  },
+  "mole": {
+    "krl": "muakondie",
+    "ru": "крот",
+    "category": "animal",
+    "image": "assets/images/animals/mole.png"
   }
 }

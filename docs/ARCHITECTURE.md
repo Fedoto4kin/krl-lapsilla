@@ -105,9 +105,9 @@ main_menu                    # configs/menus/main_menu.json
 
 ### GameSelectScreen
 
-Карта (ScrollView + зигзаг узлов `MapNode`). Конфиг: `start_with_config("menus/….json")`.
+Карта (ScrollView + узлы `MapNode`). Конфиг: `start_with_config("menus/….json")`.
 
-Опциональный блок `layout`: `positions`, `map_height_factor`, `trail_color`. Если узлов больше позиций — зигзаг продлевается автоматически.
+Фон — плитки из `background_tiles` (каталог `assets/data/map_tiles.json`). Объекты `{id,x,y,w,h}` стоят вручную: высоту задаёт `h`, ширина на экране берётся из пропорции PNG. Строка id — автоматическая колонка. Тропа: `layout.positions`, если они заданы (карта еды — прежний зигзаг), иначе сбоку от мотива. `map_height_factor`, `trail_color` — в `layout`.
 
 Actions в `_handle_action`:
 
@@ -163,19 +163,18 @@ RELATION_MAP = {
 
 `GameApp.build()` заполняет `self.entities[type]` только для существующих файлов.
 
-### get_service(relation_key, service_type, entity_type=None, option_type=None, alternatives=None)
+### get_service(relation_key, service_type, entity_type=None, option_type=None)
 
-- `"match"` → `MatchService(subject, related, relations, relation_key, direction, alternatives)`  
-  direction: `forward` если `(entity_type, option_type) == RELATION_MAP[key]`, иначе `reverse`  
-  `alternatives`: из game config, вопрос → дополнительные верные id ответов
+- `"match"` → `MatchService(subject, related, relations, relation_key, direction)`  
+  direction: `forward` если `(entity_type, option_type) == RELATION_MAP[key]`, иначе `reverse`
 - `"explore"` → `ExploreService(subject, relations, relation_key, related)`
 - Незагруженный пул → явный `ValueError`
 
 ### MatchService
 
-- **forward**: sequence = subject ids с ненулевым relation; options = related pool
-- **reverse**: sequence = уникальные related ids; options = весь пул субъектов. Лишние верные ответы не выкидываются из пула, а перечислены в `alternatives` конфига игры (курятник → ещё и курица)
-- `new_round(options_count)` → `{entity, correct, accepted, options, progress}` или `None`. `accepted` — канонический ответ плюс альтернативы
+- **forward**: sequence = subject ids с ненулевым relation; options = related pool минус пары `match_hide.json` этого животного
+- **reverse**: sequence = уникальные related ids; options = весь пул субъектов минус животные, для которых этот id записан в `match_hide.json`
+- `new_round(options_count)` → `{entity, correct, options, progress}` или `None`. Верный ответ всегда один — каноническая пара
 - `partner_of(related_id)` / `counterpart_for_wrong(chosen)` — для wrong-flip
 - `reset()` — перемешать и с начала
 
@@ -216,10 +215,12 @@ RELATION_MAP = {
 ### Relations (`assets/data/relation.json`)
 
 ```json
-"cat": { "eats": "milk", "home": null, "baby": null }
+"pike": { "eats": null, "home": "river", "baby": null }
 ```
 
 Ключи отношений: `eats`, `home`, `baby`. `null` = пара ещё не задана.
+
+Спорные пары, которые match не показывает ни в одну сторону, — `assets/data/match_hide.json`: списки `[животное, related]` по ключу отношения. Канон туда не входит. Explore файл не читает.
 
 ## 7. Виджеты (кратко)
 

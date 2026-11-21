@@ -22,6 +22,7 @@ class GameApp(App):
         self.sm = None
         self.nav = None
         self.relations = None
+        self.match_hides = {}
         self.entities = {}
         self.audio = None
         # Turntable focus on main menu (radians); survives leave/re-enter.
@@ -37,6 +38,12 @@ class GameApp(App):
                 self.entities[entity_type] = load_data(filename)
 
         self.relations = load_data("relation.json")
+        self.match_hides = load_data("match_hide.json")
+        unknown = set(self.match_hides) - set(RELATION_MAP)
+        if unknown:
+            raise ValueError(
+                f"match_hide.json has unknown relations: {sorted(unknown)}"
+            )
         self.audio = AudioService(ASSETS_DIR)
 
         self.nav = NavigationStack()
@@ -68,7 +75,6 @@ class GameApp(App):
         service_type: str,
         entity_type: str = None,
         option_type: str = None,
-        alternatives: dict = None,
     ):
         if relation_key not in RELATION_MAP:
             raise ValueError(f"Unknown relation_key: {relation_key}")
@@ -99,7 +105,7 @@ class GameApp(App):
                 relations=self.relations,
                 relation_key=relation_key,
                 direction=direction,
-                alternatives=alternatives,
+                hides=self.match_hides.get(relation_key) or [],
             )
         elif service_type == "explore":
             return ExploreService(

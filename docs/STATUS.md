@@ -19,13 +19,13 @@
 | NavigationStack + go_to/go_back | done | |
 | BaseScreen + Back/Next | done | |
 | Config-driven главное меню | done | карусель тем + `icon_big`/`icon_small` в `menus/main_menu.json` |
-| Config-driven меню (карта) | done | `food_games_map.json` + `layout` |
+| Config-driven меню (карта) | done | три карты; фон — плитки `background_tiles`, тропа сбоку от мотива |
 | Config-driven match (+ reverse) | done | `food_match.json`, `food_match_reverse.json` |
 | Entity registry + RELATION_MAP | done | `registry.py`; fail-fast если пул не загружен |
 | Paths / asset_path | done | `paths.py` — не от cwd |
 | Фабрика `get_service` | done | direction из entity_type/option_type |
-| Android mobile / buildozer | todo | |
-| Kiosk mode (Android/Linux) | todo | idle timeout, Lock Task, immersive |
+| Android mobile / buildozer | todo | план после пилота: [`PLAN_APK.md`](PLAN_APK.md); сборку не начинать |
+| Kiosk mode (Android/Linux) | todo | idle timeout, Lock Task, immersive; тот же план |
 | Parental / admin PIN | todo | |
 | Офлайн-проверка целостности ассетов | todo | |
 
@@ -57,11 +57,11 @@
 
 | Область | Статус | Заметки |
 |---------|--------|---------|
-| entities_animals / food | done | eats: 10 животных; всего animals 18 (+ home/baby) |
-| entities_home / baby | done | 10 home + 5 baby; [`LEXICON_HOME_BABY.md`](LEXICON_HOME_BABY.md) |
+| entities_animals / food | done | eats: 10 животных; всего animals 19 (+ home/baby) |
+| entities_home / baby | done | 14 home + 5 baby; [`LEXICON_HOME_BABY.md`](LEXICON_HOME_BABY.md) |
 | relation.json | done | eats + home×10 + baby×5; прочие `null` |
 | Images animals/food | done | eats-набор и новые animals (wolf…sheep) |
-| Images home/baby | done | 10 home + 5 baby |
+| Images home/baby | done | 14 home + 5 baby |
 | Audio playback | done | eats+home+baby из MHKK (0 missing); match: ei/valehuš / hyvin… → слово ответа |
 | Прогресс карты (цвета узлов) | todo | цвет задаётся в JSON статически |
 | Автовозврат при бездействии | todo | киоск |
@@ -73,6 +73,7 @@
 | `AGENTS.md` | Вход для агентов |
 | `docs/STATUS.md` | Что уже в сборке |
 | `docs/BACKLOG.md` | Порядок реализации P0→P3 |
+| `docs/PLAN_APK.md` | APK после пилота; сборку не начинать |
 | `docs/ARCHITECTURE.md` | Актуальная архитектура |
 | `docs/SCHEMAS.md` | JSON-контракты |
 | `docs/RECIPES.md` | How-to |

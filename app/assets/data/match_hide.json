@@ -1,0 +1,51 @@
+{
+  "eats": [
+    ["hen", "bug"],
+    ["hen", "grain"],
+    ["bird", "earthworm"],
+    ["mole", "earthworm"],
+    ["horse", "grass"],
+    ["sheep", "grass"],
+    ["goat", "grass"],
+    ["duck", "grain"],
+    ["mouse", "nut"],
+    ["squirrel", "mushroom"],
+    ["bear", "mushroom"]
+  ],
+  "home": [
+    ["pike", "lake"],
+    ["hen", "coop"],
+    ["bird", "nest"],
+    ["bird", "hollow"],
+    ["mouse", "house"],
+    ["dog", "house"],
+    ["dog", "yard"],
+    ["horse", "yard"],
+    ["horse", "shed"],
+    ["sheep", "yard"],
+    ["sheep", "shed"],
+    ["duck", "river"],
+    ["duck", "nest"],
+    ["cow", "shed"],
+    ["goat", "yard"],
+    ["cow", "courtyard"],
+    ["goat", "courtyard"],
+    ["horse", "courtyard"],
+    ["sheep", "courtyard"],
+    ["hen", "courtyard"],
+    ["rooster", "courtyard"],
+    ["wolf", "forest"],
+    ["bear", "forest"],
+    ["squirrel", "forest"],
+    ["bird", "forest"],
+    ["crow", "forest"],
+    ["mouse", "forest"],
+    ["bird", "field"],
+    ["crow", "field"],
+    ["cat", "field"],
+    ["mole", "field"]
+  ],
+  "baby": [
+    ["rooster", "chick"]
+  ]
+}

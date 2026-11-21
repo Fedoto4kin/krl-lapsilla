@@ -1,7 +1,7 @@
 {
   "dog": {
     "eats": "bone",
-    "home": null,
+    "home": "courtyard",
     "baby": null
   },
   "cat": {
@@ -11,12 +11,12 @@
   },
   "mouse": {
     "eats": "grain",
-    "home": null,
+    "home": "field",
     "baby": null
   },
   "bear": {
     "eats": "honey",
-    "home": null,
+    "home": "den",
     "baby": null
   },
   "cow": {
@@ -26,7 +26,7 @@
   },
   "moose": {
     "eats": "mushroom",
-    "home": null,
+    "home": "forest",
     "baby": null
   },
   "bird": {
@@ -51,7 +51,7 @@
   },
   "wolf": {
     "eats": null,
-    "home": "burrow",
+    "home": null,
     "baby": null
   },
   "rooster": {
@@ -88,5 +88,10 @@
     "eats": null,
     "home": null,
     "baby": "lamb"
+  },
+  "mole": {
+    "eats": null,
+    "home": "earth",
+    "baby": null
   }
 }

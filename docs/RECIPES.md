@@ -20,7 +20,7 @@
      "config": "games/<id>.json"
    }
    ```
-3. При желании задать `layout.positions` под число узлов (иначе зигзаг продлится сам).
+3. Тропа: на карте еды она в `layout.positions`. На карте со строковыми `background_tiles` тропа садится сама. Сдвинуть рисунок — поля `x`, `y`, `w`, `h` у объекта плитки (доли карты).
 4. Запустить приложение, проверить раунды и `go_back`.
 
 Обратная игра (еда → животное): тот же `relation_key`, но `entity_type: "food"`, `option_type: "animal"` — эталон `games/food_match_reverse.json` (узел на карте пока `enabled: false`).
@@ -109,7 +109,7 @@
 
 - Токены: `widgets/ui_style.py`
 - Крупные зоны касания и киоск-UX — из ТЗ (≥60×60 px, минимум текста)
-- Фон карты игр: `common/select_game_background.png`
+- Фон карты игр: плитки `common/map_tiles/` + порядок `background_tiles` в menu json (каталог `assets/data/map_tiles.json`). Строки id генерация стягивает: солнце и птица сверху, рыба к водоёму, олень и следы к лесу. Доли `{id,x,y,w,h}` не двигаются; размер задаёт `h`, ширина на экране — из пропорции PNG. Референс листа — `docs/art_refs/ui_map_select_game.png`
 - Навигационные иконки: `assets/images/ui/back.png`, `next.png`
 - Пути ассетов резолвятся через `paths.asset_path` (не зависят от cwd)
 - Карточки сущностей: канон `{id}.png`, заглушка `{id}.stub.png` — см. [`ART_GUIDE.md`](ART_GUIDE.md)

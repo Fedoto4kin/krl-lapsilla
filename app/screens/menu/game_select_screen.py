@@ -6,6 +6,15 @@ from kivy.core.window import Window
 
 from paths import asset_path, load_config
 from screens.base.base_screen import BaseScreen
+from screens.menu.map_tiles import (
+    layout_nodes,
+    layout_placed,
+    layout_tiles,
+    load_catalog,
+    pin_sun_first,
+    tiles_for_map,
+    trail_between,
+)
 from widgets.map_node import MapNode
 from widgets.ui_style import UIStyle
 
@@ -62,10 +71,19 @@ class GameSelectScreen(BaseScreen):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
         self.menu_config = None
+        self._rebuilding = False
+        Window.bind(size=self._on_window_size)
 
     def start_with_config(self, config_path: str):
         self.menu_config = load_config(config_path)
         # Rebuild before navigation so the transition shows the new trail colour.
+        self._build_map()
+
+    def _on_window_size(self, *_):
+        if self._rebuilding or not self.menu_config:
+            return
+        if self.manager is None or self.manager.current != self.name:
+            return
         self._build_map()
 
     def _layout_settings(self):
@@ -77,20 +95,99 @@ class GameSelectScreen(BaseScreen):
         trail_color = layout_cfg.get("trail_color", DEFAULT_TRAIL_COLOR)
         return positions, height_factor, trail_color
 
+    def _tile_entries(self):
+        entries = self.menu_config.get("background_tiles") or []
+        if not entries:
+            return None, False
+        if isinstance(entries[0], dict):
+            return entries, True
+        catalog = load_catalog()
+        ordered = []
+        for tid in entries:
+            if tid not in catalog:
+                raise ValueError(
+                    f"Unknown map tile {tid!r}. Known: {sorted(catalog)}"
+                )
+            ordered.append(catalog[tid])
+        return pin_sun_first(ordered), False
+
+    @staticmethod
+    def _rect_size(rect):
+        if "w" in rect:
+            return (rect["w"], rect["h"])
+        return (rect["side"], rect["side"])
+
     def _build_map(self, *_):
+        if self._rebuilding:
+            return
+        self._rebuilding = True
+        try:
+            self._build_map_inner()
+        finally:
+            self._rebuilding = False
+
+    def _build_map_inner(self):
         self.clear_widgets()
 
         buttons = self.menu_config["buttons"]
         base_positions, height_factor, trail_color = self._layout_settings()
 
-        # Normalize ry into 0..1 span; if generated beyond 1, stretch map height
-        rel_positions = extend_zigzag(base_positions, len(buttons))
-        max_ry = max(p[1] for p in rel_positions) if rel_positions else 1.0
-        ry_span = max(max_ry, 1.0)
-        map_height = Window.height * height_factor * ry_span
         # Window.width: self.width can still be the default 100 on first open
         # before ScreenManager has laid the screen out.
         screen_width = Window.width
+        screen_height = Window.height
+        tile_entries, placed = self._tile_entries()
+        manual_trail = "positions" in (self.menu_config.get("layout") or {})
+
+        if placed:
+            rel_positions = extend_zigzag(base_positions, len(buttons))
+            max_ry = max(p[1] for p in rel_positions) if rel_positions else 1.0
+            ry_span = max(max_ry, 1.0)
+            map_height = screen_height * height_factor * ry_span
+            tile_rects = layout_placed(
+                tile_entries, load_catalog(), screen_width, map_height
+            )
+            positions = []
+            for rx, ry in rel_positions:
+                positions.append((
+                    screen_width * rx,
+                    map_height * (1 - ry / ry_span),
+                ))
+        elif tile_entries:
+            map_height = screen_height * height_factor
+            chosen = tiles_for_map(tile_entries, screen_width, map_height)
+            tile_rects = layout_tiles(screen_width, map_height, chosen)
+            if manual_trail:
+                rel_positions = extend_zigzag(base_positions, len(buttons))
+                max_ry = max(p[1] for p in rel_positions) if rel_positions else 1.0
+                ry_span = max(max_ry, 1.0)
+                positions = []
+                for rx, ry in rel_positions:
+                    positions.append((
+                        screen_width * rx,
+                        map_height * (1 - ry / ry_span),
+                    ))
+            else:
+                positions = layout_nodes(
+                    len(buttons),
+                    tile_rects,
+                    screen_width,
+                    map_height,
+                    UIStyle.NODE_RADIUS,
+                )
+        else:
+            tile_rects = None
+            # Normalize ry into 0..1 span; if generated beyond 1, stretch map height
+            rel_positions = extend_zigzag(base_positions, len(buttons))
+            max_ry = max(p[1] for p in rel_positions) if rel_positions else 1.0
+            ry_span = max(max_ry, 1.0)
+            map_height = screen_height * height_factor * ry_span
+            positions = []
+            for rx, ry in rel_positions:
+                positions.append((
+                    screen_width * rx,
+                    map_height * (1 - ry / ry_span),
+                ))
 
         scroll = ScrollView(do_scroll_x=False, size_hint=(1, 1))
         layout = FloatLayout(
@@ -99,35 +196,55 @@ class GameSelectScreen(BaseScreen):
             height=map_height,
         )
 
-        bg_src = self.menu_config.get(
-            "background", "assets/images/common/select_game_background.png"
-        )
+        bg_graphics = []
         with layout.canvas.before:
             Color(1, 1, 1, 1)
-            self._bg = Rectangle(
-                source=asset_path(bg_src),
-                pos=layout.pos,
-                size=layout.size,
-            )
+            if tile_rects:
+                for rect in tile_rects:
+                    bg_graphics.append((
+                        rect,
+                        Rectangle(
+                            source=asset_path(rect["meta"]["image"]),
+                            pos=(layout.x + rect["x"], layout.y + rect["y"]),
+                            size=self._rect_size(rect),
+                        ),
+                    ))
+            else:
+                bg_src = self.menu_config.get(
+                    "background",
+                    "assets/images/common/select_game_background.png",
+                )
+                bg_graphics.append((
+                    None,
+                    Rectangle(
+                        source=asset_path(bg_src),
+                        pos=layout.pos,
+                        size=layout.size,
+                    ),
+                ))
 
         def update_bg(*_):
-            self._bg.pos = layout.pos
-            self._bg.size = layout.size
+            for rect, graphic in bg_graphics:
+                if rect is None:
+                    graphic.pos = layout.pos
+                    graphic.size = layout.size
+                else:
+                    graphic.pos = (layout.x + rect["x"], layout.y + rect["y"])
+                    graphic.size = self._rect_size(rect)
 
         layout.bind(pos=update_bg, size=update_bg)
 
-        positions = []
-        for rx, ry in rel_positions:
-            px = screen_width * rx
-            py = map_height * (1 - ry / ry_span)
-            positions.append((px, py))
-
         with layout.canvas.before:
             for i in range(len(positions) - 1):
-                direction = 1 if i % 2 == 0 else -1
-                pts = bezier_points(
-                    positions[i], positions[i + 1], direction=direction
-                )
+                if tile_rects and not placed and not manual_trail:
+                    pts = trail_between(
+                        positions[i], positions[i + 1], tile_rects, screen_width
+                    )
+                else:
+                    direction = 1 if i % 2 == 0 else -1
+                    pts = bezier_points(
+                        positions[i], positions[i + 1], direction=direction
+                    )
 
                 Color(*trail_color)
                 Line(

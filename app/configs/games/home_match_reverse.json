@@ -4,14 +4,5 @@
   "relation_key": "home",
   "entity_type": "home",
   "option_type": "animal",
-  "options_count": 3,
-  "alternatives": {
-    "coop": ["hen"],
-    "nest": ["bird"],
-    "burrow": ["mouse"],
-    "house": ["dog"],
-    "yard": ["horse", "sheep"],
-    "shed": ["horse", "sheep"],
-    "lake": ["pike"]
-  }
+  "options_count": 3
 }

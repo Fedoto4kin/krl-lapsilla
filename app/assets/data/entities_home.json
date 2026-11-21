@@ -1,10 +1,4 @@
 {
-  "burrow": {
-    "krl": "nora",
-    "ru": "нора",
-    "category": "home",
-    "image": "assets/images/home/burrow.png"
-  },
   "coop": {
     "krl": "koda",
     "ru": "курятник",
@@ -58,5 +52,35 @@
     "ru": "озеро",
     "category": "home",
     "image": "assets/images/home/lake.png"
+  },
+  "den": {
+    "krl": "merluuga",
+    "ru": "берлога",
+    "category": "home",
+    "image": "assets/images/home/den.png"
+  },
+  "earth": {
+    "krl": "mua",
+    "ru": "земля",
+    "category": "home",
+    "image": "assets/images/home/earth.png"
+  },
+  "courtyard": {
+    "krl": "piha",
+    "ru": "двор",
+    "category": "home",
+    "image": "assets/images/home/courtyard.png"
+  },
+  "forest": {
+    "krl": "meččä",
+    "ru": "лес",
+    "category": "home",
+    "image": "assets/images/home/forest.png"
+  },
+  "field": {
+    "krl": "peldo",
+    "ru": "поле",
+    "category": "home",
+    "image": "assets/images/home/field.png"
   }
 }
