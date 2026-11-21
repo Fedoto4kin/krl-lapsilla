@@ -1,0 +1,9 @@
+{
+  "id": "home_drag",
+  "title": "Vedä ja pudota",
+  "relation_key": "home",
+  "entity_type": "animal",
+  "option_type": "home",
+  "targets_count": 2,
+  "draggables_count": 3
+}

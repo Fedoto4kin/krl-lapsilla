@@ -35,6 +35,7 @@ UI: карусель-вертушка (карточки по эллипсу, п�
 
 ```json
 {
+  "id": "food",
   "title": "Ken midä šyöy?",
   "background_tiles": ["sun", "hill_water", "pines_hill"],
   "layout": {
@@ -44,6 +45,16 @@ UI: карусель-вертушка (карточки по эллипсу, п�
   "buttons": [ /* узлы на тропе */ ]
 }
 ```
+
+| Поле карты | Тип | Обяз. | Описание |
+|------------|-----|-------|----------|
+| `id` | string | да* | Ключ прогресса (`food` / `home` / `baby`); без него цвета узлов остаются статическими из JSON |
+| `title` | string | да | Заголовок темы |
+| `background_tiles` | array | нет | Плитки фона |
+| `layout` | object | нет | Тропа / высота / цвет |
+| `buttons` | array | да | Узлы на тропе |
+
+\* для прогресса и пульсации «следующего» шага.
 
 `background_tiles` — плитки фона (id из `assets/data/map_tiles.json`).
 
@@ -65,14 +76,21 @@ UI: карусель-вертушка (карточки по эллипсу, п�
 
 | Поле | Тип | Обяз. | Описание |
 |------|-----|-------|----------|
+| `id` | string | да* | Стабильный id узла в прогрессе (`explore`, `match`, `reverse`, `drag`, `finish`, …) |
 | `icon` | string | нет | Акварельная иконка узла; путь от `assets/images/` (напр. `ui/map_nodes/food_explore.png`). При наличии рисуется вместо текста |
 | `text` | string | да* | Подпись для авторов / a11y (обычно карельский); на карте не рисуется, если задан `icon` |
 | `subtext` | string | нет | Русская подпись (в UI карты не рисуется) |
-| `color` | `[r,g,b,a]` 0..1 | нет | Цвет узла; default серый |
-| `enabled` | bool | нет | default `true`; `false` → замок, без клика |
+| `color` | `[r,g,b,a]` 0..1 | нет | Fallback-цвет, если нет `map.id`/`button.id` или ProgressService; иначе цвет = статус |
+| `enabled` | bool | нет | default `true`; `false` → замок, без клика, не приглашается пульсацией |
 | `action` | string | да | `match` \| `game` \| `explore` \| `drag_feed` \| `stub` |
 
-\* `text` желателен в данных даже при `icon` (документация узлов).
+\* `id` нужен для прогресса; `text` желателен даже при `icon`.
+
+### Прогресс узлов (рантайм)
+
+`ProgressService` (`user_data_dir/map_progress.json`): статусы `not_started` / `in_progress` / `done` (для invite и будущего progress-bar).  
+Заливка узла — **тематический `color` из JSON** (как раньше).  
+Первый enabled-узел по тропе, ещё не `done`, — **invite**: цветная волна от центра к краям (цвет узла). На свежей карте invite = `explore`. Дальние узлы не блокируются.
 
 ### По action
 
@@ -160,10 +178,11 @@ UI: карусель-вертушка (карточки по эллипсу, п�
 | `targets_count` | Число мишеней (животных), обычно 2 |
 | `draggables_count` | Число перетаскиваемых (еда): верные пары + дистракторы |
 
-Раунд: `targets_count` животных и `draggables_count` еды (канонические пары + лишние). Эталон: `food_drag.json`.
+Раунд: `targets_count` животных и `draggables_count` опций (канонические пары + дистракторы).  
+Эталоны: `food_drag.json` (`eats`), `home_drag.json` (`home`), `baby_drag.json` (`baby`).
 
 Поведение UI (не JSON):
-- еда всегда на `playfield`; дома — деление нижней полосы `foods_band` по индексу (`drag_feed_layout.home_rects_in_band`);
+- опции всегда на `playfield`; дома — деление нижней полосы `foods_band` по индексу (`drag_feed_layout.home_rects_in_band`);
 - хитбокс цели — весь `LabeledImage` (картинка + подпись), сравнение в координатах playfield;
 - верный дроп: парковка справа у подписи; озвучка — только похвала (`hyvin`…), **без** слова ответа (в отличие от match); см. `VOICE_CORRECT_OPTION_WORD` / `correct_drop_audio_steps`.
 

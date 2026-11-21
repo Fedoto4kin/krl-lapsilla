@@ -33,9 +33,9 @@
 
 | Тема | Меню | Данные | Explore | Match |
 |------|-------|--------|---------|-------|
-| Животное — еда (`eats`) | done | done | done | done (+ reverse на карте) |
-| Животное — жилище (`home`) | done | done | done | done (+ reverse) |
-| Животное — детёныш (`baby`) | done | done | done | done (+ reverse; 5 пар) |
+| Животное — еда (`eats`) | done | done | done | done (+ reverse + drag) |
+| Животное — жилище (`home`) | done | done | done | done (+ reverse + drag) |
+| Животное — детёныш (`baby`) | done | done | done | done (+ reverse + drag; 5 пар) |
 
 Карты: `home_games_map.json`, `baby_games_map.json`. Лексика: [`LEXICON_HOME_BABY.md`](LEXICON_HOME_BABY.md). Картинки новых animals, home и baby — акварельные карточки по ART_GUIDE.
 
@@ -46,7 +46,7 @@
 | Свободное исследование (tap / flip) | done | enlarge+name → pause → flip → track → shrink |
 | Найди пару (match) | done | pulse + ✓/✕; wrong → flip = пара к выбранному |
 | Обратная игра (еда→животное) | done | 3-й узел карты еды; `food_match_reverse.json` |
-| Drag and drop (накорми) | done | еда: 2+3; home по полосе; хит = весь LabeledImage; парковка у подписи; похвала без озвучки ответа; тесты `tests/test_drag_feed_*.py` |
+| Drag and drop (накорми) | done | еда/жилище/детёныш: `food_drag` / `home_drag` / `baby_drag`; одна механика `DragFeedScreen`; похвала без слова ответа; тесты `tests/test_drag_feed_*.py` |
 | Игра-завершение категории | stub | узел disabled |
 | Найди по звуку | todo | нужен audio playback |
 | Сортировка по категориям | todo | |
@@ -63,7 +63,7 @@
 | Images animals/food | done | eats-набор и новые animals (wolf…sheep) |
 | Images home/baby | done | 14 home + 5 baby |
 | Audio playback | done | eats+home+baby из MHKK (0 missing); match: ei/valehuš / hyvin… → слово ответа |
-| Прогресс карты (цвета узлов) | todo | цвет задаётся в JSON статически |
+| Прогресс карты (цвета узлов) | done | `ProgressService` → серый/жёлтый/зелёный; пульсация следующего шага; файл `map_progress.json` |
 | Автовозврат при бездействии | todo | киоск |
 
 ## Документация LLM

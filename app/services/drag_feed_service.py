@@ -103,6 +103,8 @@ class DragFeedService:
             )
         if len(self.sequence) < targets_count:
             return None
+        if self._rounds_done >= self._total_rounds:
+            return None
 
         if len(self._deck) < targets_count:
             self._deck = list(self.sequence)

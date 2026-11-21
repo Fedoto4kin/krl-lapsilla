@@ -1,4 +1,5 @@
 {
+  "id": "baby",
   "title": "Zvierit da poigazet",
   "background_tiles": [
     {"id": "sun", "x": 0.7251, "y": 0.0055, "w": 0.1411, "h": 0.0941},
@@ -25,6 +26,7 @@
   },
   "buttons": [
     {
+      "id": "explore",
       "text": "Vapaha tutkiččendu",
       "subtext": "Свободное исследование",
       "icon": "ui/map_nodes/baby_explore.png",
@@ -35,6 +37,7 @@
       "relation_key": "baby"
     },
     {
+      "id": "match",
       "text": "Zvierit da poigazet",
       "subtext": "Найди детёныша",
       "icon": "ui/map_nodes/baby_match.png",
@@ -44,6 +47,7 @@
       "config": "games/baby_match.json"
     },
     {
+      "id": "reverse",
       "text": "Poigazet da zvierit",
       "subtext": "Обратная игра",
       "icon": "ui/map_nodes/baby_reverse.png",
@@ -53,15 +57,17 @@
       "config": "games/baby_match_reverse.json"
     },
     {
+      "id": "drag",
       "text": "Vedä ja pudota",
       "subtext": "Drag-and-drop",
       "icon": "ui/map_nodes/baby_drag.png",
       "color": [0.73, 0.46, 0.14, 1],
-      "enabled": false,
-      "action": "stub",
-      "target": "stub_baby"
+      "enabled": true,
+      "action": "drag_feed",
+      "config": "games/baby_drag.json"
     },
     {
+      "id": "finish",
       "text": "Lopuš",
       "subtext": "Игра завершение",
       "icon": "ui/map_nodes/baby_finish.png",

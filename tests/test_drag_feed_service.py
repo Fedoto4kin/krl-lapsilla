@@ -49,6 +49,22 @@ class TestCorrectDropAudio(unittest.TestCase):
         )
 
 
+def _load_relation_bundle(relation_key: str):
+    """Load animals + related entities for a relation from app assets."""
+    import json
+
+    data = APP_ROOT / "assets" / "data"
+    animals = json.loads((data / "entities_animals.json").read_text(encoding="utf-8"))
+    relations = json.loads((data / "relation.json").read_text(encoding="utf-8"))
+    related_file = {
+        "eats": "entities_food.json",
+        "home": "entities_home.json",
+        "baby": "entities_baby.json",
+    }[relation_key]
+    related = json.loads((data / related_file).read_text(encoding="utf-8"))
+    return animals, related, relations
+
+
 class TestDragFeedRound(unittest.TestCase):
     def test_round_has_targets_foods_and_mapping(self):
         svc = DragFeedService(SUBJECTS, RELATED, RELATIONS, "eats")
@@ -65,6 +81,37 @@ class TestDragFeedRound(unittest.TestCase):
         correct = set(rnd["mapping"].values())
         distractors = [f for f in rnd["foods"] if f not in correct]
         self.assertEqual(len(distractors), 1)
+
+    def test_home_theme_round_from_assets(self):
+        animals, homes, relations = _load_relation_bundle("home")
+        svc = DragFeedService(animals, homes, relations, "home")
+        rnd = svc.new_round(2, 3)
+        self.assertIsNotNone(rnd)
+        self.assertEqual(len(rnd["targets"]), 2)
+        self.assertEqual(len(rnd["foods"]), 3)
+        for animal, home_id in rnd["mapping"].items():
+            self.assertEqual(relations[animal]["home"], home_id)
+            self.assertIn(home_id, rnd["foods"])
+
+    def test_baby_theme_round_with_small_pool(self):
+        """Baby has 5 pairs — still enough for 2+3 with one distractor."""
+        animals, babies, relations = _load_relation_bundle("baby")
+        svc = DragFeedService(animals, babies, relations, "baby")
+        self.assertGreaterEqual(len(svc.sequence), 2)
+        rnd = svc.new_round(2, 3)
+        self.assertIsNotNone(rnd)
+        self.assertEqual(len(rnd["foods"]), 3)
+        correct = set(rnd["mapping"].values())
+        self.assertEqual(len(correct), 2)
+        self.assertEqual(len([x for x in rnd["foods"] if x not in correct]), 1)
+
+    def test_stops_after_total_rounds(self):
+        svc = DragFeedService(SUBJECTS, RELATED, RELATIONS, "eats")
+        # 4 animals → total_rounds = 2
+        self.assertEqual(svc._total_rounds, 2)
+        self.assertIsNotNone(svc.new_round(2, 3))
+        self.assertIsNotNone(svc.new_round(2, 3))
+        self.assertIsNone(svc.new_round(2, 3))
 
 
 if __name__ == "__main__":

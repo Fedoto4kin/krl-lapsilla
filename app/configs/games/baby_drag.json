@@ -1,0 +1,9 @@
+{
+  "id": "baby_drag",
+  "title": "Vedä ja pudota",
+  "relation_key": "baby",
+  "entity_type": "animal",
+  "option_type": "baby",
+  "targets_count": 2,
+  "draggables_count": 3
+}
