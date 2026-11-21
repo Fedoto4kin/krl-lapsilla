@@ -28,6 +28,7 @@ class MatchGameScreen(BaseScreen):
         self.input_locked = False
         self.buttons = {}
         self.subject_widget = None
+        self._playfield = None
         self._bubble = None
         self._hold_ev = None
 
@@ -119,6 +120,7 @@ class MatchGameScreen(BaseScreen):
         self._option_folder = audio_folder(option_type)
 
         root = FloatLayout(size_hint=(1, 1))
+        self._playfield = root
         layout = BoxLayout(
             orientation="vertical",
             padding=UIStyle.PADDING_MD,
@@ -262,23 +264,31 @@ class MatchGameScreen(BaseScreen):
         self._bubble.hide(on_complete=on_complete)
 
     def _feedback_correct(self, card: MatchOptionCard):
-        def after_enlarge():
-            audio = self._audio()
-            if audio and audio.available_phrases(self.CORRECT_PHRASES):
-                chosen = audio.play_random_phrase(
-                    self.CORRECT_PHRASES, on_complete=after_phrase
-                )
-                if chosen:
-                    self._show_bubble(chosen, "ok")
-            else:
-                after_phrase()
+        """Mark → praise → park beside subject (as in drag) → answer word."""
+        card.show_mark("ok")
 
         def after_phrase():
             self._hide_bubble()
-            card.show_mark("ok")
-            self._play_answer_then_next()
+            subject = self.subject_widget
+            playfield = self._playfield
+            if subject is not None and playfield is not None:
+                card.park_at(
+                    subject,
+                    playfield,
+                    on_complete=self._play_answer_then_next,
+                )
+            else:
+                self._play_answer_then_next()
 
-        card.enlarge(on_complete=after_enlarge)
+        audio = self._audio()
+        if audio and audio.available_phrases(self.CORRECT_PHRASES):
+            chosen = audio.play_random_phrase(
+                self.CORRECT_PHRASES, on_complete=after_phrase
+            )
+            if chosen:
+                self._show_bubble(chosen, "ok")
+        else:
+            after_phrase()
 
     def _play_answer_then_next(self):
         """After correct reaction: speak the answer word, then next round."""
@@ -298,6 +308,7 @@ class MatchGameScreen(BaseScreen):
             )
 
     def _feedback_wrong(self, card: MatchOptionCard, chosen_key: str):
+        """Mark → reaction → (flip reveal partner if known)."""
         app = App.get_running_app()
         partner_id = self.service.counterpart_for_wrong(chosen_key)
         partner_data = (
@@ -305,9 +316,10 @@ class MatchGameScreen(BaseScreen):
             if partner_id
             else None
         )
+        card.show_mark("bad")
+
         if not partner_data:
             def after_wrong_phrase():
-                card.show_mark("bad")
                 self._hold_ev = Clock.schedule_once(
                     lambda *_: self._unlock_after_wrong(card),
                     0.25,
@@ -321,11 +333,7 @@ class MatchGameScreen(BaseScreen):
 
         partner_muted = not self._has(self._entity_folder, partner_id)
 
-        def after_pulse():
-            self._play_wrong_phrase_then(after_phrase, UIStyle.MATCH_WRONG_HOLD)
-
         def after_phrase():
-            card.show_mark("bad")
             card.set_back_content(
                 partner_data["image"], partner_data["krl"], muted=partner_muted
             )
@@ -339,7 +347,7 @@ class MatchGameScreen(BaseScreen):
         def start_reverse():
             card.flip_to_front(on_complete=lambda: self._unlock_after_wrong(card))
 
-        card.pulse(on_complete=after_pulse)
+        self._play_wrong_phrase_then(after_phrase, UIStyle.MATCH_WRONG_HOLD)
 
     def _play_wrong_phrase_then(self, then_cb, min_hold):
         """Wrong-answer pool: ei / valehuš (never moločča)."""

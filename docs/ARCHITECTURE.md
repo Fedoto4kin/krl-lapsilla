@@ -132,7 +132,7 @@ self.service = app.get_service(
 )
 ```
 
-При `new_round() is None` → `go_back()`. Верный ответ → подсветка → следующий раунд. Неверный → flip к паре выбранного варианта (`counterpart_for_wrong`).
+При `new_round() is None` → `go_back()`. Верный ответ → ✓ → похвала → park иконки у subject (как в drag-feed) → слово ответа → следующий раунд. Неверный → ✕ → реакция → flip к паре выбранного варианта (`counterpart_for_wrong`).
 
 ### ExploreScreen
 
