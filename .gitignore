@@ -23,3 +23,6 @@ Thumbs.db
 
 # Kivy / local
 *.log
+
+# Source materials (book PDFs, extracts) — local only, not in repo
+sources/
