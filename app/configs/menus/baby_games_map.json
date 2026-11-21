@@ -27,6 +27,7 @@
     {
       "text": "Vapaha tutkiččendu",
       "subtext": "Свободное исследование",
+      "icon": "ui/map_nodes/baby_explore.svg",
       "color": [0.11, 0.62, 0.46, 1],
       "enabled": true,
       "action": "explore",
@@ -36,6 +37,7 @@
     {
       "text": "Zvierit da poigazet",
       "subtext": "Найди детёныша",
+      "icon": "ui/map_nodes/baby_match.svg",
       "color": [0.22, 0.54, 0.87, 1],
       "enabled": true,
       "action": "match",
@@ -44,6 +46,7 @@
     {
       "text": "Poigazet da zvierit",
       "subtext": "Обратная игра",
+      "icon": "ui/map_nodes/baby_reverse.svg",
       "color": [0.64, 0.18, 0.18, 1],
       "enabled": true,
       "action": "match",
@@ -52,6 +55,7 @@
     {
       "text": "Vedä ja pudota",
       "subtext": "Drag-and-drop",
+      "icon": "ui/map_nodes/baby_drag.svg",
       "color": [0.73, 0.46, 0.14, 1],
       "enabled": false,
       "action": "stub",
@@ -60,6 +64,7 @@
     {
       "text": "Lopuš",
       "subtext": "Игра завершение",
+      "icon": "ui/map_nodes/baby_finish.svg",
       "color": [0.64, 0.18, 0.18, 1],
       "enabled": false,
       "action": "stub",

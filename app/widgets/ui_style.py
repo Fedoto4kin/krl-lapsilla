@@ -62,7 +62,7 @@ class UIStyle:
 
     # отступы экранов
     GRID_SPACING = dp(12)
-    GRID_PADDING_TOP = dp(120)
+    GRID_PADDING_TOP = dp(72)
     GRID_PADDING_SIDE = dp(16)
 
     # match feedback

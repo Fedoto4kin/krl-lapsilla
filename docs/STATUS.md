@@ -19,7 +19,7 @@
 | NavigationStack + go_to/go_back | done | |
 | BaseScreen + Back/Next | done | |
 | Config-driven главное меню | done | карусель тем + `icon_big`/`icon_small` в `menus/main_menu.json` |
-| Config-driven меню (карта) | done | три карты; фон — плитки `background_tiles`, тропа сбоку от мотива |
+| Config-driven меню (карта) | done | три карты; фон — плитки `background_tiles`, тропа сбоку от мотива; узлы — doodle `ui/map_nodes/` без текста |
 | Config-driven match (+ reverse) | done | `food_match.json`, `food_match_reverse.json` |
 | Entity registry + RELATION_MAP | done | `registry.py`; fail-fast если пул не загружен |
 | Paths / asset_path | done | `paths.py` — не от cwd |

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none" stroke="#14141a" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+  <!-- chick side view -->
+  <circle cx="42" cy="58" r="22"/>
+  <circle cx="62" cy="40" r="14"/>
+  <line x1="72" y1="36" x2="84" y2="30"/>
+  <line x1="32" y1="76" x2="26" y2="90"/>
+  <line x1="50" y1="78" x2="52" y2="92"/>
+</svg>

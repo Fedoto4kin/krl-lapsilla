@@ -14,6 +14,7 @@
    {
      "text": "…",
      "subtext": "…",
+     "icon": "ui/map_nodes/food_….svg",
      "color": [0.22, 0.54, 0.87, 1],
      "enabled": true,
      "action": "match",
@@ -66,6 +67,7 @@
 ```json
 {
   "text": "Vapaha tutkiččendu",
+  "icon": "ui/map_nodes/food_explore.svg",
   "enabled": true,
   "action": "explore",
   "entity_type": "animal",
@@ -74,13 +76,14 @@
 }
 ```
 
-Экран `explore` уже в ScreenManager.
+Экран `explore` уже в ScreenManager. Иконка — doodle в `ui/map_nodes/` (см. ART_GUIDE); `text` на карте не рисуется.
 
 **Stub** — нужен экран с именем `target` в `main.py` (`StubScreen(name="…")`), затем:
 
 ```json
 {
   "text": "…",
+  "icon": "ui/map_nodes/food_drag.svg",
   "enabled": false,
   "action": "stub",
   "target": "stub_home",

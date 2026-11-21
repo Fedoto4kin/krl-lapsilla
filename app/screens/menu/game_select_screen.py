@@ -3,6 +3,7 @@ from kivy.uix.floatlayout import FloatLayout
 from kivy.graphics import Color, Line, Ellipse, Rectangle
 from kivy.app import App
 from kivy.core.window import Window
+from kivy.metrics import dp
 
 from paths import asset_path, load_config
 from screens.base.base_screen import BaseScreen
@@ -29,6 +30,9 @@ DEFAULT_ZIGZAG = [
 
 DEFAULT_MAP_HEIGHT_FACTOR = 1.9
 DEFAULT_TRAIL_COLOR = (0.6, 0.85, 0.7, 1)
+# Background lags behind the trail/nodes while scrolling (depth cue).
+PARALLAX_FACTOR = 0.15
+PARALLAX_MAX_LAG = dp(72)
 
 
 def bezier_points(p0, p1, steps=30, direction=1):
@@ -223,16 +227,26 @@ class GameSelectScreen(BaseScreen):
                     ),
                 ))
 
+        def _parallax_lag():
+            max_scroll = max(0.0, layout.height - scroll.height)
+            scrolled = (1.0 - scroll.scroll_y) * max_scroll
+            return min(scrolled * PARALLAX_FACTOR, PARALLAX_MAX_LAG)
+
         def update_bg(*_):
+            lag = _parallax_lag()
             for rect, graphic in bg_graphics:
                 if rect is None:
-                    graphic.pos = layout.pos
+                    graphic.pos = (layout.x, layout.y - lag)
                     graphic.size = layout.size
                 else:
-                    graphic.pos = (layout.x + rect["x"], layout.y + rect["y"])
+                    graphic.pos = (
+                        layout.x + rect["x"],
+                        layout.y + rect["y"] - lag,
+                    )
                     graphic.size = self._rect_size(rect)
 
         layout.bind(pos=update_bg, size=update_bg)
+        scroll.bind(scroll_y=update_bg, size=update_bg)
 
         with layout.canvas.before:
             for i in range(len(positions) - 1):
@@ -272,11 +286,12 @@ class GameSelectScreen(BaseScreen):
             enabled = btn_cfg.get("enabled", True)
             color = btn_cfg.get("color", [0.7, 0.7, 0.7, 1])
 
+            icon_rel = btn_cfg.get("icon")
             node = MapNode(
-                label=btn_cfg["text"],
                 color=color,
                 enabled=enabled,
                 radius=node_radius,
+                icon=asset_path(f"assets/images/{icon_rel}") if icon_rel else None,
                 size=(node_radius * 2, node_radius * 2),
                 size_hint=(None, None),
                 pos=(cx - node_radius, cy - node_radius),
