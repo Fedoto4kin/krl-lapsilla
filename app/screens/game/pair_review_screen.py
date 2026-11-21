@@ -4,7 +4,7 @@
 - settle (home): drag the animal into its dwelling. Nothing is preselected.
 - memory (baby): cards lie face down; only a true family is spoken, in order.
 
-A finished page plays one success phrase and then moločča before the next round.
+A finished page plays the match confirmation (hyvin …) before the next round.
 """
 
 import random
@@ -699,7 +699,7 @@ class PairReviewScreen(BaseScreen):
         self._play_steps(steps, after_audio, pulse=True)
 
     def _finish_page(self):
-        """Success phrase, then moločča, then the next page."""
+        """Match confirmation, then the next page."""
         if not self.round_running:
             return
         self.input_locked = True

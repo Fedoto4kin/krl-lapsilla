@@ -15,7 +15,6 @@ from services.pair_review_service import (  # noqa: E402
     MODE_ASSEMBLE,
     MODE_MEMORY,
     MODE_SETTLE,
-    PAGE_DONE_PHRASE,
     SETTLE_PROMPT_REPEAT_SEC,
     SUCCESS_PHRASES,
     PairReviewService,
@@ -91,13 +90,16 @@ class TestPairVoiceContract(unittest.TestCase):
         spoken = [eid for _kind, eid in steps if eid]
         self.assertNotIn("cat", spoken)
         self.assertNotIn("milk", spoken)
-        self.assertNotIn(PAGE_DONE_PHRASE, [eid for _kind, eid in steps])
+        self.assertNotIn("molocca", [eid for _kind, eid in steps])
 
-    def test_finished_page_is_one_praise_then_molocca(self):
+    def test_finished_page_is_the_match_confirmation(self):
         steps = page_done_audio_steps()
-        self.assertEqual(steps, (("praise", None), ("phrase", "molocca")))
-        self.assertEqual(steps[1][1], PAGE_DONE_PHRASE)
-        self.assertNotIn(PAGE_DONE_PHRASE, SUCCESS_PHRASES)
+        self.assertEqual(steps, (("praise", None),))
+        self.assertNotIn("molocca", SUCCESS_PHRASES)
+        self.assertEqual(
+            SUCCESS_PHRASES,
+            ("hyvin", "ka", "da", "verno", "oigie", "toži"),
+        )
 
     def test_three_modes_prompt_differently(self):
         """Food is silent until a join; home calls; baby speaks the opened card."""
@@ -145,23 +147,25 @@ class TestPairVoiceContract(unittest.TestCase):
 
 
 class TestPairReviewRounds(unittest.TestCase):
-    def test_short_tail_is_carried_onto_the_first_page(self):
+    def test_short_tail_is_cut_off(self):
         svc = PairReviewService(SUBJECTS, RELATED, RELATIONS, "eats")
         rounds = _drain(svc, 3)
         sizes = [len(rnd["animals"]) for rnd in rounds]
-        # 5 pairs would have been 3 + 2; the pair of leftovers joins the first page.
-        self.assertEqual(sizes, [5])
+        # 5 pairs → one full page of 3; leftover 2 are dropped.
+        self.assertEqual(sizes, [3])
+        seen = [animal for rnd in rounds for animal in rnd["animals"]]
+        self.assertEqual(len(seen), 3)
+        self.assertTrue(set(seen) <= set(svc.sequence))
         self.assertIsNone(svc.new_round(3))
 
-    def test_ten_pairs_do_not_end_on_a_stub(self):
+    def test_ten_pairs_keep_full_pages_only(self):
         subjects = {f"a{i}": {} for i in range(10)}
         related = {f"r{i}": {} for i in range(10)}
         relations = {f"a{i}": {"eats": f"r{i}"} for i in range(10)}
         svc = PairReviewService(subjects, related, relations, "eats")
         sizes = [len(rnd["animals"]) for rnd in _drain(svc, 3)]
-        # 3+3+3+1 → the single leftover joins the first page.
-        self.assertEqual(sizes, [4, 3, 3])
-        self.assertGreaterEqual(sizes[-1], 3)
+        # 3+3+3+1 → drop the single leftover.
+        self.assertEqual(sizes, [3, 3, 3])
 
     def test_round_has_no_distractors(self):
         svc = PairReviewService(SUBJECTS, RELATED, RELATIONS, "eats")
@@ -170,14 +174,16 @@ class TestPairReviewRounds(unittest.TestCase):
         self.assertEqual(len(rnd["options"]), len(rnd["animals"]))
         self.assertEqual(len(set(rnd["mapping"].values())), len(rnd["animals"]))
 
-    def test_every_pair_once_across_rounds(self):
+    def test_dealt_pairs_are_canonical_and_unique(self):
         svc = PairReviewService(SUBJECTS, RELATED, RELATIONS, "eats")
         seen = []
         for rnd in _drain(svc, 3):
+            self.assertEqual(len(rnd["animals"]), 3)
             for animal in rnd["animals"]:
                 self.assertEqual(rnd["mapping"][animal], RELATIONS[animal]["eats"])
                 seen.append(animal)
-        self.assertEqual(sorted(seen), sorted(svc.sequence))
+        self.assertEqual(len(seen), len(set(seen)))
+        self.assertTrue(set(seen) <= set(svc.sequence))
 
     def test_shared_related_is_not_on_one_page(self):
         relations = {
@@ -185,17 +191,20 @@ class TestPairReviewRounds(unittest.TestCase):
             "kit": {"eats": "milk"},
             "cow": {"eats": "hay"},
             "dog": {"eats": "bone"},
+            "horse": {"eats": "grass"},
         }
         subjects = {key: {} for key in relations}
-        related = {"milk": {}, "hay": {}, "bone": {}}
+        related = {"milk": {}, "hay": {}, "bone": {}, "grass": {}}
         svc = PairReviewService(subjects, related, relations, "eats", batch_size=3)
         # pop() takes the end: kit first, then cat (same food — held back).
-        svc._deck = ["dog", "cow", "cat", "kit"]
+        svc._deck = ["horse", "dog", "cow", "cat", "kit"]
         rounds = _drain(svc)
         for rnd in rounds:
+            self.assertEqual(len(rnd["animals"]), 3)
             self.assertFalse({"cat", "kit"} <= set(rnd["animals"]))
         seen = [animal for rnd in rounds for animal in rnd["animals"]]
-        self.assertEqual(sorted(seen), ["cat", "cow", "dog", "kit"])
+        self.assertEqual(len(seen), 3)
+        self.assertTrue(set(seen) <= set(subjects))
 
     def test_filter_voiced_drops_a_silent_side(self):
         svc = PairReviewService(SUBJECTS, RELATED, RELATIONS, "eats")
@@ -212,16 +221,19 @@ class TestPairReviewRounds(unittest.TestCase):
         self.assertIsNone(svc.new_round(3))
         self.assertEqual(svc.rounds_done, 0)
 
-    def test_home_and_baby_cover_the_asset_pools(self):
+    def test_home_and_baby_deal_full_pages_only(self):
         for key in ("home", "baby"):
             animals, related, relations = _load_relation_bundle(key)
             svc = PairReviewService(animals, related, relations, key)
             self.assertGreaterEqual(len(svc.sequence), 1)
             rounds = _drain(svc, 3)
+            for rnd in rounds:
+                self.assertEqual(len(rnd["animals"]), 3)
             seen = [animal for rnd in rounds for animal in rnd["animals"]]
-            self.assertEqual(sorted(seen), sorted(svc.sequence))
-            if len(svc.sequence) >= 3:
-                self.assertGreaterEqual(len(rounds[-1]["animals"]), 3)
+            self.assertEqual(len(seen), len(set(seen)))
+            self.assertTrue(set(seen) <= set(svc.sequence))
+            expected_pages = len(svc.sequence) // 3
+            self.assertEqual(len(rounds), expected_pages)
 
 
 class TestFinishConfigs(unittest.TestCase):

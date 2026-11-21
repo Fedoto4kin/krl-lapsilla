@@ -9,8 +9,9 @@ which gesture the child uses:
 
 A correct join is always subject then related, with no praise between the
 two clips. A wrong join is only the soft phrase — never the two entity words.
-When the page is full, one success phrase plays, then ``moločča``, and only
-then does the screen turn.
+When the page is full, one confirmation from the match praise pool plays,
+the same clip as a correct choice in the three-option match, and only then
+does the screen turn.
 """
 
 import random
@@ -23,9 +24,8 @@ MODES = (MODE_ASSEMBLE, MODE_SETTLE, MODE_MEMORY)
 # Home mode repeats the place name if nobody taps.
 SETTLE_PROMPT_REPEAT_SEC = 3.0
 
-# Same pool as match / drag. ``moločča`` is not in it: it closes a full page.
+# Same pool as match on a correct choice (hyvin …). Not moločča.
 SUCCESS_PHRASES = ("hyvin", "ka", "da", "verno", "oigie", "toži")
-PAGE_DONE_PHRASE = "molocca"
 
 
 def correct_join_audio_steps(animal_id, related_id):
@@ -39,8 +39,8 @@ def wrong_join_audio_steps():
 
 
 def page_done_audio_steps():
-    """Page is complete: one success phrase, then moločča, before the turn."""
-    return (("praise", None), ("phrase", PAGE_DONE_PHRASE))
+    """Page is complete: the match confirmation, then the screen turns."""
+    return (("praise", None),)
 
 
 def assemble_prompt_audio_steps():
@@ -125,11 +125,10 @@ def validate_finish_config(config, subject_type, related_type):
 
 
 class PairReviewService:
-    """Shuffled canonical pairs, dealt in batches, each pair once.
+    """Shuffled canonical pairs, dealt in full batches only.
 
-    A last page shorter than ``batch_size`` is carried onto the earliest
-    earlier page that does not already use that related id. The child does
-    not finish on a stub of one or two choices.
+    Each page has exactly ``batch_size`` animals (or is dropped). A random
+    leftover shorter than ``batch_size`` is cut off, not carried forward.
     """
 
     def __init__(
@@ -208,28 +207,9 @@ class PairReviewService:
             return None, deck
         return picked, deck
 
-    def _carry_short_tail_forward(self, pages):
-        """Move a short last page onto the earliest page that can take it."""
-        if len(pages) < 2:
-            return
-        tail = pages[-1]
-        if len(tail) >= self.batch_size:
-            return
-        still = []
-        for animal in tail:
-            related = self._related_of(animal)
-            placed = False
-            for page in pages[:-1]:
-                used = {self._related_of(other) for other in page}
-                if related not in used:
-                    page.append(animal)
-                    placed = True
-                    break
-            if not placed:
-                still.append(animal)
-        if still:
-            pages[-1] = still
-        else:
+    def _drop_short_tail(self, pages):
+        """Cut a last page that did not fill ``batch_size``."""
+        if pages and len(pages[-1]) < self.batch_size:
             pages.pop()
 
     def _build_pages(self):
@@ -240,7 +220,7 @@ class PairReviewService:
             if not page:
                 break
             pages.append(page)
-        self._carry_short_tail_forward(pages)
+        self._drop_short_tail(pages)
         self._pages = pages
 
     def new_round(self, batch_size=None):
