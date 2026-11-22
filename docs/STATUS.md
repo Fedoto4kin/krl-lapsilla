@@ -15,8 +15,7 @@
 
 | Область | Статус | Заметки |
 |---------|--------|---------|
-| Kivy desktop запуск | done | `cd app && python main.py`; Linux touch: `bootstrap_input.py` (не тачпад), пользователь в группе `input` |
-| Linux touch / mtdev | partial | панель `SYNA2393` через mtdev только с группой `input`; иначе SDL/X11; см. `bootstrap_input.py` |
+| Kivy desktop запуск | done | `cd app && python main.py`; Linux touch: `bootstrap_input.py` — mtdev на панель только если `/dev/input` читаем (группа `input`); иначе SDL. На Cinnamon жесты DE перехватывают свайпы в окне — для проверки: `gsettings set org.cinnamon.gestures enabled false` |
 | NavigationStack + go_to/go_back | done | |
 | BaseScreen + Back/Next | done | |
 | Config-driven главное меню | done | карусель тем + `icon_big`/`icon_small` в `menus/main_menu.json` |

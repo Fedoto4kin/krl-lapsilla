@@ -42,6 +42,8 @@ class MapNode(ButtonBehavior, FloatLayout):
             self.add_widget(img)
             self._smooth_texture(img, img.texture)
 
+        # ScrollView may move the touch outside the widget before up; still fire.
+        self.always_release = True
         self._init_graphics()
         self.bind(
             pos=self._draw,
@@ -125,14 +127,6 @@ class MapNode(ButtonBehavior, FloatLayout):
     def set_color(self, color: list):
         self.node_color = color
         self._draw()
-
-    def collide_point(self, x, y):
-        # Circle matches the wash. Square AABB corners overlap neighbours when
-        # node_radius grows on fullscreen (left zigzag nodes especially).
-        r = float(self.radius)
-        dx = x - (self.x + r)
-        dy = y - (self.y + r)
-        return dx * dx + dy * dy <= r * r
 
     def _draw(self, *_):
         if not self._gfx_ready:

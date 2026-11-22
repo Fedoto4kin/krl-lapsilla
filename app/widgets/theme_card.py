@@ -94,6 +94,9 @@ class ThemeCard(ButtonBehavior, FloatLayout):
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
+        # Screen (RelativeLayout) delivers grab up in window coords; collide
+        # against local pos then fails in windowed layouts — still fire click.
+        self.always_release = True
         self._pressed = False
         self._item = None
         self.slot_offset = 0

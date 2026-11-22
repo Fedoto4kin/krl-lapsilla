@@ -28,8 +28,10 @@ class BaseScreen(Screen):
 
     def _fit_root(self, *_):
         if hasattr(self, "_root_layout"):
+            # Screen is a RelativeLayout: children use local (0,0), not Screen.pos
+            # in the ScreenManager (that offset breaks hit-tests when windowed).
             self._root_layout.size = self.size
-            self._root_layout.pos = self.pos
+            self._root_layout.pos = (0, 0)
 
     def on_parent(self, instance, parent):
         # Keep screen sized with ScreenManager (avoids stuck 100×100 default).

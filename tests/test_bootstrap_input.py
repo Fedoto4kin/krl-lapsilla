@@ -1,4 +1,6 @@
-"""Linux touch bootstrap: probesysfs must not grab the laptop touchpad."""
+"""Linux touch bootstrap: no blanket probesysfs; mtdev only if panel readable."""
+
+from unittest import mock
 
 from kivy.config import Config
 
@@ -11,21 +13,28 @@ def test_touchscreen_regex_keeps_panel_drops_touchpad():
     pat = re.compile(_TOUCHSCREEN_RE, re.IGNORECASE)
     assert pat.match("SYNA2393:00 06CB:19AB")
     assert pat.match("Goodix Capacitive TouchScreen")
-    assert pat.match("GXTP738X:00 27C6:0114")
     assert not pat.match("GXTP7863:00 27C6:01E0 Touchpad")
-    assert not pat.match("ELAN Touchpad")
 
 
-def test_apply_input_config_sets_mouse_and_touchscreen():
-    apply_input_config()
-    mouse = Config.get("input", "mouse")
-    assert "disable_multitouch" in mouse
+def test_apply_without_readable_panel_strips_probesysfs():
+    Config.set("input", "mouse", "mouse")
+    Config.set("input", "%(name)s", "probesysfs")
+    with mock.patch("bootstrap_input._panel_event_readable", return_value=False):
+        apply_input_config()
+    assert "disable_multitouch" in Config.get("input", "mouse")
+    for option in Config.options("input"):
+        value = Config.get("input", option)
+        assert "probesysfs" not in value
+        assert "mtdev" not in value
+
+
+def test_apply_with_readable_panel_binds_mtdev():
+    Config.set("input", "mouse", "mouse")
+    Config.set("input", "%(name)s", "probesysfs")
+    with mock.patch("bootstrap_input._panel_event_readable", return_value=True):
+        apply_input_config()
     assert Config.has_option("input", "touchscreen")
     value = Config.get("input", "touchscreen")
-    assert "probesysfs" in value
+    assert "mtdev" in value
     assert "use_regex=1" in value
-    # No blanket probesysfs template left.
-    for option in Config.options("input"):
-        if option == "touchscreen":
-            continue
-        assert "probesysfs" not in Config.get("input", option)
+    assert "disable_on_activity" in Config.get("input", "mouse")

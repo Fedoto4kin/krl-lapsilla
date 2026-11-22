@@ -11,7 +11,9 @@ from widgets.theme_card import ThemeCard
 
 
 _ANIM_D = 0.34
-_SWIPE_THRESHOLD = dp(48)
+# Finger taps jitter more than a mouse click; 48dp caused false swipes
+# (lost clicks) and missed intentional swipes when the anim was still running.
+_SWIPE_THRESHOLD = dp(72)
 
 # Ellipse in parent coords (fractions of size). φ=0 is front (toward viewer).
 _RX = 0.30
@@ -33,8 +35,9 @@ class ThemeCarousel(FloatLayout):
         self.items = list(items or [])
         self.on_select = on_select
         self._animating = False
-        self._touch_origin_x = None
         self._swiped = False
+        self._swipe_dir = 0
+        self._pending_dir = 0
         self._cards = []
 
         for i, item in enumerate(self.items):
@@ -113,10 +116,15 @@ class ThemeCarousel(FloatLayout):
                     self.add_widget(card)
 
     def rotate(self, direction: int):
-        if self._animating or not self._cards or direction == 0:
+        if not self._cards or direction == 0:
             return
         direction = 1 if direction > 0 else -1
+        if self._animating:
+            # Keep the latest swipe; apply when the current turn finishes.
+            self._pending_dir = direction
+            return
         self._animating = True
+        self._pending_dir = 0
         # +1 → next item to front → angle decreases by one step.
         target = self.angle - direction * self._step()
         anim = Animation(angle=target, d=_ANIM_D, t="out_cubic")
@@ -125,6 +133,10 @@ class ThemeCarousel(FloatLayout):
             # Normalize angle to keep numbers small.
             self.angle = self.angle % (2.0 * math.pi)
             self._animating = False
+            pending = self._pending_dir
+            self._pending_dir = 0
+            if pending:
+                self.rotate(pending)
 
         anim.bind(on_complete=_done)
         anim.start(self)
@@ -147,41 +159,41 @@ class ThemeCarousel(FloatLayout):
 
     def on_touch_down(self, touch):
         if self.collide_point(*touch.pos):
-            self._touch_origin_x = touch.x
             self._swiped = False
+            self._swipe_dir = 0
             # Grab alongside ThemeCard (ButtonBehavior): otherwise the card
             # alone owns move/up and swipe never reaches the carousel.
             touch.grab(self)
         return super().on_touch_down(touch)
 
+    def _swipe_dx(self, touch) -> float:
+        # Grabbed moves use window space; touch.ox/oy stay in the same space.
+        # Do not mix with local coords saved during RelativeLayout (Screen) down.
+        return float(touch.x - touch.ox)
+
+    def _mark_swipe(self, touch) -> None:
+        if self._swiped:
+            return
+        dx = self._swipe_dx(touch)
+        if abs(dx) >= _SWIPE_THRESHOLD:
+            self._swiped = True
+            self._swipe_dir = 1 if dx < 0 else -1
+
     def on_touch_move(self, touch):
         if touch.grab_current is not self:
             return super().on_touch_move(touch)
-        if (
-            self._touch_origin_x is not None
-            and not self._swiped
-            and not self._animating
-        ):
-            dx = touch.x - self._touch_origin_x
-            if abs(dx) >= _SWIPE_THRESHOLD:
-                self._swiped = True
-                self.rotate(1 if dx < 0 else -1)
+        # Only mark swipe here — do NOT rotate mid-drag. rotate() reorders
+        # cards (remove/add), drops the grab, and the WM steals the held
+        # touch → focus leaves the windowed app (regression from 113bf4c).
+        self._mark_swipe(touch)
         return True
 
     def on_touch_up(self, touch):
         if touch.grab_current is not self:
             return super().on_touch_up(touch)
         touch.ungrab(self)
-        origin = self._touch_origin_x
-        self._touch_origin_x = None
-        if (
-            origin is not None
-            and not self._swiped
-            and not self._animating
-        ):
-            dx = touch.x - origin
-            if abs(dx) >= _SWIPE_THRESHOLD:
-                self._swiped = True
-                self.rotate(1 if dx < 0 else -1)
+        self._mark_swipe(touch)
+        if self._swiped and self._swipe_dir:
+            self.rotate(self._swipe_dir)
         # Keep _swiped until next down so card on_release is suppressed.
         return True
