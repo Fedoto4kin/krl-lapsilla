@@ -5,14 +5,16 @@ from kivy.uix.floatlayout import FloatLayout
 from kivy.graphics import Color, Ellipse, Line
 from kivy.uix.image import Image
 from kivy.uix.behaviors import ButtonBehavior
+from services.progress_service import STATUS_COLORS, STATUS_DONE
 from widgets.ui_style import UIStyle
 
 
 class MapNode(ButtonBehavior, FloatLayout):
-    """Trail node: soft wash; invite = colour wave centre → rim."""
+    """Trail node: soft wash; invite = colour wave; done = green rim + ✓."""
 
     invite = BooleanProperty(False)
     invite_wave = NumericProperty(0.0)
+    done = BooleanProperty(False)
 
     def __init__(
         self,
@@ -21,6 +23,7 @@ class MapNode(ButtonBehavior, FloatLayout):
         radius: int = 50,
         icon: str | None = None,
         invite: bool = False,
+        done: bool = False,
         **kwargs,
     ):
         super().__init__(**kwargs)
@@ -50,8 +53,10 @@ class MapNode(ButtonBehavior, FloatLayout):
             size=self._draw,
             invite_wave=self._draw,
             invite=self._on_invite,
+            done=self._draw,
         )
         self.invite = invite
+        self.done = done
 
     def _init_graphics(self):
         """Allocate canvas instructions once; _draw only updates them."""
@@ -79,6 +84,8 @@ class MapNode(ButtonBehavior, FloatLayout):
                 width=UIStyle.BORDER_WIDTH,
             )
             self._lock_arch = Line(points=[0, 0, 0, 0], width=UIStyle.BORDER_WIDTH)
+            self._check_color = Color(0.28, 0.62, 0.38, 0)
+            self._check = Line(points=[0, 0, 0, 0], width=UIStyle.BORDER_WIDTH)
 
         self._gfx_ready = True
         self._draw()
@@ -168,7 +175,14 @@ class MapNode(ButtonBehavior, FloatLayout):
                 self._rings[i].width = max(dp(2), r * 0.03)
 
         self._rim.circle = (cx, cy, r - dp(0.5))
-        self._rim.width = max(dp(1), r * 0.01)
+        show_done = bool(self.done and self.enabled)
+        if show_done:
+            gr, gg, gb = STATUS_COLORS[STATUS_DONE][:3]
+            self._rim_color.rgba = (gr, gg, gb, 0.95)
+            self._rim.width = max(dp(2.5), r * 0.035)
+        else:
+            self._rim_color.rgba = (0.62, 0.62, 0.66, 0.95)
+            self._rim.width = max(dp(1), r * 0.01)
 
         if self.enabled:
             self._lock_color.a = 0
@@ -191,3 +205,20 @@ class MapNode(ButtonBehavior, FloatLayout):
                 cx + lock["arch_w"], cy + lock["h"] / 2,
             ]
             self._lock_arch.width = UIStyle.BORDER_WIDTH
+
+        if show_done:
+            gr, gg, gb = STATUS_COLORS[STATUS_DONE][:3]
+            s = max(dp(6), r * 0.22)
+            # Bottom-right of the rim, not centred on the icon.
+            ox = cx + r * 0.52
+            oy = cy - r * 0.52
+            self._check_color.rgba = (gr, gg, gb, 1)
+            self._check.points = [
+                ox - s * 0.55, oy,
+                ox - s * 0.1, oy - s * 0.45,
+                ox + s * 0.65, oy + s * 0.55,
+            ]
+            self._check.width = max(dp(2), r * 0.04)
+        else:
+            self._check_color.a = 0
+            self._check.width = 0.01

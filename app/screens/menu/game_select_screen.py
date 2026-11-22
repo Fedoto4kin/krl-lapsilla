@@ -16,7 +16,11 @@ from screens.menu.map_tiles import (
     tiles_for_map,
     trail_between,
 )
-from services.progress_service import STATUS_COLORS, STATUS_NOT_STARTED
+from services.progress_service import (
+    STATUS_COLORS,
+    STATUS_DONE,
+    STATUS_NOT_STARTED,
+)
 from widgets.map_node import MapNode
 from widgets.ui_style import UIStyle
 
@@ -76,10 +80,16 @@ class GameSelectScreen(BaseScreen):
         super().__init__(**kwargs)
         self.menu_config = None
         self._rebuilding = False
+        # True only after start_with_config (main menu); False after a game leave.
+        self._enter_from_menu = False
+        # Last scroll target id (invite or visited); kept across resize rebuilds.
+        self._focus_id = None
         Window.bind(size=self._on_window_size)
 
     def start_with_config(self, config_path: str):
         self.menu_config = load_config(config_path)
+        self._enter_from_menu = True
+        self._focus_id = None
         # Rebuild before navigation so the transition shows the new trail colour.
         self._build_map()
 
@@ -123,6 +133,29 @@ class GameSelectScreen(BaseScreen):
             if b.get("id") and b.get("enabled", True)
         }
         return progress.next_invite(map_id, ordered, enabled_ids=enabled)
+
+    def _node_is_done(self, node_id: str | None) -> bool:
+        progress = self._progress()
+        map_id = self._map_id()
+        if not progress or not map_id or not node_id:
+            return False
+        return progress.status(map_id, node_id) == STATUS_DONE
+
+    def _resolve_focus_id(self, invite_id: str | None) -> str | None:
+        """Invite from main menu; last visited after a game; keep id on resize."""
+        if self._enter_from_menu:
+            self._enter_from_menu = False
+            self._focus_id = invite_id
+            return self._focus_id
+        if self._focus_id is not None:
+            return self._focus_id
+        app = App.get_running_app()
+        ctx = getattr(app, "progress_ctx", None) or {}
+        if ctx.get("map_id") == self._map_id() and ctx.get("node_id"):
+            self._focus_id = ctx["node_id"]
+            return self._focus_id
+        self._focus_id = invite_id
+        return self._focus_id
 
     def _layout_settings(self):
         layout_cfg = self.menu_config.get("layout") or {}
@@ -331,13 +364,16 @@ class GameSelectScreen(BaseScreen):
                     )
 
         invite_id = self._invite_node_id(buttons)
-        invite_node = None
+        focus_id = self._resolve_focus_id(invite_id)
+        nodes_by_id: dict[str, MapNode] = {}
+        first_node = None
 
         for i, btn_cfg in enumerate(buttons):
             cx, cy = positions[i]
             enabled = btn_cfg.get("enabled", True)
             node_id = btn_cfg.get("id")
             invite = bool(enabled and node_id and node_id == invite_id)
+            done = self._node_is_done(node_id)
             color = self._node_color(btn_cfg, enabled)
 
             icon_rel = btn_cfg.get("icon")
@@ -347,12 +383,15 @@ class GameSelectScreen(BaseScreen):
                 radius=node_radius,
                 icon=asset_path(f"assets/images/{icon_rel}") if icon_rel else None,
                 invite=invite,
+                done=done,
                 size=(node_radius * 2, node_radius * 2),
                 size_hint=(None, None),
                 pos=(cx - node_radius, cy - node_radius),
             )
-            if invite:
-                invite_node = node
+            if first_node is None:
+                first_node = node
+            if node_id:
+                nodes_by_id[node_id] = node
 
             if enabled:
                 node.bind(on_release=lambda _, c=btn_cfg: self._handle_action(c))
@@ -362,20 +401,27 @@ class GameSelectScreen(BaseScreen):
 
         scroll.add_widget(layout)
         self.add_widget(scroll)
-        self._focus_invite(scroll, invite_node)
+        focus_node = None
+        if focus_id and focus_id in nodes_by_id:
+            focus_node = nodes_by_id[focus_id]
+        elif invite_id and invite_id in nodes_by_id:
+            focus_node = nodes_by_id[invite_id]
+        else:
+            focus_node = first_node
+        self._focus_node(scroll, focus_node)
 
-    def _focus_invite(self, scroll: ScrollView, invite_node: MapNode | None):
-        """After a game, land on the recommended node — not the top of the map."""
-        if invite_node is None:
+    def _focus_node(self, scroll: ScrollView, node: MapNode | None):
+        """Scroll so the chosen node is in view (invite or last visited)."""
+        if node is None:
             return
 
         def _go(*_):
-            if invite_node.parent is None or scroll.parent is None:
+            if node.parent is None or scroll.parent is None:
                 return
             if scroll.height <= 1 or scroll.width <= 1:
                 return
             scroll.scroll_to(
-                invite_node, padding=UIStyle.map_edge_pad(), animate=False
+                node, padding=UIStyle.map_edge_pad(), animate=False
             )
 
         # Layout sizes are often still 100×100 on the first frame after rebuild.
@@ -386,6 +432,8 @@ class GameSelectScreen(BaseScreen):
     def _handle_action(self, btn_cfg: dict):
         app = App.get_running_app()
         action = btn_cfg["action"]
+        self._enter_from_menu = False
+        self._focus_id = None
         app.set_progress_context(self._map_id(), btn_cfg.get("id"))
 
         if action == "stub":

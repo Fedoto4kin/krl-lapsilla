@@ -66,7 +66,7 @@
 | Images animals/food | done | eats-набор и новые animals (wolf…sheep) |
 | Images home/baby | done | 14 home + 5 baby |
 | Audio playback | done | eats+home+baby из MHKK (0 missing); match: ei/valehuš / hyvin… → слово ответа |
-| Прогресс карты | done | `ProgressService` по `map.id` (еда/дом/детёныши раздельно); заливка — тематический `color` из JSON; invite-волна следующего шага; файл `map_progress.json` |
+| Прогресс карты | done | `ProgressService` по `map.id`; заливка — `color` из JSON; `done` — зелёный rim + ✓ снизу-справа; invite-волна; скролл: с меню → invite, из игры → последний узел; `map_progress.json` |
 | Сброс прогресса | done | `reset_all` / `reset_map`; временная кнопка ↻ на главном меню |
 | Demo attract (тема еда) | done | `DemoController` проходит food-тропу; выход — любой touch/key; бейдж робота; кнопка на главном меню (позже → скрытый жест) |
 | Автовозврат при бездействии | todo | киоск |

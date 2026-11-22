@@ -118,6 +118,32 @@ class TestDragFeedRound(unittest.TestCase):
                     on_screen_other = set(rnd["foods"]) - {rnd["mapping"][animal]}
                     self.assertFalse(hidden & on_screen_other)
 
+    def test_eats_bird_and_hen_never_share_a_round(self):
+        """bird→bug and hen→earthworm cross-hide; 3-к-3 must not co-present them."""
+        animals, foods, relations = _load_relation_bundle("eats")
+        hides = _load_hides("eats")
+        self.assertIn(["hen", "bug"], hides)
+        self.assertIn(["bird", "earthworm"], hides)
+        svc = DragFeedService(animals, foods, relations, "eats", hides=hides)
+        self.assertTrue(svc._conflicts_with_picked("bird", ["hen"]))
+        self.assertTrue(svc._conflicts_with_picked("hen", ["bird"]))
+        for _ in range(80):
+            svc.reset()
+            while True:
+                rnd = svc.new_round(2, 3)
+                if rnd is None:
+                    break
+                targets = set(rnd["targets"])
+                self.assertFalse({"bird", "hen"} <= targets, rnd["targets"])
+                on_screen = set(rnd["foods"])
+                self.assertFalse(
+                    {"bug", "earthworm"} <= on_screen,
+                    (rnd["targets"], rnd["foods"]),
+                )
+                for animal in rnd["targets"]:
+                    hidden = svc._hide_related.get(animal, set())
+                    self.assertFalse(hidden & (on_screen - {rnd["mapping"][animal]}))
+
     def test_baby_theme_round_with_small_pool(self):
         """Baby has 5 pairs — still enough for 2+3 with one distractor."""
         animals, babies, relations = _load_relation_bundle("baby")

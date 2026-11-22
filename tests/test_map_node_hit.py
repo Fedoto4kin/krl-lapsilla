@@ -11,6 +11,7 @@ if str(APP_ROOT) not in sys.path:
     sys.path.insert(0, str(APP_ROOT))
 
 from screens.menu.map_tiles import separate_node_positions  # noqa: E402
+from widgets.map_node import MapNode  # noqa: E402
 
 
 class SeparateNodePositionsTests(unittest.TestCase):
@@ -38,6 +39,23 @@ class SeparateNodePositionsTests(unittest.TestCase):
         positions = [(200.0, 200.0), (500.0, 500.0)]
         out = separate_node_positions(positions, r, map_w=800, map_h=800)
         self.assertEqual(out, positions)
+
+
+class MapNodeDoneTests(unittest.TestCase):
+    def test_done_node_builds_without_error(self):
+        node = MapNode(
+            color=[0.5, 0.4, 0.3, 1],
+            enabled=True,
+            radius=48,
+            done=True,
+            size=(96, 96),
+            size_hint=(None, None),
+        )
+        self.assertTrue(node.done)
+        node._draw()
+        # Green rim from STATUS_COLORS.done
+        self.assertAlmostEqual(node._rim_color.r, 0.28, places=2)
+        self.assertAlmostEqual(node._check_color.a, 1.0, places=2)
 
 
 if __name__ == "__main__":
