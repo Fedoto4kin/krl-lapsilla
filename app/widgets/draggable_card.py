@@ -10,8 +10,7 @@ from kivy.uix.widget import Widget
 
 from paths import asset_path
 from services.drag_feed_layout import (
-    clamp_park_pos,
-    park_anchor_on_target,
+    resolve_park_pos,
     should_sync_home,
 )
 from widgets.muted_badge import MutedBadge
@@ -31,6 +30,8 @@ class DraggableCard(BoxLayout):
         label: str,
         option_key: str,
         muted=False,
+        park_size=None,
+        park_frac=None,
         **kwargs,
     ):
         kwargs.setdefault("orientation", "vertical")
@@ -47,6 +48,16 @@ class DraggableCard(BoxLayout):
         )
         super().__init__(**kwargs)
         self.option_key = option_key
+        self.PARK_SIZE = (
+            float(park_size)
+            if park_size is not None
+            else float(UIStyle.PARK_SIZE_MAX)
+        )
+        self.park_frac = (
+            float(park_frac)
+            if park_frac is not None
+            else float(UIStyle.PARK_FRAC)
+        )
         self.playfield = None
         self.home_pos = (0.0, 0.0)
         self.home_size = (dp(100), dp(100))
@@ -162,7 +173,7 @@ class DraggableCard(BoxLayout):
         anim.start(self)
 
     def park_at(self, target: Widget, on_complete=None, duration=0.28):
-        """Park to the right of the animal name; stay on playfield, stay visible."""
+        """Park beside the target drawing; size follows the target on fullscreen."""
         if self.playfield is None or target is None:
             if on_complete:
                 on_complete()
@@ -173,25 +184,18 @@ class DraggableCard(BoxLayout):
             parent.remove_widget(self)
             parent.add_widget(self)
 
-        park = float(self.PARK_SIZE)
-        # target.pos is already playfield space (BoxLayout under playfield)
-        lx, ly = park_anchor_on_target(
-            target.x,
-            target.y,
-            target.width,
-            target.height,
-            pad_y=float(UIStyle.PARK_PAD_Y),
-        )
-        lx, ly = clamp_park_pos(
-            lx,
-            ly,
-            park,
-            max(self.playfield.width, 1),
-            max(self.playfield.height, 1),
-            margin=float(UIStyle.PARK_EDGE_MARGIN),
+        (lx, ly), park = resolve_park_pos(
+            target,
+            park_frac=self.park_frac,
+            park_min=float(UIStyle.PARK_SIZE_MIN),
+            park_max=float(self.PARK_SIZE),
+            frac_x=float(UIStyle.PARK_FRAC_X),
+            frac_y=float(UIStyle.PARK_FRAC_Y),
+            layer_w=max(self.playfield.width, 1),
+            layer_h=max(self.playfield.height, 1),
+            edge_margin=float(UIStyle.PARK_EDGE_MARGIN),
         )
 
-        self.size = (park, park)
         self.spacing = 0
         self.padding = [0, 0, 0, 0]
         self._label.opacity = 0
@@ -199,7 +203,12 @@ class DraggableCard(BoxLayout):
         self.opacity = 1
         self.do_layout()
 
-        anim = Animation(pos=(lx, ly), opacity=1, duration=duration)
+        anim = Animation(
+            pos=(lx, ly),
+            size=(park, park),
+            opacity=1,
+            duration=duration,
+        )
 
         def after(*_):
             self.placed = True

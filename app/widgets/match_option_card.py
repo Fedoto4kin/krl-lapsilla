@@ -3,11 +3,7 @@ from kivy.metrics import dp
 from kivy.uix.image import Image
 from kivy.uix.widget import Widget
 
-from services.drag_feed_layout import (
-    clamp_park_pos,
-    illustration_park_rect,
-    park_anchor_on_target,
-)
+from services.drag_feed_layout import resolve_park_pos
 from widgets.flip_card import FlipCard
 from widgets.ui_style import UIStyle
 
@@ -15,10 +11,11 @@ from widgets.ui_style import UIStyle
 class MatchOptionCard(FlipCard):
     """Option card with yes/no icon overlay; scale/flip come from FlipCard."""
 
-    PARK_SIZE = UIStyle.PARK_SIZE
-    # Same as drag-feed: beside the subject near the feet, not on the body.
-    PARK_FRAC_X = 0.70
-    PARK_PAD_Y = UIStyle.PARK_PAD_Y
+    PARK_SIZE = UIStyle.PARK_SIZE_MAX
+    PARK_FRAC = UIStyle.PARK_FRAC
+    # Same as drag-feed: icon center on the subject drawing (lower body).
+    PARK_FRAC_X = UIStyle.PARK_FRAC_X
+    PARK_FRAC_Y = UIStyle.PARK_FRAC_Y
 
     def __init__(self, front_image: str, front_label: str, option_key: str,
                  muted=False, **kwargs):
@@ -63,23 +60,16 @@ class MatchOptionCard(FlipCard):
             start_x, start_y = float(self.x), float(self.y)
             start_w, start_h = float(self.width), float(self.height)
 
-        park = float(self.PARK_SIZE)
-        tx, ty, tw, th = illustration_park_rect(target)
-        lx, ly = park_anchor_on_target(
-            tx,
-            ty,
-            tw,
-            th,
+        (lx, ly), park = resolve_park_pos(
+            target,
+            park_frac=float(self.PARK_FRAC),
+            park_min=float(UIStyle.PARK_SIZE_MIN),
+            park_max=float(self.PARK_SIZE),
             frac_x=float(self.PARK_FRAC_X),
-            pad_y=float(self.PARK_PAD_Y),
-        )
-        lx, ly = clamp_park_pos(
-            lx,
-            ly,
-            park,
-            max(playfield.width, 1),
-            max(playfield.height, 1),
-            margin=float(UIStyle.PARK_EDGE_MARGIN),
+            frac_y=float(self.PARK_FRAC_Y),
+            layer_w=max(playfield.width, 1),
+            layer_h=max(playfield.height, 1),
+            edge_margin=float(UIStyle.PARK_EDGE_MARGIN),
         )
 
         self.clear_mark()

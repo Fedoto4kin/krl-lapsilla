@@ -68,8 +68,16 @@ class UIStyle:
     # боковой воздух у drag/finale; справа больше — park висит справа от цели
     SAFE_SPACE_SIDE = dp(96)
     SAFE_SPACE_RIGHT = dp(144)
-    PARK_SIZE = dp(160)  # 192 / 1.2 — чуть меньше после x2
-    PARK_PAD_Y = dp(-36)  # ниже по корпусу (якорь у ног / подписи)
+    PARK_SIZE_MIN = dp(56)
+    PARK_SIZE_MAX = dp(280)  # потолок на большом fullscreen
+    # Доля min-стороны рисунка цели (не фиксированный dp).
+    PARK_FRAC = 0.42  # match 3→1 / drag-feed
+    PARK_FRAC_FINISH = 0.40  # финал 3×3
+    # Совместимость: старый абсолют = потолок, если frac не задан.
+    PARK_SIZE = PARK_SIZE_MAX
+    # Центр park-иконки: справа у ног (как drag-feed; не mid-body 0.52).
+    PARK_FRAC_X = 0.70
+    PARK_FRAC_Y = 0.22  # у ног / нижний край корпуса
     PARK_EDGE_MARGIN = dp(40)
 
     # match feedback

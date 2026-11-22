@@ -121,12 +121,63 @@ def park_anchor_on_target(
     target_w: float,
     target_h: float,
     *,
+    park_size: float,
     frac_x: float = 0.70,
-    pad_y: float = 8.0,
+    frac_y: float = 0.22,
 ) -> Point:
-    """Park point in playfield space: right of the name band on the target."""
-    del target_h
-    return float(target_x) + float(target_w) * frac_x, float(target_y) + float(pad_y)
+    """Bottom-left of the park icon so its center sits on the drawing.
+
+    ``frac_x`` / ``frac_y`` are fractions of the illustration AABB (playfield
+    space). Prefer lower-right (~0.70/0.22): beside the subject near the feet
+    (drag-feed / match). Old pad_y anchored the *corner* and hung off the art.
+    """
+    park = float(park_size)
+    cx = float(target_x) + float(target_w) * float(frac_x)
+    cy = float(target_y) + float(target_h) * float(frac_y)
+    return cx - park * 0.5, cy - park * 0.5
+
+
+def park_size_for_target(
+    target_w: float,
+    target_h: float,
+    *,
+    frac: float,
+    min_px: float,
+    max_px: float,
+) -> float:
+    """Park icon side length from the target drawing — scales with fullscreen."""
+    side = min(float(target_w), float(target_h)) * float(frac)
+    return max(float(min_px), min(side, float(max_px)))
+
+
+def clamp_park_to_rect(
+    lx: float,
+    ly: float,
+    park_size: float,
+    rect: Rect,
+    *,
+    inset: float = 0.0,
+) -> Point:
+    """Soft-clamp to the illustration AABB; overhang when icon is larger.
+
+    Do **not** force-center when park > rect (that shoved 3→1/2/3 icons to
+    mid-body on compact windows). Playfield ``clamp_park_pos`` still keeps
+    the icon on-screen; ART allows a slight overlap past the drawing.
+    """
+    left, bottom, w, h = rect
+    park = float(park_size)
+    inset = float(inset)
+    min_x = float(left) + inset
+    min_y = float(bottom) + inset
+    max_x = float(left) + float(w) - park - inset
+    max_y = float(bottom) + float(h) - park - inset
+    out_x = float(lx)
+    out_y = float(ly)
+    if max_x >= min_x:
+        out_x = max(min_x, min(out_x, max_x))
+    if max_y >= min_y:
+        out_y = max(min_y, min(out_y, max_y))
+    return out_x, out_y
 
 
 def clamp_park_pos(
@@ -144,6 +195,60 @@ def clamp_park_pos(
         max(margin, min(float(lx), max_x)),
         max(margin, min(float(ly), max_y)),
     )
+
+
+def resolve_park_pos(
+    target: Any,
+    *,
+    park_frac: float,
+    park_min: float,
+    park_max: float,
+    frac_x: float,
+    frac_y: float,
+    layer_w: float,
+    layer_h: float,
+    edge_margin: float,
+    slot_frac: float = 0.48,
+) -> Tuple[Point, float]:
+    """Park bottom-left + size on ``target`` (illustration, then slot column).
+
+    Right-of-feet on the drawing, but never spill into the next 3-up column —
+    the left settle/drag slot was the usual failure (icon hung into middle).
+    """
+    tx, ty, tw, th = illustration_park_rect(target)
+    wx, wy, ww, wh = widget_playfield_rect(target)
+    park = park_size_for_target(
+        tw,
+        th,
+        frac=float(park_frac),
+        min_px=float(park_min),
+        max_px=float(park_max),
+    )
+    # Cap by the slot so PARK_SIZE_MIN cannot exceed a narrow left column.
+    slot_cap = min(float(ww), float(wh)) * float(slot_frac)
+    if slot_cap > 1.0:
+        park = min(park, slot_cap)
+    lx, ly = park_anchor_on_target(
+        tx,
+        ty,
+        tw,
+        th,
+        park_size=park,
+        frac_x=float(frac_x),
+        frac_y=float(frac_y),
+    )
+    # Prefer art bounds when the icon fits; always keep inside the slot card.
+    lx, ly = clamp_park_to_rect(lx, ly, park, (tx, ty, tw, th))
+    lx, ly = clamp_park_to_rect(lx, ly, park, (wx, wy, ww, wh))
+    lx, ly = clamp_park_pos(
+        lx,
+        ly,
+        park,
+        max(float(layer_w), 1.0),
+        max(float(layer_h), 1.0),
+        margin=float(edge_margin),
+    )
+    return (lx, ly), park
 
 
 def homes_distinct(homes: Sequence[Point], min_delta: float = MIN_BAND_PX) -> bool:

@@ -14,16 +14,20 @@ if str(APP_ROOT) not in sys.path:
 from services.drag_feed_layout import (  # noqa: E402
     band_layout_ready,
     clamp_park_pos,
+    clamp_park_to_rect,
     hit_target_id,
     hit_target_playfield,
     home_rects_in_band,
     homes_distinct,
     illustration_park_rect,
     park_anchor_on_target,
+    park_size_for_target,
     point_in_aabb,
+    resolve_park_pos,
     should_sync_home,
     widget_playfield_rect,
 )
+from widgets.ui_style import UIStyle  # noqa: E402
 
 
 class TestHomeRectsInBand(unittest.TestCase):
@@ -78,16 +82,55 @@ class TestHitPlayfield(unittest.TestCase):
 
 
 class TestPark(unittest.TestCase):
-    def test_anchor_right_of_label(self):
-        self.assertEqual(
-            park_anchor_on_target(16, 280, 200, 300, pad_y=8),
-            (16 + 140.0, 288.0),
+    def test_anchor_centers_icon_on_drawing(self):
+        # Bottom-left so icon center sits at lower-right of the AABB.
+        park = 80.0
+        lx, ly = park_anchor_on_target(
+            16, 280, 200, 300, park_size=park, frac_x=0.70, frac_y=0.22
         )
+        self.assertAlmostEqual(lx, 16 + 200 * 0.70 - park / 2)
+        self.assertAlmostEqual(ly, 280 + 300 * 0.22 - park / 2)
 
     def test_clamp(self):
         self.assertEqual(
             clamp_park_pos(900, 900, 96, 800, 600, margin=40),
             (664.0, 464.0),
+        )
+
+    def test_clamp_park_to_rect_keeps_icon_on_art(self):
+        # Soft clamp when the icon fits: pull a far point back onto the art.
+        rect = (280.0, 340.0, 240.0, 320.0)
+        park = 96.0
+        lx, ly = clamp_park_to_rect(500.0, 300.0, park, rect)
+        self.assertGreaterEqual(lx, rect[0])
+        self.assertGreaterEqual(ly, rect[1])
+        self.assertLessEqual(lx + park, rect[0] + rect[2])
+        self.assertLessEqual(ly + park, rect[1] + rect[3])
+
+    def test_clamp_park_to_rect_no_force_center_when_oversized(self):
+        # Compact window: park > drawing. Old clamp forced mid-body.
+        rect = (100.0, 200.0, 80.0, 100.0)
+        park = 96.0
+        anchored = 100.0 + 80 * 0.70 - park / 2
+        lx, ly = clamp_park_to_rect(anchored, 210.0, park, rect)
+        # Keep the right-biased anchor; do not snap to rect center.
+        self.assertAlmostEqual(lx, anchored)
+        self.assertGreater(lx + park / 2, rect[0] + rect[2] * 0.55)
+
+    def test_park_size_scales_with_target(self):
+        # Compact window ≈ old fixed finish size.
+        self.assertAlmostEqual(
+            park_size_for_target(180, 220, frac=0.40, min_px=56, max_px=280),
+            72.0,
+        )
+        # Fullscreen subject/animal drawing grows → parked icon grows.
+        self.assertAlmostEqual(
+            park_size_for_target(500, 560, frac=0.42, min_px=56, max_px=280),
+            210.0,
+        )
+        self.assertAlmostEqual(
+            park_size_for_target(100, 100, frac=0.40, min_px=56, max_px=280),
+            56.0,
         )
 
     def test_illustration_rect_prefers_drawn_image(self):
@@ -109,7 +152,7 @@ class TestPark(unittest.TestCase):
             (16.0, 280.0, 200.0, 300.0),
         )
 
-    def test_match_park_stays_near_centered_animal(self):
+    def test_match_park_stays_on_centered_animal(self):
         # Full-width subject; drawn animal is centered ~240px wide.
         img = SimpleNamespace(
             norm_image_size=(240.0, 320.0),
@@ -118,12 +161,91 @@ class TestPark(unittest.TestCase):
         )
         target = SimpleNamespace(_img=img, x=0.0, y=200.0, width=800.0, height=400.0)
         tx, ty, tw, th = illustration_park_rect(target)
-        # Same frac as drag-feed: right of the drawing (feet), not mid-body.
-        lx, ly = park_anchor_on_target(tx, ty, tw, th, frac_x=0.70, pad_y=8)
-        # Old bug: 0.70 * full width ≈ 560; now at right of drawing (~448).
-        self.assertEqual(lx, 280.0 + 240.0 * 0.70)
-        self.assertLess(lx, 500.0)
-        self.assertEqual(ly, 348.0)
+        park = 80.0
+        lx, ly = park_anchor_on_target(
+            tx, ty, tw, th, park_size=park, frac_x=0.70, frac_y=0.22
+        )
+        lx, ly = clamp_park_to_rect(lx, ly, park, (tx, ty, tw, th))
+        # Must sit on the drawing, not at 0.70 of the full row (~560).
+        self.assertGreaterEqual(lx, tx)
+        self.assertLess(lx + park, tx + tw + 0.1)
+        self.assertGreaterEqual(ly, ty)
+        self.assertLess(ly + park, ty + th + 0.1)
+        # Center of icon lower-right of the animal art (drag-style, not mid-body).
+        self.assertAlmostEqual(lx + park / 2, tx + tw * 0.70)
+        self.assertAlmostEqual(ly + park / 2, ty + th * 0.22)
+        self.assertGreater(lx + park / 2, tx + tw * 0.55)
+
+    def test_uistyle_park_anchor_locked_right_of_feet(self):
+        """Regression lock: match/drag/finale share right-of-feet park (not mid-body)."""
+        self.assertAlmostEqual(float(UIStyle.PARK_FRAC_X), 0.70)
+        self.assertAlmostEqual(float(UIStyle.PARK_FRAC_Y), 0.22)
+        # Guard against the mid-body regression (0.52) on compact windows.
+        self.assertGreater(float(UIStyle.PARK_FRAC_X), 0.60)
+        self.assertLess(float(UIStyle.PARK_FRAC_Y), 0.35)
+
+        img = SimpleNamespace(
+            norm_image_size=(240.0, 320.0),
+            center_x=400.0,
+            center_y=500.0,
+        )
+        target = SimpleNamespace(_img=img, x=0.0, y=200.0, width=800.0, height=400.0)
+        tx, ty, tw, th = illustration_park_rect(target)
+        park = park_size_for_target(
+            tw,
+            th,
+            frac=float(UIStyle.PARK_FRAC),
+            min_px=float(UIStyle.PARK_SIZE_MIN),
+            max_px=float(UIStyle.PARK_SIZE_MAX),
+        )
+        lx, ly = park_anchor_on_target(
+            tx,
+            ty,
+            tw,
+            th,
+            park_size=park,
+            frac_x=float(UIStyle.PARK_FRAC_X),
+            frac_y=float(UIStyle.PARK_FRAC_Y),
+        )
+        lx, ly = clamp_park_to_rect(lx, ly, park, (tx, ty, tw, th))
+        cx = lx + park / 2
+        cy = ly + park / 2
+        self.assertAlmostEqual(cx, tx + tw * float(UIStyle.PARK_FRAC_X))
+        self.assertAlmostEqual(cy, ty + th * float(UIStyle.PARK_FRAC_Y))
+        self.assertGreater(cx, tx + tw * 0.55)
+
+    def test_left_of_three_slots_park_stays_in_column(self):
+        """Settle/drag 3-up: left slot must not spill the icon into middle."""
+        gap = 20.0
+        col_w, col_h = 160.0, 280.0
+        left_x, left_y = 40.0, 300.0
+        middle_left = left_x + col_w + gap
+        # Narrow drawing + large min park — old path hung past the slot.
+        img = SimpleNamespace(
+            norm_image_size=(90.0, 120.0),
+            center_x=left_x + col_w * 0.5,
+            center_y=left_y + col_h * 0.55,
+        )
+        left = SimpleNamespace(
+            _img=img, x=left_x, y=left_y, width=col_w, height=col_h
+        )
+        (lx, ly), park = resolve_park_pos(
+            left,
+            park_frac=0.42,
+            park_min=56.0,
+            park_max=280.0,
+            frac_x=0.70,
+            frac_y=0.22,
+            layer_w=800.0,
+            layer_h=600.0,
+            edge_margin=40.0,
+        )
+        self.assertLessEqual(lx + park, middle_left + 0.05)
+        self.assertGreaterEqual(lx, left_x - 0.05)
+        self.assertGreaterEqual(ly, left_y - 0.05)
+        self.assertLessEqual(ly + park, left_y + col_h + 0.05)
+        # Still right-biased inside the left column (not mid-body of screen).
+        self.assertGreater(lx + park / 2, left_x + col_w * 0.40)
 
 
 class TestShouldSync(unittest.TestCase):
