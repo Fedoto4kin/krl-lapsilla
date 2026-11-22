@@ -86,6 +86,8 @@ UI: карусель-вертушка (карточки по эллипсу, п�
 
 \* `id` нужен для прогресса; `text` желателен даже при `icon`.
 
+Доменные имена узлов тропы (**карточки**, **3-к-1**, **3-к-2**, **3-к-3**, **карточки-память**) ↔ `id` / `action`: [`PRODUCT_BRIEF.md`](PRODUCT_BRIEF.md) § «Доменный язык игр».
+
 ### Прогресс узлов (рантайм)
 
 `ProgressService` (`user_data_dir/map_progress.json`): статусы `not_started` / `in_progress` / `done` (для invite и будущего progress-bar).  

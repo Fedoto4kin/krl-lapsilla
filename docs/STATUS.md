@@ -41,13 +41,16 @@
 
 ## Механики (ТЗ)
 
-| Механика | Статус | Где |
-|----------|--------|-----|
-| Свободное исследование (tap / flip) | done | enlarge+name → pause → flip → track → shrink |
-| Найди пару (match) | done | pulse + ✓/✕; wrong → flip = пара к выбранному |
-| Обратная игра (еда→животное) | done | 3-й узел карты еды; `food_match_reverse.json` |
-| Drag and drop (накорми) | done | еда/жилище/детёныш: `food_drag` / `home_drag` / `baby_drag`; одна механика `DragFeedScreen`; похвала без слова ответа; тесты `tests/test_drag_feed_*.py` |
-| Игра-завершение категории | done | узел `finish`: еда — drag «собери страницу», жилище — drag жильца в дом, детёныш — «найди своих»; пара звучит целиком; `tests/test_pair_review_service.py` |
+Доменные имена: [`PRODUCT_BRIEF.md`](PRODUCT_BRIEF.md) § «Доменный язык игр».
+
+| Домен | Механика | Статус | Где |
+|-------|----------|--------|-----|
+| **карточки** | Свободное исследование (tap / flip) | done | enlarge+name → pause → flip → track → shrink |
+| **3-к-1** | Найди пару (match, forward) | done | pulse + ✓/✕; wrong → flip = пара к выбранному |
+| **3-к-2** | Обратная игра (пара→животное) | done | 3-й узел карты; `*_match_reverse.json` |
+| **3-к-3** | Drag and drop | done | еда/жилище/детёныш: `food_drag` / `home_drag` / `baby_drag`; одна механика `DragFeedScreen`; похвала без слова ответа; тесты `tests/test_drag_feed_*.py` |
+| **карточки-память** | Финал `memory` (детёныш) | done | узел `finish`, `mode: "memory"`; «найди своих»; `tests/test_pair_review_service.py` |
+| *(finish)* | Финал `assemble` / `settle` | done | тот же `pair_review`: еда — «собери страницу», жилище — жилец в дом; пара звучит целиком |
 | Найди по звуку | todo | нужен audio playback |
 | Сортировка по категориям | todo | |
 | Что лишнее? | todo | |
