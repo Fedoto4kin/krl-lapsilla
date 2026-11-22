@@ -1,6 +1,6 @@
 # Karielan Lapšilla — Architecture Spec
 
-Версия 4.0 — ноябрь 2026. Отражает текущий код в `app/`.
+Версия 4.1 — ноябрь 2026. Отражает текущий код в `app/`. Добавлен § «Linux touch (не ломать)».
 
 ## 1. Обзор
 
@@ -18,6 +18,7 @@
 ```
 app/
 ├── main.py                      # GameApp: registry load, сервисы, навигация, ScreenManager
+├── bootstrap_input.py           # Linux touch Config до Window (см. § «Linux touch»)
 ├── paths.py                     # BASE_DIR, load_data/load_config, asset_path
 ├── registry.py                  # ENTITY_FILES, RELATION_MAP
 ├── navigation/
@@ -101,9 +102,10 @@ main_menu                    # configs/menus/main_menu.json
 
 ### BaseScreen
 
-- Корень: `FloatLayout`
+- Корень: `FloatLayout` (`_root_layout`)
 - Автоматически держит Back (всегда) и Next (обычно скрыт) поверх контента
 - `add_widget` / `clear_widgets` не снимают Back/Next
+- **`_root_layout.pos = (0, 0)`** всегда. `Screen` — `RelativeLayout`; привязка к `self.pos` (координаты в ScreenManager) ломает hit-test в оконном режиме
 
 ### MainMenuScreen
 
@@ -120,7 +122,7 @@ main_menu                    # configs/menus/main_menu.json
 
 Фон — плитки из `background_tiles` (каталог `assets/data/map_tiles.json`). Объекты `{id,x,y,w,h}` стоят вручную: высоту задаёт `h`, ширина на экране берётся из пропорции PNG. Строка id — автоматическая колонка. Тропа: `layout.positions`, если они заданы (карта еды — прежний зигзаг), иначе сбоку от мотива. `map_height_factor`, `trail_color` — в `layout`.
 
-Прогресс: `map.id` + `button.id` → `ProgressService` (`not_started` / `in_progress` / `done`). Заливка узла — тематический `color` из JSON; следующий незавершённый enabled-узел — invite-волна. При входе в игру `app.set_progress_context` + `mark_progress_started`; полный проход → `mark_progress_done`. Карта пересобирается в `on_enter`.
+Прогресс: `map.id` + `button.id` → `ProgressService` (`not_started` / `in_progress` / `done`). Заливка узла — тематический `color` из JSON; `done` — зелёный ободок + галочка снизу-справа; следующий незавершённый enabled-узел — invite-волна. Скролл: с главного меню (`start_with_config`) — к invite; возврат из игры — к последнему узлу из `progress_ctx` (resize сохраняет тот же id). При входе в игру `app.set_progress_context` + `mark_progress_started`; полный проход → `mark_progress_done`. Карта пересобирается в `on_enter`.
 
 Actions в `_handle_action`:
 
@@ -253,17 +255,49 @@ RELATION_MAP = {
 
 | Виджет | Назначение |
 |--------|------------|
-| `MenuButton` | Кнопки главного меню (markup, hover) |
-| `MapNode` | Узел на карте игр |
+| `ThemeCarousel` / `ThemeCard` | Главное меню (свайп — см. §8) |
+| `MapNode` | Узел на карте игр (AABB + `always_release`) |
 | `LabeledImage` | Картинка + подпись, кликабельна |
 | `FlipCard` | Двусторонняя карточка explore |
 | `UIStyle` | Цвета, шрифты, `fit` / `node_radius` / `nav_side` (без сырых px) |
 
-## 8. Известные ограничения
+## 8. Linux touch (не ломать)
+
+Регрессии ноября 2026: «тач уехал в другое окно», свайп меню уводит фокус, карта скроллится тупо — **мышь при этом ок**. Корень не в «больших кнопках» и не в `scroll_timeout`.
+
+### Input bootstrap (`app/bootstrap_input.py`, вызов в `main.py` до `Window`)
+
+| Делать | Не делать |
+|--------|-----------|
+| `mouse,disable_multitouch` всегда | Возвращать stock `%(name)s = probesysfs` в коде или в советы по `~/.kivy/config.ini` без проверки доступа |
+| mtdev **только** если панель `/dev/input/event*` читается (группа `input`) и только по regex панели (не Touchpad) | Форсировать mtdev «для киоска» без прав — Kivy матчит SYNA/тачпад, open падает, тач через SDL ломается |
+| Без прав — чистый SDL/X11 | Чинить тач круговым `MapNode.collide_point` или укорачиванием `ScrollView.scroll_timeout` |
+
+Проверка: в логе старта **нет** `ProbeSysfs` / `MTD: Unable to open`, если нет группы `input`. С группой — одна панель, не Touchpad.
+
+На **Cinnamon** жесты DE (`org.cinnamon.gestures`) перехватывают свайпы у **оконного** приложения (workspace / overview). Для проверки на ноутбуке: `gsettings set org.cinnamon.gestures enabled false`. Это не баг ScrollView и не повод резать hit-зоны узлов. Полноэкранный киоск / Android — другой контур.
+
+### Карусель главного меню (`theme_carousel.py` + `ThemeCard`)
+
+- Grab на карусели рядом с `ButtonBehavior` карточки — нужен, иначе свайп по карточке не доходит.
+- **`rotate()` только после жеста** (`touch_up` / очередь `_pending_dir`). На `touch_move` — лишь `_mark_swipe`. `rotate()` → `remove_widget`/`add_widget` карточек → grab срывается → WM крадёт ещё зажатый тач (фокус уходит).
+- Порог свайпа ≥ `dp(72)`: палец дрожит сильнее мыши; низкий порог даёт ложные свайпы и «клики иногда».
+- `ThemeCard.always_release = True`: после grab `Screen` (RelativeLayout) отдаёт `touch_up` в window-coords, local `collide` на up часто промахивается.
+
+### Карта (`MapNode` + ScrollView)
+
+- Hit — **квадратный AABB**; разведение на fullscreen — `separate_node_positions` в `map_tiles.py`. Круглый `collide_point` снова не вводить (ломает release в ScrollView) — см. ART_GUIDE.
+- `MapNode.always_release = True` — палец уезжает вместе со скроллом, tap всё равно должен сработать.
+- «Тупой» скролл при живой мыши → сначала input/DE gestures, не размер узлов.
+
+### Релиз залипших касаний
+
+`release_stuck_touches()` в `go_to` / `go_back` / `go_home` — оставлять: уход с экрана mid-drag не должен замораживать ввод.
+
+## 9. Известные ограничения
 
 См. актуальный список в [`STATUS.md`](STATUS.md). Важное для агентов:
 
-- `home` / `baby` в `RELATION_MAP` / `ENTITY_FILES`, но JSON-файлов ещё нет (fail-fast при `get_service`)
 - `AudioService`: paplay/ogg; клипы из MHKK (курс «Miun harpaukšet karielan kieleh») — см. CONTENT_RULES
 - Прогресс узлов карты: `maps[map_id][node_id]` в `map_progress.json` (еда/дом/детёныши раздельно); `reset_all` / `reset_map`
 - Demo attract: `DemoController` + `DemoBadge` (тропа food); вход — временные кнопки главного меню

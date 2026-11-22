@@ -28,6 +28,12 @@
 7. **Не коммитить** `venv/`, `.venv/`, `app/venv/`, IDE-мусор.
 8. Менять только то, что нужно для задачи. Не рефакторить «заодно».
 9. **Размеры UI** — без сырых пикселей (`96`, `192`…). Только `dp`/`sp`, `size_hint` / доли родителя, или `UIStyle.fit` / `node_radius` / `nav_side` (растут с окном, как плитки карты).
+10. **Linux touch / windowed** — см. [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) § «Linux touch (не ломать)». Кратко:
+    - Не включать blanket `%(name)s = probesysfs` / mtdev без читаемого `/dev/input` (группа `input`). Иначе тач «умирает» или уезжает в другое окно. Политика только в `app/bootstrap_input.py`.
+    - Карусель главного меню: **не** вызывать `rotate()` на `on_touch_move` (перестройка карточек срывает grab → DE крадёт жест/фокус). Поворот — на `touch_up` / после жеста.
+    - `BaseScreen._root_layout.pos` всегда `(0, 0)` (Screen = RelativeLayout). Не ставить `self.pos`.
+    - «Тупой» скролл карты в окне на Cinnamon — сначала жесты DE (`org.cinnamon.gestures`), **не** «чинить» через `scroll_timeout` / обвинение больших `MapNode`.
+    - Круглый `MapNode.collide_point` не возвращать: ломает release внутри ScrollView; AABB + `separate_node_positions`.
 
 ## Что можно без нового Python
 
