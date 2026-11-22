@@ -65,6 +65,10 @@ class UIStyle:
     GRID_SPACING = dp(12)
     GRID_PADDING_TOP = dp(72)
     GRID_PADDING_SIDE = dp(16)
+    # боковой воздух у drag/finale; справа больше — park висит справа от цели
+    SAFE_SPACE_SIDE = dp(96)
+    SAFE_SPACE_RIGHT = dp(144)
+    PARK_EDGE_MARGIN = dp(40)
 
     # match feedback
     MATCH_PULSE_SCALE = 1.12

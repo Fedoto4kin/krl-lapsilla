@@ -66,6 +66,29 @@ def widget_playfield_rect(widget: Any) -> Rect:
     )
 
 
+def illustration_park_rect(target: Any) -> Rect:
+    """Drawn image AABB when target is a LabeledImage; else the full widget.
+
+    Match subjects span the row width; parking on widget bounds puts the icon
+    far from the centered animal. Prefer the keep_ratio texture box.
+    """
+    img = getattr(target, "_img", None)
+    if img is not None:
+        try:
+            nw, nh = img.norm_image_size
+            nw, nh = float(nw), float(nh)
+        except (AttributeError, TypeError, ValueError):
+            nw = nh = 0.0
+        if nw > 1.0 and nh > 1.0:
+            return (
+                float(img.center_x) - nw / 2.0,
+                float(img.center_y) - nh / 2.0,
+                nw,
+                nh,
+            )
+    return widget_playfield_rect(target)
+
+
 def point_in_aabb(px: float, py: float, aabb: Rect) -> bool:
     left, bottom, w, h = aabb
     return left <= px <= left + w and bottom <= py <= bottom + h

@@ -3,7 +3,11 @@ from kivy.metrics import dp
 from kivy.uix.image import Image
 from kivy.uix.widget import Widget
 
-from services.drag_feed_layout import clamp_park_pos, park_anchor_on_target
+from services.drag_feed_layout import (
+    clamp_park_pos,
+    illustration_park_rect,
+    park_anchor_on_target,
+)
 from widgets.flip_card import FlipCard
 from widgets.ui_style import UIStyle
 
@@ -12,6 +16,9 @@ class MatchOptionCard(FlipCard):
     """Option card with yes/no icon overlay; scale/flip come from FlipCard."""
 
     PARK_SIZE = dp(96)
+    # Same as drag-feed: beside the subject near the feet, not on the body.
+    PARK_FRAC_X = 0.70
+    PARK_PAD_Y = dp(8)
 
     def __init__(self, front_image: str, front_label: str, option_key: str,
                  muted=False, **kwargs):
@@ -57,12 +64,14 @@ class MatchOptionCard(FlipCard):
             start_w, start_h = float(self.width), float(self.height)
 
         park = float(self.PARK_SIZE)
+        tx, ty, tw, th = illustration_park_rect(target)
         lx, ly = park_anchor_on_target(
-            target.x,
-            target.y,
-            target.width,
-            target.height,
-            pad_y=float(dp(8)),
+            tx,
+            ty,
+            tw,
+            th,
+            frac_x=float(self.PARK_FRAC_X),
+            pad_y=float(self.PARK_PAD_Y),
         )
         lx, ly = clamp_park_pos(
             lx,
@@ -70,7 +79,7 @@ class MatchOptionCard(FlipCard):
             park,
             max(playfield.width, 1),
             max(playfield.height, 1),
-            margin=float(dp(4)),
+            margin=float(UIStyle.PARK_EDGE_MARGIN),
         )
 
         self.clear_mark()

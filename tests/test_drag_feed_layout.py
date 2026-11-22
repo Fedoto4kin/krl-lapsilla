@@ -18,6 +18,7 @@ from services.drag_feed_layout import (  # noqa: E402
     hit_target_playfield,
     home_rects_in_band,
     homes_distinct,
+    illustration_park_rect,
     park_anchor_on_target,
     point_in_aabb,
     should_sync_home,
@@ -85,9 +86,44 @@ class TestPark(unittest.TestCase):
 
     def test_clamp(self):
         self.assertEqual(
-            clamp_park_pos(900, 900, 96, 800, 600, margin=4),
-            (700.0, 500.0),
+            clamp_park_pos(900, 900, 96, 800, 600, margin=40),
+            (664.0, 464.0),
         )
+
+    def test_illustration_rect_prefers_drawn_image(self):
+        img = SimpleNamespace(
+            norm_image_size=(240.0, 320.0),
+            center_x=400.0,
+            center_y=500.0,
+        )
+        target = SimpleNamespace(_img=img, x=0.0, y=200.0, width=800.0, height=400.0)
+        self.assertEqual(
+            illustration_park_rect(target),
+            (280.0, 340.0, 240.0, 320.0),
+        )
+
+    def test_illustration_rect_falls_back_to_widget(self):
+        target = SimpleNamespace(x=16.0, y=280.0, width=200.0, height=300.0)
+        self.assertEqual(
+            illustration_park_rect(target),
+            (16.0, 280.0, 200.0, 300.0),
+        )
+
+    def test_match_park_stays_near_centered_animal(self):
+        # Full-width subject; drawn animal is centered ~240px wide.
+        img = SimpleNamespace(
+            norm_image_size=(240.0, 320.0),
+            center_x=400.0,
+            center_y=500.0,
+        )
+        target = SimpleNamespace(_img=img, x=0.0, y=200.0, width=800.0, height=400.0)
+        tx, ty, tw, th = illustration_park_rect(target)
+        # Same frac as drag-feed: right of the drawing (feet), not mid-body.
+        lx, ly = park_anchor_on_target(tx, ty, tw, th, frac_x=0.70, pad_y=8)
+        # Old bug: 0.70 * full width ≈ 560; now at right of drawing (~448).
+        self.assertEqual(lx, 280.0 + 240.0 * 0.70)
+        self.assertLess(lx, 500.0)
+        self.assertEqual(ly, 348.0)
 
 
 class TestShouldSync(unittest.TestCase):
