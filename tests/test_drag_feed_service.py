@@ -65,6 +65,13 @@ def _load_relation_bundle(relation_key: str):
     return animals, related, relations
 
 
+def _load_hides(relation_key: str):
+    import json
+
+    path = APP_ROOT / "assets" / "data" / "match_hide.json"
+    return json.loads(path.read_text(encoding="utf-8")).get(relation_key) or []
+
+
 class TestDragFeedRound(unittest.TestCase):
     def test_round_has_targets_foods_and_mapping(self):
         svc = DragFeedService(SUBJECTS, RELATED, RELATIONS, "eats")
@@ -84,14 +91,32 @@ class TestDragFeedRound(unittest.TestCase):
 
     def test_home_theme_round_from_assets(self):
         animals, homes, relations = _load_relation_bundle("home")
-        svc = DragFeedService(animals, homes, relations, "home")
-        rnd = svc.new_round(2, 3)
-        self.assertIsNotNone(rnd)
-        self.assertEqual(len(rnd["targets"]), 2)
-        self.assertEqual(len(rnd["foods"]), 3)
-        for animal, home_id in rnd["mapping"].items():
-            self.assertEqual(relations[animal]["home"], home_id)
-            self.assertIn(home_id, rnd["foods"])
+        hides = _load_hides("home")
+        svc = DragFeedService(animals, homes, relations, "home", hides=hides)
+        for _ in range(20):
+            svc.reset()
+            while True:
+                rnd = svc.new_round(2, 3)
+                if rnd is None:
+                    break
+                self.assertEqual(len(rnd["targets"]), 2)
+                self.assertEqual(len(rnd["foods"]), 3)
+                for animal, home_id in rnd["mapping"].items():
+                    self.assertEqual(relations[animal]["home"], home_id)
+                    self.assertIn(home_id, rnd["foods"])
+                for animal in rnd["targets"]:
+                    hidden = set()
+                    for pair in hides:
+                        if pair[0] == animal:
+                            hidden.add(pair[1])
+                    others = {
+                        rnd["mapping"][o]
+                        for o in rnd["targets"]
+                        if o != animal
+                    }
+                    self.assertFalse(hidden & others, rnd["targets"])
+                    on_screen_other = set(rnd["foods"]) - {rnd["mapping"][animal]}
+                    self.assertFalse(hidden & on_screen_other)
 
     def test_baby_theme_round_with_small_pool(self):
         """Baby has 5 pairs — still enough for 2+3 with one distractor."""
@@ -112,6 +137,90 @@ class TestDragFeedRound(unittest.TestCase):
         self.assertIsNotNone(svc.new_round(2, 3))
         self.assertIsNotNone(svc.new_round(2, 3))
         self.assertIsNone(svc.new_round(2, 3))
+
+    def test_hide_blocks_cross_ambiguous_targets(self):
+        """Duck+pike must not share a round: each hide is the other's home."""
+        subjects = {
+            "duck": {"krl": "šorža"},
+            "pike": {"krl": "haugi"},
+            "bear": {"krl": "kondie"},
+        }
+        related = {
+            "lake": {"krl": "järvi"},
+            "river": {"krl": "jogi"},
+            "den": {"krl": "merluuga"},
+            "forest": {"krl": "meččä"},
+        }
+        relations = {
+            "duck": {"home": "lake"},
+            "pike": {"home": "river"},
+            "bear": {"home": "den"},
+        }
+        hides = [["duck", "river"], ["pike", "lake"]]
+        svc = DragFeedService(
+            subjects, related, relations, "home", hides=hides
+        )
+        for _ in range(30):
+            svc.reset()
+            while True:
+                rnd = svc.new_round(2, 3)
+                if rnd is None:
+                    break
+                self.assertFalse(
+                    {"duck", "pike"}.issubset(rnd["targets"]),
+                    rnd["targets"],
+                )
+                for animal in rnd["targets"]:
+                    hidden = svc._hide_related.get(animal, set())
+                    others = {
+                        rnd["mapping"][o]
+                        for o in rnd["targets"]
+                        if o != animal
+                    }
+                    self.assertFalse(hidden & others)
+
+    def test_only_cross_hidden_pair_cannot_form_round(self):
+        subjects = {
+            "duck": {"krl": "šorža"},
+            "pike": {"krl": "haugi"},
+        }
+        related = {
+            "lake": {"krl": "järvi"},
+            "river": {"krl": "jogi"},
+            "forest": {"krl": "meččä"},
+        }
+        relations = {
+            "duck": {"home": "lake"},
+            "pike": {"home": "river"},
+        }
+        hides = [["duck", "river"], ["pike", "lake"]]
+        svc = DragFeedService(
+            subjects, related, relations, "home", hides=hides
+        )
+        self.assertIsNone(svc.new_round(2, 3))
+
+    def test_distractor_not_from_target_hides(self):
+        subjects = {
+            "duck": {"krl": "šorža"},
+            "bear": {"krl": "kondie"},
+        }
+        related = {
+            "lake": {"krl": "järvi"},
+            "den": {"krl": "merluuga"},
+            "river": {"krl": "jogi"},
+            "forest": {"krl": "meččä"},
+        }
+        relations = {
+            "duck": {"home": "lake"},
+            "bear": {"home": "den"},
+        }
+        hides = [["duck", "river"]]
+        svc = DragFeedService(
+            subjects, related, relations, "home", hides=hides
+        )
+        rnd = svc.new_round(2, 3)
+        self.assertIsNotNone(rnd)
+        self.assertNotIn("river", rnd["foods"])
 
 
 if __name__ == "__main__":

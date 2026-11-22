@@ -29,7 +29,7 @@ DEBUG_HITS = False
 
 
 class DragFeedScreen(BaseScreen):
-    CORRECT_PHRASES = ("hyvin", "ka", "da", "verno", "oigie", "toži")
+    CORRECT_PHRASES = ("hyvin", "ka", "da", "verno", "oigie", "toži", "molocca")
     WRONG_PHRASES = ("ei", "valehuš")
 
     def __init__(self, **kwargs):

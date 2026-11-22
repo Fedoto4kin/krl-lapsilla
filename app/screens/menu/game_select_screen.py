@@ -4,8 +4,6 @@ from kivy.graphics import Color, Line, Ellipse, Rectangle
 from kivy.app import App
 from kivy.clock import Clock
 from kivy.core.window import Window
-from kivy.metrics import dp
-
 from paths import asset_path, load_config
 from screens.base.base_screen import BaseScreen
 from screens.menu.map_tiles import (
@@ -14,6 +12,7 @@ from screens.menu.map_tiles import (
     layout_tiles,
     load_catalog,
     pin_sun_first,
+    separate_node_positions,
     tiles_for_map,
     trail_between,
 )
@@ -34,7 +33,6 @@ DEFAULT_MAP_HEIGHT_FACTOR = 1.9
 DEFAULT_TRAIL_COLOR = (0.6, 0.85, 0.7, 1)
 # Background lags behind the trail/nodes while scrolling (depth cue).
 PARALLAX_FACTOR = 0.15
-PARALLAX_MAX_LAG = dp(72)
 
 
 def bezier_points(p0, p1, steps=30, direction=1):
@@ -106,7 +104,7 @@ class GameSelectScreen(BaseScreen):
         return getattr(App.get_running_app(), "progress", None)
 
     def _node_color(self, btn_cfg: dict, enabled: bool) -> list:
-        """Theme wash from JSON (original look). Progress drives invite only."""
+        """Theme wash from JSON. Progress drives invite only (SCHEMAS)."""
         if not enabled:
             return [0.65, 0.65, 0.65, 1]
         return btn_cfg.get(
@@ -176,6 +174,7 @@ class GameSelectScreen(BaseScreen):
         # before ScreenManager has laid the screen out.
         screen_width = Window.width
         screen_height = Window.height
+        node_radius = UIStyle.node_radius()
         tile_entries, placed = self._tile_entries()
         manual_trail = "positions" in (self.menu_config.get("layout") or {})
 
@@ -213,7 +212,7 @@ class GameSelectScreen(BaseScreen):
                     tile_rects,
                     screen_width,
                     map_height,
-                    UIStyle.NODE_RADIUS,
+                    node_radius,
                 )
         else:
             tile_rects = None
@@ -230,12 +229,16 @@ class GameSelectScreen(BaseScreen):
                 ))
 
         # Extra air above/below the map content (large nodes need scroll room).
-        edge_pad = UIStyle.MAP_EDGE_PAD
+        edge_pad = UIStyle.map_edge_pad()
         map_height += 2 * edge_pad
         if tile_rects:
             for rect in tile_rects:
                 rect["y"] += edge_pad
         positions = [(cx, cy + edge_pad) for cx, cy in positions]
+        # Fullscreen radius: keep square hitboxes from overlapping (left zigzag).
+        positions = separate_node_positions(
+            positions, node_radius, screen_width, map_height
+        )
 
         scroll = ScrollView(do_scroll_x=False, size_hint=(1, 1))
         layout = FloatLayout(
@@ -243,6 +246,10 @@ class GameSelectScreen(BaseScreen):
             size_hint=(1, None),
             height=map_height,
         )
+        parallax_max_lag = node_radius * 0.75
+        path_width = UIStyle.path_width()
+        path_dot_size = UIStyle.path_dot_size()
+        path_dot_offset = UIStyle.path_dot_offset()
 
         bg_graphics = []
         with layout.canvas.before:
@@ -274,7 +281,7 @@ class GameSelectScreen(BaseScreen):
         def _parallax_lag():
             max_scroll = max(0.0, layout.height - scroll.height)
             scrolled = (1.0 - scroll.scroll_y) * max_scroll
-            return min(scrolled * PARALLAX_FACTOR, PARALLAX_MAX_LAG)
+            return min(scrolled * PARALLAX_FACTOR, parallax_max_lag)
 
         def update_bg(*_):
             lag = _parallax_lag()
@@ -307,7 +314,7 @@ class GameSelectScreen(BaseScreen):
                 Color(*trail_color)
                 Line(
                     points=pts,
-                    width=UIStyle.PATH_WIDTH,
+                    width=path_width,
                     cap="round",
                     joint="round",
                 )
@@ -317,13 +324,12 @@ class GameSelectScreen(BaseScreen):
                     Color(1, 1, 1, 0.6)
                     Ellipse(
                         pos=(
-                            pts[idx] - UIStyle.PATH_DOT_OFFSET,
-                            pts[idx + 1] - UIStyle.PATH_DOT_OFFSET,
+                            pts[idx] - path_dot_offset,
+                            pts[idx + 1] - path_dot_offset,
                         ),
-                        size=(UIStyle.PATH_DOT_SIZE, UIStyle.PATH_DOT_SIZE),
+                        size=(path_dot_size, path_dot_size),
                     )
 
-        node_radius = UIStyle.NODE_RADIUS
         invite_id = self._invite_node_id(buttons)
         invite_node = None
 
@@ -368,7 +374,9 @@ class GameSelectScreen(BaseScreen):
                 return
             if scroll.height <= 1 or scroll.width <= 1:
                 return
-            scroll.scroll_to(invite_node, padding=dp(48), animate=False)
+            scroll.scroll_to(
+                invite_node, padding=UIStyle.map_edge_pad(), animate=False
+            )
 
         # Layout sizes are often still 100×100 on the first frame after rebuild.
         Clock.schedule_once(_go, 0)
@@ -385,30 +393,30 @@ class GameSelectScreen(BaseScreen):
 
         elif action in ("match", "game"):
             cfg = load_config(btn_cfg["config"])
-            screen = app.root.get_screen("match_game")
+            screen = app.sm.get_screen("match_game")
             screen.start_with_config(cfg)
             app.go_to("match_game")
 
         elif action == "drag_feed":
             cfg = load_config(btn_cfg["config"])
-            screen = app.root.get_screen("drag_feed")
+            screen = app.sm.get_screen("drag_feed")
             screen.start_with_config(cfg)
             app.go_to("drag_feed")
 
         elif action == "pair_review":
             cfg = load_config(btn_cfg["config"])
-            screen = app.root.get_screen("pair_review")
+            screen = app.sm.get_screen("pair_review")
             screen.start_with_config(cfg)
             app.go_to("pair_review")
 
         elif action == "explore":
-            screen = app.root.get_screen("explore")
+            screen = app.sm.get_screen("explore")
             screen.start_with_config(btn_cfg)
             app.go_to("explore")
 
         elif "screen" in btn_cfg:
             screen_name = btn_cfg["screen"]
-            screen = app.root.get_screen(screen_name)
+            screen = app.sm.get_screen(screen_name)
             if "config" in btn_cfg and hasattr(screen, "start_with_config"):
                 cfg = load_config(btn_cfg["config"])
                 screen.start_with_config(cfg)

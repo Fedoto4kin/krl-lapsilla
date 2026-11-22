@@ -149,16 +149,39 @@ class ThemeCarousel(FloatLayout):
         if self.collide_point(*touch.pos):
             self._touch_origin_x = touch.x
             self._swiped = False
+            # Grab alongside ThemeCard (ButtonBehavior): otherwise the card
+            # alone owns move/up and swipe never reaches the carousel.
+            touch.grab(self)
         return super().on_touch_down(touch)
 
+    def on_touch_move(self, touch):
+        if touch.grab_current is not self:
+            return super().on_touch_move(touch)
+        if (
+            self._touch_origin_x is not None
+            and not self._swiped
+            and not self._animating
+        ):
+            dx = touch.x - self._touch_origin_x
+            if abs(dx) >= _SWIPE_THRESHOLD:
+                self._swiped = True
+                self.rotate(1 if dx < 0 else -1)
+        return True
+
     def on_touch_up(self, touch):
+        if touch.grab_current is not self:
+            return super().on_touch_up(touch)
+        touch.ungrab(self)
         origin = self._touch_origin_x
         self._touch_origin_x = None
-        if origin is not None and not self._animating:
+        if (
+            origin is not None
+            and not self._swiped
+            and not self._animating
+        ):
             dx = touch.x - origin
             if abs(dx) >= _SWIPE_THRESHOLD:
                 self._swiped = True
                 self.rotate(1 if dx < 0 else -1)
-        handled = super().on_touch_up(touch)
-        self._swiped = False
-        return handled
+        # Keep _swiped until next down so card on_release is suppressed.
+        return True

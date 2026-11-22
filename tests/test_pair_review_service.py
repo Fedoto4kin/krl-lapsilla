@@ -95,10 +95,9 @@ class TestPairVoiceContract(unittest.TestCase):
     def test_finished_page_is_the_match_confirmation(self):
         steps = page_done_audio_steps()
         self.assertEqual(steps, (("praise", None),))
-        self.assertNotIn("molocca", SUCCESS_PHRASES)
         self.assertEqual(
             SUCCESS_PHRASES,
-            ("hyvin", "ka", "da", "verno", "oigie", "toži"),
+            ("hyvin", "ka", "da", "verno", "oigie", "toži", "molocca"),
         )
 
     def test_three_modes_prompt_differently(self):
@@ -115,7 +114,7 @@ class TestPairVoiceContract(unittest.TestCase):
             (("related", "calf"),),
         )
 
-    def test_memory_pair_is_canonical_even_if_baby_was_opened_first(self):
+    def test_memory_match_follows_click_order(self):
         mapping = {"cow": "calf"}
         deck = memory_deck(["cow"], mapping)
         self.assertEqual(
@@ -125,9 +124,15 @@ class TestPairVoiceContract(unittest.TestCase):
         baby = {"animal": "cow", "side": "related", "entity_id": "calf"}
         adult = {"animal": "cow", "side": "subject", "entity_id": "cow"}
         self.assertTrue(memory_faces_match(baby, adult))
+        # Opened baby first, then adult → adult, then baby again.
         self.assertEqual(
             memory_second_flip_audio(baby, adult, mapping),
-            correct_join_audio_steps("cow", "calf"),
+            (("subject", "cow"), ("related", "calf")),
+        )
+        # Opened adult first, then baby → baby, then adult again.
+        self.assertEqual(
+            memory_second_flip_audio(adult, baby, mapping),
+            (("related", "calf"), ("subject", "cow")),
         )
 
     def test_memory_mismatch_is_not_a_pair(self):

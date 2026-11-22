@@ -37,13 +37,16 @@ app/
 │   ├── explore_service.py
 │   ├── drag_feed_service.py
 │   ├── pair_review_service.py   # батчи пар и контракт озвучки финала
-│   ├── progress_service.py      # персист прогресса узлов карты
+│   ├── progress_service.py      # персист прогресса узлов карты (+ reset)
+│   ├── demo_controller.py       # attract: скрипт тропы «еда»
 │   └── audio_service.py         # playback + phrases
 ├── widgets/
 │   ├── back_button.py / next_button.py / nav_button.py
 │   ├── menu_button.py / map_node.py / flip_card.py / match_option_card.py
 │   ├── labeled_image.py / hover_behavior.py / ui_style.py
 │   ├── memory_card.py           # рубашка карточки финала «детёныш»
+│   ├── demo_badge.py            # уголок-робот в demo-режиме
+│   ├── pilot_tool_button.py     # временные ↻ / demo на главном меню
 ├── configs/
 │   ├── menus/main_menu.json
 │   ├── menus/food_games_map.json
@@ -69,9 +72,12 @@ reset(root)→ старт приложения
 ```python
 app.go_to("screen_name")  # push + sm.current
 app.go_back()             # pop + sm.current
+app.go_home()              # nav.reset("main_menu") + sm.current (demo / сброс стека)
 ```
 
-**Правило:** вся навигация только через эти методы.
+**Правило:** вся навигация только через эти методы (не `manager.current` / `root.current`).
+
+Корень `App` — `FloatLayout` (ScreenManager + `DemoBadge`). Экраны брать через `app.sm.get_screen(...)`, не `app.root.get_screen`.
 
 ### Поток
 
@@ -114,7 +120,7 @@ main_menu                    # configs/menus/main_menu.json
 
 Фон — плитки из `background_tiles` (каталог `assets/data/map_tiles.json`). Объекты `{id,x,y,w,h}` стоят вручную: высоту задаёт `h`, ширина на экране берётся из пропорции PNG. Строка id — автоматическая колонка. Тропа: `layout.positions`, если они заданы (карта еды — прежний зигзаг), иначе сбоку от мотива. `map_height_factor`, `trail_color` — в `layout`.
 
-Прогресс: `map.id` + `button.id` → `ProgressService` (серый / жёлтый / зелёный). Следующий незавершённый enabled-узел пульсирует. При входе в игру `app.set_progress_context` + `mark_progress_started`; полный проход → `mark_progress_done`. Карта пересобирается в `on_enter`.
+Прогресс: `map.id` + `button.id` → `ProgressService` (`not_started` / `in_progress` / `done`). Заливка узла — тематический `color` из JSON; следующий незавершённый enabled-узел — invite-волна. При входе в игру `app.set_progress_context` + `mark_progress_started`; полный проход → `mark_progress_done`. Карта пересобирается в `on_enter`.
 
 Actions в `_handle_action`:
 
@@ -155,7 +161,7 @@ self.service = app.get_service(
 - `settle` (жилище) — жильца перетаскивают в дом, в начале ничего не выделено;
 - `memory` (детёныш) — пара карт рубашкой вверх.
 
-Верное соединение озвучивает оба слова подряд (животное, затем пара), без `hyvin` между ними. Чужое соединение — только `ei` / `valehuš`. Собранная страница перед перелистыванием говорит ту же похвалу, что match при верном выборе (`hyvin`…). `new_round() is None` после хотя бы одного раунда → `mark_progress_done` и `go_back`. Back раньше — узел остаётся `in_progress`.
+Assemble/settle: верное соединение — животное, затем пара, без `hyvin` между ними. Memory: по клику — вторая открытая, затем снова первая. Чужое соединение — только `ei` / `valehuš`. Собранная страница говорит ту же похвалу, что match (`hyvin`… / `moločča`); memory после этого ждёт стрелку Next (как explore), остальные режимы перелистывают сами. Back раньше — узел остаётся `in_progress`.
 
 ### StubScreen
 
@@ -251,7 +257,7 @@ RELATION_MAP = {
 | `MapNode` | Узел на карте игр |
 | `LabeledImage` | Картинка + подпись, кликабельна |
 | `FlipCard` | Двусторонняя карточка explore |
-| `UIStyle` | Цвета, радиусы, шрифты, анимации hover |
+| `UIStyle` | Цвета, шрифты, `fit` / `node_radius` / `nav_side` (без сырых px) |
 
 ## 8. Известные ограничения
 
@@ -259,5 +265,6 @@ RELATION_MAP = {
 
 - `home` / `baby` в `RELATION_MAP` / `ENTITY_FILES`, но JSON-файлов ещё нет (fail-fast при `get_service`)
 - `AudioService`: paplay/ogg; клипы из MHKK (курс «Miun harpaukšet karielan kieleh») — см. CONTENT_RULES
-- Прогресс узлов карты (серый/жёлтый/зелёный) в UI не персистится
+- Прогресс узлов карты: `maps[map_id][node_id]` в `map_progress.json` (еда/дом/детёныши раздельно); `reset_all` / `reset_map`
+- Demo attract: `DemoController` + `DemoBadge` (тропа food); вход — временные кнопки главного меню
 - Киоск / PIN / buildozer — не начаты

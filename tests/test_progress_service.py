@@ -116,6 +116,47 @@ class ProgressServiceTests(unittest.TestCase):
                 "explore",
             )
 
+    def test_theme_maps_keep_independent_progress(self):
+        """Completing food nodes must not move home/baby invite or colours."""
+        order = ["explore", "match", "reverse", "drag", "finish"]
+        self.svc.mark_done("food", "explore")
+        self.svc.mark_done("food", "match")
+        self.svc.mark_started("food", "reverse")
+
+        self.assertEqual(self.svc.status("home", "explore"), STATUS_NOT_STARTED)
+        self.assertEqual(self.svc.status("baby", "explore"), STATUS_NOT_STARTED)
+        self.assertEqual(self.svc.next_invite("food", order), "reverse")
+        self.assertEqual(self.svc.next_invite("home", order), "explore")
+        self.assertEqual(self.svc.next_invite("baby", order), "explore")
+        self.assertEqual(
+            self.svc.color_for("food", "explore"),
+            STATUS_COLORS[STATUS_DONE],
+        )
+        self.assertEqual(
+            self.svc.color_for("home", "explore"),
+            STATUS_COLORS[STATUS_NOT_STARTED],
+        )
+
+    def test_reset_map_clears_one_theme(self):
+        self.svc.mark_done("food", "explore")
+        self.svc.mark_done("home", "match")
+        self.svc.reset_map("food")
+        self.assertEqual(self.svc.status("food", "explore"), STATUS_NOT_STARTED)
+        self.assertEqual(self.svc.status("home", "match"), STATUS_DONE)
+        again = ProgressService(self.path)
+        self.assertEqual(again.status("food", "explore"), STATUS_NOT_STARTED)
+        self.assertEqual(again.status("home", "match"), STATUS_DONE)
+
+    def test_reset_all_clears_every_map(self):
+        self.svc.mark_done("food", "explore")
+        self.svc.mark_started("baby", "drag")
+        self.svc.reset_all()
+        self.assertEqual(self.svc.status("food", "explore"), STATUS_NOT_STARTED)
+        self.assertEqual(self.svc.status("baby", "drag"), STATUS_NOT_STARTED)
+        with open(self.path, encoding="utf-8") as f:
+            raw = json.load(f)
+        self.assertEqual(raw.get("maps"), {})
+
 
 if __name__ == "__main__":
     unittest.main()

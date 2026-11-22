@@ -15,7 +15,8 @@
 
 | Область | Статус | Заметки |
 |---------|--------|---------|
-| Kivy desktop запуск | done | `cd app && python main.py` |
+| Kivy desktop запуск | done | `cd app && python main.py`; Linux touch: `bootstrap_input.py` (не тачпад), пользователь в группе `input` |
+| Linux touch / mtdev | partial | панель `SYNA2393` через mtdev только с группой `input`; иначе SDL/X11; см. `bootstrap_input.py` |
 | NavigationStack + go_to/go_back | done | |
 | BaseScreen + Back/Next | done | |
 | Config-driven главное меню | done | карусель тем + `icon_big`/`icon_small` в `menus/main_menu.json` |
@@ -66,7 +67,9 @@
 | Images animals/food | done | eats-набор и новые animals (wolf…sheep) |
 | Images home/baby | done | 14 home + 5 baby |
 | Audio playback | done | eats+home+baby из MHKK (0 missing); match: ei/valehuš / hyvin… → слово ответа |
-| Прогресс карты (цвета узлов) | done | `ProgressService` → серый/жёлтый/зелёный; пульсация следующего шага; файл `map_progress.json` |
+| Прогресс карты | done | `ProgressService` по `map.id` (еда/дом/детёныши раздельно); заливка — тематический `color` из JSON; invite-волна следующего шага; файл `map_progress.json` |
+| Сброс прогресса | done | `reset_all` / `reset_map`; временная кнопка ↻ на главном меню |
+| Demo attract (тема еда) | done | `DemoController` проходит food-тропу; выход — любой touch/key; бейдж робота; кнопка на главном меню (позже → скрытый жест) |
 | Автовозврат при бездействии | todo | киоск |
 
 ## Документация LLM
@@ -90,6 +93,6 @@
 
 - Озвучка: курс «Miun harpaukšet karielan kieleh» → MHKK `miun-harpaukset` → `tools/import_audio_from_mhkk.py` → `assets/audio/` (см. CONTENT_RULES)
 - Пары eats: утка→`veziheinä`; курица→`šättä` (вместо бабочки/`kukkapölyne`)
-- Верно: random `hyvin`/`ka`/`da`/`verno`/`oigie`/`toži`; ошибка: random `ei`/`valehuš`
+- Верно: random `hyvin`/`ka`/`da`/`verno`/`oigie`/`toži`/`moločča`; ошибка: random `ei`/`valehuš`
 
 - В ТЗ упоминаются `mobile.json` / kiosk configs — в репозитории их нет

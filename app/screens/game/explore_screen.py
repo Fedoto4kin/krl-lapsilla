@@ -21,6 +21,7 @@ class ExploreScreen(BaseScreen):
         self.current_open = None
         self._busy = False
         self._pause_ev = None
+        self._scroll = None
 
     def start_with_config(self, config: dict):
         self.explore_config = config
@@ -36,6 +37,7 @@ class ExploreScreen(BaseScreen):
         self.cards = []
         self.current_open = None
         self._busy = False
+        self._scroll = None
         self._build()
         App.get_running_app().mark_progress_started()
 
@@ -88,6 +90,7 @@ class ExploreScreen(BaseScreen):
         self.total_count = len(voiced)
 
         scroll = ScrollView(do_scroll_x=False)
+        self._scroll = scroll
 
         with scroll.canvas.before:
             Color(0.92, 0.92, 0.92, 1)

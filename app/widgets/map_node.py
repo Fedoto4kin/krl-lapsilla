@@ -28,6 +28,7 @@ class MapNode(ButtonBehavior, FloatLayout):
         self.enabled = enabled
         self.radius = radius
         self._invite_anim = None
+        self._gfx_ready = False
 
         if icon:
             img = Image(
@@ -41,6 +42,7 @@ class MapNode(ButtonBehavior, FloatLayout):
             self.add_widget(img)
             self._smooth_texture(img, img.texture)
 
+        self._init_graphics()
         self.bind(
             pos=self._draw,
             size=self._draw,
@@ -48,6 +50,36 @@ class MapNode(ButtonBehavior, FloatLayout):
             invite=self._on_invite,
         )
         self.invite = invite
+
+    def _init_graphics(self):
+        """Allocate canvas instructions once; _draw only updates them."""
+        with self.canvas.before:
+            self._wash_color = Color(1, 1, 1, 0.18)
+            self._wash = Ellipse()
+            self._mid_color = Color(1, 1, 1, 0.10)
+            self._mid = Ellipse()
+            self._blob_colors = []
+            self._blobs = []
+            self._ring_colors = []
+            self._rings = []
+            for _ in range(2):
+                self._blob_colors.append(Color(1, 1, 1, 0))
+                self._blobs.append(Ellipse())
+                self._ring_colors.append(Color(1, 1, 1, 0))
+                self._rings.append(Line(circle=(0, 0, 1), width=1))
+
+        with self.canvas.after:
+            self._rim_color = Color(0.62, 0.62, 0.66, 0.95)
+            self._rim = Line(circle=(0, 0, 1), width=1)
+            self._lock_color = Color(0.55, 0.55, 0.55, 0)
+            self._lock_body = Line(
+                rounded_rectangle=(0, 0, 1, 1, 1),
+                width=UIStyle.BORDER_WIDTH,
+            )
+            self._lock_arch = Line(points=[0, 0, 0, 0], width=UIStyle.BORDER_WIDTH)
+
+        self._gfx_ready = True
+        self._draw()
 
     @staticmethod
     def _smooth_texture(img, texture):
@@ -94,73 +126,74 @@ class MapNode(ButtonBehavior, FloatLayout):
         self.node_color = color
         self._draw()
 
+    def collide_point(self, x, y):
+        # Circle matches the wash. Square AABB corners overlap neighbours when
+        # node_radius grows on fullscreen (left zigzag nodes especially).
+        r = float(self.radius)
+        dx = x - (self.x + r)
+        dy = y - (self.y + r)
+        return dx * dx + dy * dy <= r * r
+
     def _draw(self, *_):
-        self.canvas.before.clear()
-        self.canvas.after.clear()
+        if not self._gfx_ready:
+            return
         r = self.radius
         x, y = self.x, self.y
         cx, cy = x + r, y + r
         cr, cg, cb = self.node_color[:3]
 
-        with self.canvas.before:
-            # Soft watercolor wash under the icon (same as original)
-            Color(cr, cg, cb, 0.18)
-            Ellipse(pos=(x, y), size=(r * 2, r * 2))
-            Color(cr, cg, cb, 0.10)
-            mid = r * 0.78
-            Ellipse(pos=(cx - mid, cy - mid), size=(mid * 2, mid * 2))
-            if self.invite:
-                # Wave under the icon (children draw above canvas.before)
-                self._draw_color_wave(cx, cy, r, cr, cg, cb)
-                self._draw_color_wave_rings(cx, cy, r, cr, cg, cb)
+        self._wash_color.rgba = (cr, cg, cb, 0.18)
+        self._wash.pos = (x, y)
+        self._wash.size = (r * 2, r * 2)
 
-        with self.canvas.after:
-            Color(0.62, 0.62, 0.66, 0.95)
-            Line(circle=(cx, cy, r - dp(0.5)), width=dp(1))
+        mid = r * 0.78
+        self._mid_color.rgba = (cr, cg, cb, 0.10)
+        self._mid.pos = (cx - mid, cy - mid)
+        self._mid.size = (mid * 2, mid * 2)
 
-            if not self.enabled:
-                Color(0.55, 0.55, 0.55, 1)
-                Line(
-                    rounded_rectangle=(
-                        cx - UIStyle.LOCK_W / 2,
-                        cy - UIStyle.LOCK_H / 2,
-                        UIStyle.LOCK_W,
-                        UIStyle.LOCK_H,
-                        UIStyle.LOCK_RADIUS,
-                    ),
-                    width=UIStyle.BORDER_WIDTH,
-                )
-                Line(
-                    points=[
-                        cx - UIStyle.LOCK_ARCH_W, cy + UIStyle.LOCK_H / 2,
-                        cx - UIStyle.LOCK_ARCH_W, cy + UIStyle.LOCK_H / 2 + UIStyle.LOCK_ARCH_H,
-                        cx + UIStyle.LOCK_ARCH_W, cy + UIStyle.LOCK_H / 2 + UIStyle.LOCK_ARCH_H,
-                        cx + UIStyle.LOCK_ARCH_W, cy + UIStyle.LOCK_H / 2,
-                    ],
-                    width=UIStyle.BORDER_WIDTH,
-                )
-
-    def _draw_color_wave(self, cx, cy, r, cr, cg, cb):
-        """Filled colour blobs expanding from centre (under icon)."""
-        wave = float(self.invite_wave)
-        for lag in (0.0, 0.4):
+        wave = float(self.invite_wave) if self.invite else -1.0
+        for i, lag in enumerate((0.0, 0.4)):
+            if wave < 0:
+                self._blob_colors[i].a = 0
+                self._ring_colors[i].a = 0
+                continue
             phase = (wave + lag) % 1.0
             radius = r * (0.25 + phase * 0.95)
             alpha = 0.62 * (1.0 - phase)
-            Color(cr, cg, cb, alpha)
-            Ellipse(
-                pos=(cx - radius, cy - radius),
-                size=(radius * 2, radius * 2),
-            )
+            self._blob_colors[i].rgba = (cr, cg, cb, alpha)
+            self._blobs[i].pos = (cx - radius, cy - radius)
+            self._blobs[i].size = (radius * 2, radius * 2)
 
-    def _draw_color_wave_rings(self, cx, cy, r, cr, cg, cb):
-        """Coloured rings centre → rim (under icon; visible around pictogram)."""
-        wave = float(self.invite_wave)
-        for lag in (0.0, 0.4):
-            phase = (wave + lag) % 1.0
-            radius = r * (0.2 + phase * 0.92)
-            alpha = 0.85 * (1.0 - phase)
-            if alpha < 0.05:
-                continue
-            Color(cr, cg, cb, alpha)
-            Line(circle=(cx, cy, radius), width=dp(3))
+            ring_r = r * (0.2 + phase * 0.92)
+            ring_a = 0.85 * (1.0 - phase)
+            if ring_a < 0.05:
+                self._ring_colors[i].a = 0
+            else:
+                self._ring_colors[i].rgba = (cr, cg, cb, ring_a)
+                self._rings[i].circle = (cx, cy, ring_r)
+                self._rings[i].width = max(dp(2), r * 0.03)
+
+        self._rim.circle = (cx, cy, r - dp(0.5))
+        self._rim.width = max(dp(1), r * 0.01)
+
+        if self.enabled:
+            self._lock_color.a = 0
+            self._lock_arch.width = 0.01
+        else:
+            lock = UIStyle.lock_metrics(r)
+            self._lock_color.rgba = (0.55, 0.55, 0.55, 1)
+            self._lock_body.rounded_rectangle = (
+                cx - lock["w"] / 2,
+                cy - lock["h"] / 2,
+                lock["w"],
+                lock["h"],
+                lock["radius"],
+            )
+            self._lock_body.width = UIStyle.BORDER_WIDTH
+            self._lock_arch.points = [
+                cx - lock["arch_w"], cy + lock["h"] / 2,
+                cx - lock["arch_w"], cy + lock["h"] / 2 + lock["arch_h"],
+                cx + lock["arch_w"], cy + lock["h"] / 2 + lock["arch_h"],
+                cx + lock["arch_w"], cy + lock["h"] / 2,
+            ]
+            self._lock_arch.width = UIStyle.BORDER_WIDTH

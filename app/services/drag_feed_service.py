@@ -93,6 +93,53 @@ class DragFeedService:
         }
         self.reset()
 
+    def _related_of(self, animal):
+        return self.relations[animal][self.relation_key]
+
+    def _conflicts_with_picked(self, animal, picked):
+        """Shared related or a hide that makes another target's answer look true."""
+        related = self._related_of(animal)
+        animal_hide = self._hide_related.get(animal, ())
+        for other in picked:
+            other_related = self._related_of(other)
+            if related == other_related:
+                return True
+            if related in self._hide_related.get(other, ()):
+                return True
+            if other_related in animal_hide:
+                return True
+        return False
+
+    def _take_compatible_targets(self, count):
+        """Pop ``count`` animals whose corrects do not clash (shared id or hide)."""
+        if len(self.sequence) < count:
+            return None
+
+        # Reshuffle retries cover unlucky greedy order (first pick blocks the rest).
+        for _ in range(max(1, len(self.sequence))):
+            if len(self._deck) < count:
+                self._deck = list(self.sequence)
+                random.shuffle(self._deck)
+
+            picked = []
+            skipped = []
+            while self._deck and len(picked) < count:
+                animal = self._deck.pop()
+                if self._conflicts_with_picked(animal, picked):
+                    skipped.append(animal)
+                else:
+                    picked.append(animal)
+
+            if len(picked) == count:
+                self._deck.extend(skipped)
+                return picked
+
+            self._deck.extend(skipped)
+            self._deck.extend(picked)
+            random.shuffle(self._deck)
+
+        return None
+
     def new_round(self, targets_count=2, draggables_count=3):
         if targets_count < 1:
             raise ValueError("targets_count must be >= 1")
@@ -106,27 +153,15 @@ class DragFeedService:
         if self._rounds_done >= self._total_rounds:
             return None
 
-        if len(self._deck) < targets_count:
-            self._deck = list(self.sequence)
-            random.shuffle(self._deck)
+        targets = self._take_compatible_targets(targets_count)
+        if targets is None:
+            return None
 
-        targets = [self._deck.pop() for _ in range(targets_count)]
         mapping = {
-            animal: self.relations[animal][self.relation_key]
+            animal: self._related_of(animal)
             for animal in targets
         }
         correct_foods = list(mapping.values())
-        if len(set(correct_foods)) < targets_count:
-            # Shared canonical food — put back and try other animals
-            self._deck.extend(targets)
-            random.shuffle(self._deck)
-            if not getattr(self, "_retrying_shared", False):
-                self._retrying_shared = True
-                try:
-                    return self.new_round(targets_count, draggables_count)
-                finally:
-                    self._retrying_shared = False
-            return None
 
         blocked = set(correct_foods)
         for animal in targets:
@@ -137,6 +172,7 @@ class DragFeedService:
         ]
         need_distractors = draggables_count - targets_count
         if len(distractor_pool) < need_distractors:
+            self._deck.extend(targets)
             return None
 
         distractors = random.sample(distractor_pool, need_distractors)

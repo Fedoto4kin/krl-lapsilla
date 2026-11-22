@@ -4,7 +4,7 @@ from kivy.uix.behaviors import ButtonBehavior
 from kivy.uix.image import Image
 from kivy.uix.label import Label
 from kivy.animation import Animation
-from kivy.graphics import Color, RoundedRectangle, PushMatrix, PopMatrix, Scale
+from kivy.graphics import Color, Line, RoundedRectangle, PushMatrix, PopMatrix, Scale
 from kivy.properties import NumericProperty
 from kivy.metrics import dp
 
@@ -40,6 +40,7 @@ class FlipCard(FloatLayout, ButtonBehavior):
         self.back_muted = back_muted
         self.locked = False  # incomplete audio: visible but not tappable
 
+        # White plate + ink rim: options read as tap-cards, unlike borderless drag.
         with self.canvas.before:
             PushMatrix()
             self._scale_instr = Scale(1, 1, 1)
@@ -48,6 +49,16 @@ class FlipCard(FloatLayout, ButtonBehavior):
                 pos=self.pos,
                 size=self.size,
                 radius=[UIStyle.CARD_RADIUS]
+            )
+            Color(*UIStyle.BORDER_COLOR)
+            self._rim = Line(
+                rounded_rectangle=(0, 0, 1, 1, float(UIStyle.CARD_RADIUS)),
+                width=float(UIStyle.BORDER_WIDTH),
+            )
+            Color(0.08, 0.08, 0.1, 0.18)
+            self._inner = Line(
+                rounded_rectangle=(0, 0, 1, 1, float(UIStyle.CARD_RADIUS) - 4),
+                width=1.2,
             )
         with self.canvas.after:
             PopMatrix()
@@ -222,6 +233,19 @@ class FlipCard(FloatLayout, ButtonBehavior):
     def _update_bg(self, *_):
         self.bg_rect.pos = self.pos
         self.bg_rect.size = self.size
+        x, y = self.pos
+        w, h = self.size
+        r = float(UIStyle.CARD_RADIUS)
+        self._rim.rounded_rectangle = (x, y, w, h, r)
+        inset = float(dp(10))
+        inner_r = max(2.0, r - 4)
+        self._inner.rounded_rectangle = (
+            x + inset,
+            y + inset,
+            max(0.0, w - 2 * inset),
+            max(0.0, h - 2 * inset),
+            inner_r,
+        )
 
     def set_locked(self, locked: bool, opacity: float = 0.75):
         """Block taps; dim card (opacity 0.75 = mildly transparent)."""

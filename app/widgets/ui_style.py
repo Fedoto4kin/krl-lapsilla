@@ -47,19 +47,21 @@ class UIStyle:
     CARD_LABEL_FONT = sp(22)  # FONT_MD +10%
     CARD_LABEL_GAP = dp(10)   # отступ между картинкой и словом
 
-    # карта игр
-    NODE_RADIUS = dp(96)
-    MAP_EDGE_PAD = dp(48)  # воздух сверху/снизу у scroll-карты
-    PATH_WIDTH = dp(10)
-    PATH_DOT_SIZE = dp(10)
-    PATH_DOT_OFFSET = dp(5)
+    # карта игр — доли окна (см. fit / node_radius); не сырые px
+    # ~dp(96) при ширине ~800 (дизайн), растёт на киоске / большом fullscreen
+    NODE_RADIUS_FRAC = 0.12
+    NODE_RADIUS_MIN = dp(56)
+    NODE_RADIUS_MAX = dp(180)
+    NAV_SIDE_FRAC = 0.11
+    NAV_SIDE_MIN = dp(48)
+    NAV_SIDE_MAX = dp(128)
 
-    # замок на заблокированных узлах
-    LOCK_W = dp(20)
-    LOCK_H = dp(14)
-    LOCK_RADIUS = dp(3)
-    LOCK_ARCH_H = dp(7)
-    LOCK_ARCH_W = dp(6)
+    # замок на заблокированных узлах — доли радиуса узла
+    LOCK_W_FRAC = 0.21
+    LOCK_H_FRAC = 0.15
+    LOCK_RADIUS_FRAC = 0.03
+    LOCK_ARCH_H_FRAC = 0.07
+    LOCK_ARCH_W_FRAC = 0.06
 
     # отступы экранов
     GRID_SPACING = dp(12)
@@ -92,6 +94,72 @@ class UIStyle:
     EXPLORE_ENLARGE_SCALE = 1.2
     EXPLORE_ENLARGE_DURATION = 0.12
     EXPLORE_FLIP_PAUSE = 0.12
+
+    @staticmethod
+    def fit(fraction, *, min_size=None, max_size=None, axis="width"):
+        """Длина как доля Window; опциональные clamp в dp/sp.
+
+        Для hit-зон и хрома, которые должны расти вместе с плитками карты /
+        полноэкранным киоском. Не подставлять сырые пиксели (`192`, `96`…).
+        Допустимы: `dp`/`sp`, `size_hint`, доли родителя, или этот хелпер.
+        """
+        from kivy.core.window import Window
+
+        if axis == "min":
+            base = min(Window.width, Window.height)
+        elif axis == "height":
+            base = Window.height
+        else:
+            base = Window.width
+        value = base * fraction
+        if min_size is not None:
+            value = max(value, float(min_size))
+        if max_size is not None:
+            value = min(value, float(max_size))
+        return value
+
+    @classmethod
+    def node_radius(cls):
+        return cls.fit(
+            cls.NODE_RADIUS_FRAC,
+            min_size=cls.NODE_RADIUS_MIN,
+            max_size=cls.NODE_RADIUS_MAX,
+        )
+
+    @classmethod
+    def map_edge_pad(cls):
+        return cls.node_radius() * 0.5
+
+    @classmethod
+    def path_width(cls):
+        return max(dp(6), cls.node_radius() * 0.1)
+
+    @classmethod
+    def path_dot_size(cls):
+        return max(dp(6), cls.node_radius() * 0.1)
+
+    @classmethod
+    def path_dot_offset(cls):
+        return cls.path_dot_size() * 0.5
+
+    @classmethod
+    def nav_side(cls):
+        return cls.fit(
+            cls.NAV_SIDE_FRAC,
+            min_size=cls.NAV_SIDE_MIN,
+            max_size=cls.NAV_SIDE_MAX,
+        )
+
+    @classmethod
+    def lock_metrics(cls, radius=None):
+        r = float(radius if radius is not None else cls.node_radius())
+        return {
+            "w": r * cls.LOCK_W_FRAC,
+            "h": r * cls.LOCK_H_FRAC,
+            "radius": max(dp(2), r * cls.LOCK_RADIUS_FRAC),
+            "arch_h": r * cls.LOCK_ARCH_H_FRAC,
+            "arch_w": r * cls.LOCK_ARCH_W_FRAC,
+        }
 
     @staticmethod
     def animate_hover(widget):

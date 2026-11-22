@@ -1,8 +1,15 @@
 import os
 
+# Input config before Window/App — see bootstrap_input.py.
+from bootstrap_input import apply_input_config
+
+apply_input_config()
+
 from kivy.app import App
+from kivy.base import EventLoop
 from kivy.clock import Clock
 from kivy.core.window import Window
+from kivy.uix.floatlayout import FloatLayout
 from kivy.uix.screenmanager import ScreenManager
 
 from navigation.stack import NavigationStack
@@ -24,6 +31,27 @@ from services import (
     AudioService,
     ProgressService,
 )
+from services.demo_controller import DemoController
+from widgets.demo_badge import DemoBadge
+
+
+def release_stuck_touches():
+    """End any active grab/touch so a mid-drag leave cannot freeze input."""
+    touches = getattr(EventLoop, "touches", None)
+    if not touches:
+        return
+    for touch in list(touches):
+        for wref in list(getattr(touch, "grab_list", []) or []):
+            widget = wref() if wref is not None else None
+            if widget is not None:
+                try:
+                    touch.ungrab(widget)
+                except Exception:
+                    pass
+        try:
+            EventLoop.post_dispatch_input("end", touch)
+        except Exception:
+            pass
 
 
 class GameApp(App):
@@ -36,6 +64,10 @@ class GameApp(App):
         self.entities = {}
         self.audio = None
         self.progress = None
+        self.demo = None
+        self.demo_badge = None
+        self._root_layout = None
+        self._demo_exit_bound = False
         # Current map node while a game runs: {"map_id", "node_id"}.
         self.progress_ctx = None
         # Turntable focus on main menu (radians); survives leave/re-enter.
@@ -60,9 +92,10 @@ class GameApp(App):
         self.audio = AudioService(ASSETS_DIR)
         progress_path = os.path.join(self.user_data_dir, "map_progress.json")
         self.progress = ProgressService(progress_path)
+        self.demo = DemoController(self)
 
         self.nav = NavigationStack()
-        self.sm = ScreenManager()
+        self.sm = ScreenManager(size_hint=(1, 1))
         self.nav.reset("main_menu")
 
         Window.clearcolor = (1, 1, 1, 1)
@@ -76,15 +109,22 @@ class GameApp(App):
         self.sm.add_widget(DragFeedScreen(name="drag_feed"))
         self.sm.add_widget(PairReviewScreen(name="pair_review"))
 
-        def _fit_sm(*_):
+        root = FloatLayout(size_hint=(1, 1))
+        root.add_widget(self.sm)
+        self.demo_badge = DemoBadge()
+        root.add_widget(self.demo_badge)
+        self._root_layout = root
+
+        def _fit(*_):
             if Window.width > 0 and Window.height > 0:
+                root.size = Window.size
                 self.sm.size = Window.size
 
-        Window.bind(on_resize=_fit_sm)
-        Clock.schedule_once(_fit_sm, 0)
-        Clock.schedule_once(_fit_sm, 0.05)
+        Window.bind(on_resize=_fit)
+        Clock.schedule_once(_fit, 0)
+        Clock.schedule_once(_fit, 0.05)
 
-        return self.sm
+        return root
 
     def get_entities(self, entity_type: str) -> dict:
         if entity_type not in self.entities:
@@ -172,13 +212,21 @@ class GameApp(App):
         )
 
     def go_to(self, screen_name):
+        release_stuck_touches()
         self.nav.push(screen_name)
         self.sm.current = screen_name
 
     def go_back(self):
+        release_stuck_touches()
         prev = self.nav.pop()
         if prev:
             self.sm.current = prev
+
+    def go_home(self):
+        """Return to main menu and reset the navigation stack."""
+        release_stuck_touches()
+        self.nav.reset("main_menu")
+        self.sm.current = "main_menu"
 
     def set_progress_context(self, map_id: str | None, node_id: str | None):
         if map_id and node_id:
@@ -197,6 +245,45 @@ class GameApp(App):
         if not ctx or not self.progress:
             return
         self.progress.mark_done(ctx["map_id"], ctx["node_id"])
+
+    def reset_progress(self):
+        if self.progress:
+            self.progress.reset_all()
+        self.progress_ctx = None
+
+    def reset_map_progress(self, map_id: str):
+        if self.progress:
+            self.progress.reset_map(map_id)
+
+    def bind_demo_exit(self):
+        if self._demo_exit_bound:
+            return
+        Window.bind(
+            on_touch_down=self._on_demo_user_touch,
+            on_key_down=self._on_demo_user_key,
+        )
+        self._demo_exit_bound = True
+
+    def unbind_demo_exit(self):
+        if not self._demo_exit_bound:
+            return
+        Window.unbind(
+            on_touch_down=self._on_demo_user_touch,
+            on_key_down=self._on_demo_user_key,
+        )
+        self._demo_exit_bound = False
+
+    def _on_demo_user_touch(self, _window, _touch):
+        demo = self.demo
+        if demo and demo.active and not demo.injecting:
+            demo.stop()
+        return False
+
+    def _on_demo_user_key(self, _window, _key, *_args):
+        demo = self.demo
+        if demo and demo.active and not demo.injecting:
+            demo.stop()
+        return False
 
 
 if __name__ == "__main__":

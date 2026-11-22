@@ -15,7 +15,7 @@ from screens.base.base_screen import BaseScreen
 
 
 class MatchGameScreen(BaseScreen):
-    CORRECT_PHRASES = ("hyvin", "ka", "da", "verno", "oigie", "toži")
+    CORRECT_PHRASES = ("hyvin", "ka", "da", "verno", "oigie", "toži", "molocca")
     WRONG_PHRASES = ("ei", "valehuš")
     # Prototype off until polish (see docs/BACKLOG.md — comic feedback bubble)
     SHOW_FEEDBACK_BUBBLE = False

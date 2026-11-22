@@ -2,6 +2,7 @@ from kivy.app import App
 
 from paths import load_config
 from screens.base.base_screen import BaseScreen
+from widgets.pilot_tool_button import PilotToolButton
 from widgets.theme_carousel import ThemeCarousel
 
 
@@ -9,6 +10,7 @@ class MainMenuScreen(BaseScreen):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
         self._carousel = None
+        self._pilot_tools = None
 
     def on_enter(self):
         self._back_btn.opacity = 0
@@ -27,8 +29,38 @@ class MainMenuScreen(BaseScreen):
             )
             self._carousel.bind(angle=self._persist_angle)
             self.add_widget(self._carousel)
+            self._add_pilot_tools()
         elif abs(self._carousel.angle - saved) > 1e-6:
             self._carousel.angle = saved
+
+    def _add_pilot_tools(self):
+        """Temporary pilot controls; later → hidden gesture / admin panel."""
+        if self._pilot_tools is not None:
+            return
+        reset_btn = PilotToolButton(
+            image="assets/images/ui/reset_progress.png",
+            on_press_cb=self._on_reset_progress,
+            pos_hint={"x": 0.02, "y": 0.02},
+        )
+        demo_btn = PilotToolButton(
+            image="assets/images/ui/demo_robot.png",
+            on_press_cb=self._on_start_demo,
+            pos_hint={"right": 0.98, "y": 0.02},
+        )
+        self.add_widget(reset_btn)
+        self.add_widget(demo_btn)
+        self._pilot_tools = (reset_btn, demo_btn)
+
+    def _on_reset_progress(self):
+        app = App.get_running_app()
+        if app is not None:
+            app.reset_progress()
+
+    def _on_start_demo(self):
+        app = App.get_running_app()
+        demo = getattr(app, "demo", None) if app is not None else None
+        if demo is not None:
+            demo.start()
 
     def on_leave(self, *args):
         self._persist_angle()
@@ -54,5 +86,5 @@ class MainMenuScreen(BaseScreen):
 
     def _open_menu(self, config_path: str):
         app = App.get_running_app()
-        app.root.get_screen("game_select").start_with_config(config_path)
+        app.sm.get_screen("game_select").start_with_config(config_path)
         app.go_to("game_select")

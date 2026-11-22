@@ -45,7 +45,7 @@ PHRASES = {
     "ei": "ei",
     "valehuš": "valehuš",
     # unused in UI feedback
-    "molocca": "moločča",  # «молодец» — not for mistakes
+    "molocca": "moločča",  # «молодец» — in the correct pool, never for mistakes
 }
 
 

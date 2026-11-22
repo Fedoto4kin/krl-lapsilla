@@ -4,7 +4,7 @@
 - settle (home): drag the animal into its dwelling. Nothing is preselected.
 - memory (baby): cards lie face down; only a true family is spoken, in order.
 
-A finished page plays the match confirmation (hyvin …) before the next round.
+A finished page plays the match confirmation (hyvin … / moločča) before the next round.
 """
 
 import random
@@ -159,6 +159,7 @@ class PairReviewScreen(BaseScreen):
         self._playfield = None
 
         self.clear_widgets()
+        self.hide_next()
         audio = self._audio()
         if audio:
             audio.stop()
@@ -296,6 +297,7 @@ class PairReviewScreen(BaseScreen):
                 label=data["krl"],
                 option_key=piece_id,
                 muted=not self._has(folder, piece_id),
+                park_frac=UIStyle.PARK_FRAC_FINISH,
             )
             card.set_handlers(
                 on_drop=on_drop,
@@ -684,10 +686,11 @@ class PairReviewScreen(BaseScreen):
             if not self.round_running:
                 return
             if matched:
+                # locked blocks taps; do not set disabled — it cleared the word.
                 first.locked = True
                 second.locked = True
-                first.disabled = True
-                second.disabled = True
+                first.keep_face_visible()
+                second.keep_face_visible()
                 self._placed.add(first.meta["animal"])
                 self._open_card = None
                 if len(self._placed) >= len(self._animal_order):
@@ -704,13 +707,40 @@ class PairReviewScreen(BaseScreen):
         self._play_steps(steps, after_audio, pulse=True)
 
     def _finish_page(self):
-        """Match confirmation, then the next page."""
+        """Match confirmation, then next page — or Next arrow for memory."""
         if not self.round_running:
             return
         self.input_locked = True
-        self._play_steps(page_done_audio_steps(), self._next_round)
+        after = (
+            self._offer_memory_next
+            if self._mode == MODE_MEMORY
+            else self._next_round
+        )
+        self._play_steps(page_done_audio_steps(), after)
+
+    def _has_more_pages(self):
+        pages = getattr(self.service, "_pages", None) or []
+        return self.service.rounds_done < len(pages)
+
+    def _offer_memory_next(self, *_):
+        """Baby finale: wait for the Next arrow (like explore), do not auto-leave."""
+        if not self.round_running:
+            return
+        app = App.get_running_app()
+        if self._has_more_pages():
+            self.show_next(callback=self._next_round)
+            return
+        app.mark_progress_done()
+
+        def leave(*_):
+            self.round_running = False
+            self.hide_next()
+            app.go_back()
+
+        self.show_next(callback=leave)
 
     def _next_round(self, *_):
         self.round_running = False
         self.input_locked = False
+        self.hide_next()
         self._start_round()

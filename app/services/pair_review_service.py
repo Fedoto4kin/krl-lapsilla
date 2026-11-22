@@ -5,10 +5,11 @@ which gesture the child uses:
 
 - ``assemble`` (food): drag each food onto its animal.
 - ``settle`` (home): drag the animal into its dwelling. No house is preselected.
-- ``memory`` (baby): cards start face down; a true family is voiced in order.
+- ``memory`` (baby): cards start face down; audio follows click order.
 
-A correct join is always subject then related, with no praise between the
-two clips. A wrong join is only the soft phrase — never the two entity words.
+Assemble/settle: a correct join is subject then related, no praise between.
+Memory match: the second card, then the first again. A wrong join is only
+the soft phrase — never the two entity words.
 When the page is full, one confirmation from the match praise pool plays,
 the same clip as a correct choice in the three-option match, and only then
 does the screen turn.
@@ -24,8 +25,8 @@ MODES = (MODE_ASSEMBLE, MODE_SETTLE, MODE_MEMORY)
 # Home mode repeats the place name if nobody taps.
 SETTLE_PROMPT_REPEAT_SEC = 3.0
 
-# Same pool as match on a correct choice (hyvin …). Not moločča.
-SUCCESS_PHRASES = ("hyvin", "ka", "da", "verno", "oigie", "toži")
+# Same pool as match / drag on a correct choice (hyvin …, moločča).
+SUCCESS_PHRASES = ("hyvin", "ka", "da", "verno", "oigie", "toži", "molocca")
 
 
 def correct_join_audio_steps(animal_id, related_id):
@@ -88,15 +89,21 @@ def memory_faces_match(first, second):
     return first["side"] != second["side"]
 
 
-def memory_second_flip_audio(first, second, mapping):
-    """True family: animal then baby, even if the baby was opened first.
+def memory_second_flip_audio(first, second, mapping=None):
+    """Click order, not relation order.
 
-    A mismatch is the soft phrase only.
+    First open already spoke ``first``. On a match: speak ``second`` (the
+    card just opened), then ``first`` again. A mismatch is the soft phrase.
     """
+    del mapping  # kept for call-site compatibility
     if not memory_faces_match(first, second):
         return wrong_join_audio_steps()
-    animal = first["animal"]
-    return correct_join_audio_steps(animal, mapping[animal])
+    kind_second = "subject" if second["side"] == "subject" else "related"
+    kind_first = "subject" if first["side"] == "subject" else "related"
+    return (
+        (kind_second, second["entity_id"]),
+        (kind_first, first["entity_id"]),
+    )
 
 
 def join_is_correct(mapping, animal_id, option_id):

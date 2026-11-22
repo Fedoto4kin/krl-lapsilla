@@ -233,6 +233,49 @@ def layout_tiles(map_w, map_h, tiles):
     return rects
 
 
+def separate_node_positions(positions, radius, map_w, map_h):
+    """Nudge centers so square hitboxes do not overlap (fullscreen radius).
+
+    Keep square collide (ScrollView + ButtonBehavior need a stable AABB).
+    When neighbours sit closer than 2*radius on both axes, push them apart
+    along the larger gap axis so left zigzag nodes stop stealing taps.
+    """
+    if len(positions) < 2 or radius <= 0:
+        return list(positions)
+    min_gap = 2.0 * float(radius) * 1.02
+    pts = [list(p) for p in positions]
+    for _ in range(10):
+        moved = False
+        for i in range(len(pts)):
+            for j in range(i + 1, len(pts)):
+                dx = pts[j][0] - pts[i][0]
+                dy = pts[j][1] - pts[i][1]
+                if abs(dx) >= min_gap or abs(dy) >= min_gap:
+                    continue
+                # Prefer the axis that already has more separation.
+                if abs(dx) >= abs(dy):
+                    need = (min_gap - abs(dx)) * 0.5
+                    if need <= 0:
+                        continue
+                    sign = 1.0 if dx >= 0 else -1.0
+                    pts[i][0] -= sign * need
+                    pts[j][0] += sign * need
+                else:
+                    need = (min_gap - abs(dy)) * 0.5
+                    if need <= 0:
+                        continue
+                    sign = 1.0 if dy >= 0 else -1.0
+                    pts[i][1] -= sign * need
+                    pts[j][1] += sign * need
+                moved = True
+        for p in pts:
+            p[0] = min(max(p[0], radius), map_w - radius)
+            p[1] = min(max(p[1], radius), map_h - radius)
+        if not moved:
+            break
+    return [(p[0], p[1]) for p in pts]
+
+
 def layout_nodes(n_nodes, rects, map_w, map_h, node_radius):
     """Node centers beside the motif, on the empty side of that tile's band."""
     if n_nodes <= 0 or not rects:
@@ -296,16 +339,18 @@ def _circle_hits(cx, cy, radius, rect, pad):
 
 def _clear_of_tiles(cx, cy, radius, rects, map_w):
     """Slide a node sideways until it is off every drawing it overlaps."""
+    pad = radius * 0.06
+    slide = radius * 0.08
     for _ in range(8):
         hit = None
         for rect in rects:
-            if _circle_hits(cx, cy, radius, rect, pad=6):
+            if _circle_hits(cx, cy, radius, rect, pad=pad):
                 hit = rect
                 break
         if hit is None:
             return cx
-        left_x = hit["x"] - radius - 8
-        right_x = hit["x"] + hit["side"] + radius + 8
+        left_x = hit["x"] - radius - slide
+        right_x = hit["x"] + hit["side"] + radius + slide
         cx = left_x if abs(cx - left_x) <= abs(cx - right_x) else right_x
         cx = min(max(cx, radius), map_w - radius)
     return cx

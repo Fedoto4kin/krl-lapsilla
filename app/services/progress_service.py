@@ -79,6 +79,18 @@ class ProgressService:
     def mark_done(self, map_id: str, node_id: str) -> str:
         return self._set(map_id, node_id, STATUS_DONE)
 
+    def reset_all(self) -> None:
+        """Clear progress for every map and persist."""
+        self._data = {"maps": {}}
+        self._save()
+
+    def reset_map(self, map_id: str) -> None:
+        """Clear progress for one map theme and persist."""
+        maps = self._data["maps"]
+        if map_id in maps:
+            del maps[map_id]
+            self._save()
+
     def _set(self, map_id: str, node_id: str, status: str) -> str:
         if status not in VALID_STATUSES:
             raise ValueError(f"Unknown progress status: {status!r}")
