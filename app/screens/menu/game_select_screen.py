@@ -80,9 +80,14 @@ class GameSelectScreen(BaseScreen):
         super().__init__(**kwargs)
         self.menu_config = None
         self._rebuilding = False
-        # True only after start_with_config (main menu); False after a game leave.
+        self._scroll = None
+        self._nodes_by_id: dict[str, MapNode] = {}
+        self._first_node: MapNode | None = None
+        # True only after start_with_config (main menu); cleared in on_enter.
         self._enter_from_menu = False
-        # Last scroll target id (invite or visited); kept across resize rebuilds.
+        # Exact ScrollView position when leaving a game / before resize.
+        self._saved_scroll_y = None
+        # Invite (or fallback) node id when entering from the main menu.
         self._focus_id = None
         Window.bind(size=self._on_window_size)
 
@@ -90,19 +95,34 @@ class GameSelectScreen(BaseScreen):
         self.menu_config = load_config(config_path)
         self._enter_from_menu = True
         self._focus_id = None
+        self._saved_scroll_y = None
         # Rebuild before navigation so the transition shows the new trail colour.
         self._build_map()
 
     def on_enter(self):
-        # Refresh colours / invite pulse after returning from a game.
-        if self.menu_config:
+        if not self.menu_config:
+            self._enter_from_menu = False
+            return
+        if self._enter_from_menu:
+            # Map already built in start_with_config; only focus now that we are current.
+            if self._scroll is None:
+                self._build_map()
+            else:
+                self._apply_map_focus()
+        elif self._scroll is not None and self._nodes_by_id:
+            # Keep the existing map — avoid clear/rebuild flash on return from a game.
+            self._refresh_progress()
+        else:
             self._build_map()
+        self._enter_from_menu = False
 
     def _on_window_size(self, *_):
         if self._rebuilding or not self.menu_config:
             return
         if self.manager is None or self.manager.current != self.name:
             return
+        if self._scroll is not None:
+            self._saved_scroll_y = self._scroll.scroll_y
         self._build_map()
 
     def _map_id(self) -> str | None:
@@ -142,9 +162,8 @@ class GameSelectScreen(BaseScreen):
         return progress.status(map_id, node_id) == STATUS_DONE
 
     def _resolve_focus_id(self, invite_id: str | None) -> str | None:
-        """Invite from main menu; last visited after a game; keep id on resize."""
+        """Node to scroll_to when no saved scroll_y (mainly entry from main menu)."""
         if self._enter_from_menu:
-            self._enter_from_menu = False
             self._focus_id = invite_id
             return self._focus_id
         if self._focus_id is not None:
@@ -156,6 +175,41 @@ class GameSelectScreen(BaseScreen):
             return self._focus_id
         self._focus_id = invite_id
         return self._focus_id
+
+    def _refresh_progress(self):
+        """Update done / invite on existing nodes without rebuilding the map."""
+        buttons = self.menu_config["buttons"]
+        invite_id = self._invite_node_id(buttons)
+        for btn_cfg in buttons:
+            node_id = btn_cfg.get("id")
+            node = self._nodes_by_id.get(node_id) if node_id else None
+            if node is None:
+                continue
+            enabled = btn_cfg.get("enabled", True)
+            node.done = self._node_is_done(node_id)
+            node.invite = bool(enabled and node_id == invite_id)
+
+    def _focus_target_node(
+        self, invite_id: str | None, focus_id: str | None
+    ) -> MapNode | None:
+        if focus_id and focus_id in self._nodes_by_id:
+            return self._nodes_by_id[focus_id]
+        if invite_id and invite_id in self._nodes_by_id:
+            return self._nodes_by_id[invite_id]
+        return self._first_node
+
+    def _apply_map_focus(self):
+        """Scroll restore or invite focus after the screen is current."""
+        scroll = self._scroll
+        if scroll is None:
+            return
+        if self._saved_scroll_y is not None and not self._enter_from_menu:
+            self._restore_scroll_y(scroll, self._saved_scroll_y)
+            return
+        buttons = self.menu_config["buttons"]
+        invite_id = self._invite_node_id(buttons)
+        focus_id = self._resolve_focus_id(invite_id)
+        self._focus_node(scroll, self._focus_target_node(invite_id, focus_id))
 
     def _layout_settings(self):
         layout_cfg = self.menu_config.get("layout") or {}
@@ -401,39 +455,65 @@ class GameSelectScreen(BaseScreen):
 
         scroll.add_widget(layout)
         self.add_widget(scroll)
-        focus_node = None
-        if focus_id and focus_id in nodes_by_id:
-            focus_node = nodes_by_id[focus_id]
-        elif invite_id and invite_id in nodes_by_id:
-            focus_node = nodes_by_id[invite_id]
-        else:
-            focus_node = first_node
-        self._focus_node(scroll, focus_node)
+        self._scroll = scroll
+        self._nodes_by_id = nodes_by_id
+        self._first_node = first_node
+
+        # Pre-nav rebuild from start_with_config: skip focus; on_enter applies once.
+        if self.manager is not None and self.manager.current != self.name:
+            return
+
+        self._apply_map_focus()
+
+    def _scroll_when_ready(self, scroll: ScrollView, apply, tries: int = 12):
+        """Run apply once layout has real size; retry without multi-fire jumps."""
+
+        def _go(*_):
+            if scroll.parent is None:
+                return
+            if scroll.height <= 1 or scroll.width <= 1:
+                if tries > 0:
+                    Clock.schedule_once(
+                        lambda *__: self._scroll_when_ready(
+                            scroll, apply, tries - 1
+                        ),
+                        0,
+                    )
+                return
+            apply()
+
+        Clock.schedule_once(_go, 0)
+
+    def _restore_scroll_y(self, scroll: ScrollView, scroll_y: float):
+        y = max(0.0, min(1.0, float(scroll_y)))
+        # Set immediately so the first painted frame is already correct.
+        scroll.scroll_y = y
+
+        def _apply():
+            scroll.scroll_y = y
+
+        self._scroll_when_ready(scroll, _apply)
 
     def _focus_node(self, scroll: ScrollView, node: MapNode | None):
-        """Scroll so the chosen node is in view (invite or last visited)."""
+        """Scroll so the chosen node is in view (entry from main menu)."""
         if node is None:
             return
 
-        def _go(*_):
-            if node.parent is None or scroll.parent is None:
-                return
-            if scroll.height <= 1 or scroll.width <= 1:
-                return
+        def _apply():
             scroll.scroll_to(
                 node, padding=UIStyle.map_edge_pad(), animate=False
             )
+            self._saved_scroll_y = scroll.scroll_y
 
-        # Layout sizes are often still 100×100 on the first frame after rebuild.
-        Clock.schedule_once(_go, 0)
-        Clock.schedule_once(_go, 0.05)
-        Clock.schedule_once(_go, 0.15)
+        self._scroll_when_ready(scroll, _apply)
 
     def _handle_action(self, btn_cfg: dict):
         app = App.get_running_app()
         action = btn_cfg["action"]
         self._enter_from_menu = False
         self._focus_id = None
+        if self._scroll is not None:
+            self._saved_scroll_y = self._scroll.scroll_y
         app.set_progress_context(self._map_id(), btn_cfg.get("id"))
 
         if action == "stub":
