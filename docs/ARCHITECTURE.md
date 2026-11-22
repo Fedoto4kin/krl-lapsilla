@@ -122,7 +122,7 @@ main_menu                    # configs/menus/main_menu.json
 
 Фон — плитки из `background_tiles` (каталог `assets/data/map_tiles.json`). Объекты `{id,x,y,w,h}` стоят вручную: высоту задаёт `h`, ширина на экране берётся из пропорции PNG. Строка id — автоматическая колонка. Тропа: `layout.positions`, если они заданы (карта еды — прежний зигзаг), иначе сбоку от мотива. `map_height_factor`, `trail_color` — в `layout`.
 
-Прогресс: `map.id` + `button.id` → `ProgressService` (`not_started` / `in_progress` / `done`). Заливка узла — тематический `color` из JSON; `done` — зелёный ободок + галочка снизу-справа; следующий незавершённый enabled-узел — invite-волна. Скролл: с главного меню (`start_with_config`) — к invite; возврат из игры — к последнему узлу из `progress_ctx` (resize сохраняет тот же id). При входе в игру `app.set_progress_context` + `mark_progress_started`; полный проход → `mark_progress_done`. Карта пересобирается в `on_enter`.
+Прогресс: `map.id` + `button.id` → `ProgressService` (`not_started` / `in_progress` / `done`). Заливка узла — тематический `color` из JSON; `done` — зелёный ободок + галочка снизу-справа; следующий незавершённый enabled-узел — invite-волна. Скролл: с главного меню — `scroll_to(invite)`; возврат из игры — карта не пересобирается (только `done`/`invite` на узлах, тот же `scroll_y`); resize — полная пересборка с восстановлением `scroll_y`. При входе в игру `app.set_progress_context` + `mark_progress_started`; полный проход → `mark_progress_done`.
 
 Actions в `_handle_action`:
 
