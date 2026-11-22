@@ -22,7 +22,7 @@ class DraggableCard(BoxLayout):
     """Food card that always lives on the playfield FloatLayout."""
 
     DRAG_THRESHOLD = dp(12)
-    PARK_SIZE = dp(96)
+    PARK_SIZE = UIStyle.PARK_SIZE
     image_scale = NumericProperty(1.0)
 
     def __init__(
@@ -180,7 +180,7 @@ class DraggableCard(BoxLayout):
             target.y,
             target.width,
             target.height,
-            pad_y=float(dp(8)),
+            pad_y=float(UIStyle.PARK_PAD_Y),
         )
         lx, ly = clamp_park_pos(
             lx,

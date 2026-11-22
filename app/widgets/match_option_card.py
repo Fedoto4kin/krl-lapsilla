@@ -15,10 +15,10 @@ from widgets.ui_style import UIStyle
 class MatchOptionCard(FlipCard):
     """Option card with yes/no icon overlay; scale/flip come from FlipCard."""
 
-    PARK_SIZE = dp(96)
+    PARK_SIZE = UIStyle.PARK_SIZE
     # Same as drag-feed: beside the subject near the feet, not on the body.
     PARK_FRAC_X = 0.70
-    PARK_PAD_Y = dp(8)
+    PARK_PAD_Y = UIStyle.PARK_PAD_Y
 
     def __init__(self, front_image: str, front_label: str, option_key: str,
                  muted=False, **kwargs):

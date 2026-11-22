@@ -68,6 +68,8 @@ class UIStyle:
     # боковой воздух у drag/finale; справа больше — park висит справа от цели
     SAFE_SPACE_SIDE = dp(96)
     SAFE_SPACE_RIGHT = dp(144)
+    PARK_SIZE = dp(160)  # 192 / 1.2 — чуть меньше после x2
+    PARK_PAD_Y = dp(-36)  # ниже по корпусу (якорь у ног / подписи)
     PARK_EDGE_MARGIN = dp(40)
 
     # match feedback
