@@ -188,7 +188,7 @@ class DraggableCard(BoxLayout):
             park,
             max(self.playfield.width, 1),
             max(self.playfield.height, 1),
-            margin=float(dp(4)),
+            margin=float(UIStyle.PARK_EDGE_MARGIN),
         )
 
         self.size = (park, park)

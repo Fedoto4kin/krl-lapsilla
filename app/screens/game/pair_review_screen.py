@@ -192,9 +192,9 @@ class PairReviewScreen(BaseScreen):
         column = BoxLayout(
             orientation="vertical",
             padding=[
-                UIStyle.PADDING_MD,
+                UIStyle.SAFE_SPACE_SIDE,
                 UIStyle.GRID_PADDING_TOP,
-                UIStyle.PADDING_MD,
+                UIStyle.SAFE_SPACE_RIGHT,
                 UIStyle.PADDING_MD,
             ],
             spacing=UIStyle.SPACING_MD,
