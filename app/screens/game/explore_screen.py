@@ -25,7 +25,8 @@ class ExploreScreen(BaseScreen):
     def start_with_config(self, config: dict):
         self.explore_config = config
 
-    def on_enter(self):
+    def on_pre_enter(self):
+        # Build before the transition paints — on_enter is too late (old grid flashes).
         if not self.explore_config:
             return
         self._cancel_pause()
@@ -41,6 +42,8 @@ class ExploreScreen(BaseScreen):
     def on_leave(self):
         self._busy = False
         self._cancel_pause()
+        self.clear_widgets()
+        self.hide_next()
         app = App.get_running_app()
         audio = getattr(app, "audio", None)
         if audio:

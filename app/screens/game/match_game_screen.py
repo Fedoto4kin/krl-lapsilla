@@ -61,14 +61,19 @@ class MatchGameScreen(BaseScreen):
         )
 
     def on_pre_enter(self):
+        # Clear before the transition paints, or the previous round flashes.
+        self.clear_widgets()
+        self.hide_next()
         if self.game_config:
-            Clock.schedule_once(self._start_round, 0)
+            self._start_round()
 
     def on_leave(self):
         self.round_running = False
         self.input_locked = False
         self._cancel_hold()
         self._hide_bubble()
+        self.clear_widgets()
+        self.hide_next()
         audio = self._audio()
         if audio:
             audio.stop()

@@ -103,13 +103,18 @@ class PairReviewScreen(BaseScreen):
     def on_pre_enter(self):
         if self.get_root_window():
             self.size = Window.size
+        # Clear before the transition paints, or the previous round flashes.
+        self.clear_widgets()
+        self.hide_next()
         if self.game_config and self.service:
-            Clock.schedule_once(self._start_round, 0)
+            self._start_round()
 
     def on_leave(self):
         self.round_running = False
         self.input_locked = False
         self._cancel_prompt()
+        self.clear_widgets()
+        self.hide_next()
         audio = self._audio()
         if audio:
             audio.stop()
