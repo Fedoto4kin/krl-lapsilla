@@ -1,9 +1,24 @@
 import os
 
+# Distinct X11 WM_CLASS before SDL creates the window so Cinnamon/DE taskbars
+# don't match python3.desktop and override the app icon with the Python logo.
+os.environ.setdefault("SDL_VIDEO_X11_WMCLASS", "karielan-lapsilla")
+
 # Input config before Window/App — see bootstrap_input.py.
 from bootstrap_input import apply_input_config
 
 apply_input_config()
+
+from kivy.config import Config
+from paths import ASSETS_DIR, asset_path, load_data
+
+# X11 _NET_WM_ICON silently drops icons > ~256 KB (256x256 and 1024x1024 exceed
+# XMaxRequestSize on Xorg/SDL2); keep 1024x1024 app_icon.png for APK/HiDPI.
+_APP_ICON = asset_path("assets/images/ui/app_icon_128.png")
+if not os.path.isfile(_APP_ICON):
+    _APP_ICON = asset_path("assets/images/ui/app_icon.png")
+if os.path.isfile(_APP_ICON):
+    Config.set("kivy", "window_icon", _APP_ICON)
 
 from kivy.app import App
 from kivy.base import EventLoop
@@ -13,7 +28,6 @@ from kivy.uix.floatlayout import FloatLayout
 from kivy.uix.screenmanager import ScreenManager
 
 from navigation.stack import NavigationStack
-from paths import ASSETS_DIR, load_data
 from registry import ENTITY_FILES, RELATION_MAP
 from screens.menu.main_menu_screen import MainMenuScreen
 from screens.menu.game_select_screen import GameSelectScreen
@@ -86,6 +100,8 @@ class GameApp(App):
 
     def build(self):
         self.title = "Karielan keildä lapšilla"
+        if os.path.isfile(_APP_ICON):
+            self.icon = _APP_ICON
 
         self.entities = {}
         for entity_type, filename in ENTITY_FILES.items():
