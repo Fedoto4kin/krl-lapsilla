@@ -1,0 +1,13 @@
+[tool.ruff]
+target-version = "py310"
+line-length = 88
+src = ["app", "tests", "tools"]
+extend-exclude = [".venv", "venv", "app/venv"]
+
+[tool.ruff.lint]
+# Default set: pyflakes (F) plus pycodestyle errors (E4, E7, E9).
+# Not a formatter and not a type checker.
+
+[tool.ruff.lint.per-file-ignores]
+# apply_input_config() must run before Kivy imports Window.
+"app/main.py" = ["E402"]

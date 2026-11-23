@@ -23,6 +23,48 @@ def audio_folder(entity_type: str) -> str:
     return AUDIO_FOLDER.get(entity_type, entity_type)
 
 
+# Gap used when a clip is missing and the screen already continued on a short Clock.
+MISSING_CLIP_GAP = 0.05
+
+
+def _continue_after(on_complete, delay):
+    if not on_complete:
+        return
+    if delay is None or delay <= 0:
+        on_complete()
+        return
+    Clock.schedule_once(lambda *_: on_complete(), delay)
+
+
+def skip_playback(on_complete, delay=MISSING_CLIP_GAP):
+    """Continue without starting a player. delay <= 0 runs the callback now."""
+    _continue_after(on_complete, delay)
+
+
+def play_entity_or_skip(audio, category, entity_id, on_complete, skip=MISSING_CLIP_GAP):
+    if audio and entity_id and audio.has(category, entity_id):
+        audio.play_entity(category, entity_id, on_complete=on_complete)
+        return True
+    _continue_after(on_complete, skip)
+    return False
+
+
+def play_phrase_or_skip(audio, phrase_id, on_complete, skip=MISSING_CLIP_GAP):
+    if audio and phrase_id and audio.has_phrase(phrase_id):
+        audio.play_phrase(phrase_id, on_complete=on_complete)
+        return True
+    _continue_after(on_complete, skip)
+    return False
+
+
+def play_random_phrase_or_skip(audio, phrase_ids, on_complete, skip=MISSING_CLIP_GAP):
+    """Play one available phrase, or continue after skip. Returns the chosen id."""
+    if audio and audio.available_phrases(phrase_ids):
+        return audio.play_random_phrase(phrase_ids, on_complete=on_complete)
+    _continue_after(on_complete, skip)
+    return None
+
+
 def _which_player():
     """Return (argv_prefix, needs_duration_probe) for external playback."""
     if shutil.which("paplay"):

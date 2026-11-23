@@ -40,12 +40,13 @@ class MainMenuScreen(BaseScreen):
         reset_btn = PilotToolButton(
             image="assets/images/ui/reset_progress.png",
             on_press_cb=self._on_reset_progress,
-            pos_hint={"x": 0.02, "y": 0.02},
+            border=False,
+            pos_hint={"x": 0.02, "top": 0.98},
         )
         demo_btn = PilotToolButton(
             image="assets/images/ui/demo_robot.png",
             on_press_cb=self._on_start_demo,
-            pos_hint={"right": 0.98, "y": 0.02},
+            pos_hint={"right": 0.98, "top": 0.98},
         )
         self.add_widget(reset_btn)
         self.add_widget(demo_btn)

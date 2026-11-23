@@ -6,6 +6,7 @@ from kivy.clock import Clock
 from kivy.core.window import Window
 from paths import asset_path, load_config
 from screens.base.base_screen import BaseScreen
+from screens.menu.game_actions import loads_game_config, screen_name_for_action
 from screens.menu.map_tiles import (
     layout_nodes,
     layout_placed,
@@ -418,7 +419,8 @@ class GameSelectScreen(BaseScreen):
                     )
 
         invite_id = self._invite_node_id(buttons)
-        focus_id = self._resolve_focus_id(invite_id)
+        # Stores self._focus_id for the later scroll; the return value is unused here.
+        self._resolve_focus_id(invite_id)
         nodes_by_id: dict[str, MapNode] = {}
         first_node = None
 
@@ -518,31 +520,19 @@ class GameSelectScreen(BaseScreen):
 
         if action == "stub":
             app.go_to(btn_cfg["target"])
+            return
 
-        elif action in ("match", "game"):
-            cfg = load_config(btn_cfg["config"])
-            screen = app.sm.get_screen("match_game")
-            screen.start_with_config(cfg)
-            app.go_to("match_game")
+        screen_name = screen_name_for_action(action)
+        if screen_name:
+            screen = app.sm.get_screen(screen_name)
+            if loads_game_config(action):
+                screen.start_with_config(load_config(btn_cfg["config"]))
+            else:
+                screen.start_with_config(btn_cfg)
+            app.go_to(screen_name)
+            return
 
-        elif action == "drag_feed":
-            cfg = load_config(btn_cfg["config"])
-            screen = app.sm.get_screen("drag_feed")
-            screen.start_with_config(cfg)
-            app.go_to("drag_feed")
-
-        elif action == "pair_review":
-            cfg = load_config(btn_cfg["config"])
-            screen = app.sm.get_screen("pair_review")
-            screen.start_with_config(cfg)
-            app.go_to("pair_review")
-
-        elif action == "explore":
-            screen = app.sm.get_screen("explore")
-            screen.start_with_config(btn_cfg)
-            app.go_to("explore")
-
-        elif "screen" in btn_cfg:
+        if "screen" in btn_cfg:
             screen_name = btn_cfg["screen"]
             screen = app.sm.get_screen(screen_name)
             if "config" in btn_cfg and hasattr(screen, "start_with_config"):
@@ -551,6 +541,6 @@ class GameSelectScreen(BaseScreen):
             elif hasattr(screen, "start_with_config"):
                 screen.start_with_config(btn_cfg)
             app.go_to(screen_name)
+            return
 
-        else:
-            raise ValueError(f"Unknown menu action: {action!r}")
+        raise ValueError(f"Unknown menu action: {action!r}")

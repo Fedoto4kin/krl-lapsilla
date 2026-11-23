@@ -5,7 +5,12 @@ from kivy.clock import Clock
 from kivy.metrics import dp
 
 from registry import RELATION_MAP
-from services.audio_service import audio_folder
+from services.audio_service import (
+    audio_folder,
+    play_entity_or_skip,
+    play_random_phrase_or_skip,
+)
+from services.phrases import PRAISE_PHRASES, WRONG_PHRASES
 from widgets.comic_bubble import ComicBubble
 from widgets.labeled_image import LabeledImage
 from widgets.match_option_card import MatchOptionCard
@@ -15,8 +20,8 @@ from screens.base.base_screen import BaseScreen
 
 
 class MatchGameScreen(BaseScreen):
-    CORRECT_PHRASES = ("hyvin", "ka", "da", "verno", "oigie", "toži", "molocca")
-    WRONG_PHRASES = ("ei", "valehuš")
+    CORRECT_PHRASES = PRAISE_PHRASES
+    WRONG_PHRASES = WRONG_PHRASES
     # Prototype off until polish (see docs/BACKLOG.md — comic feedback bubble)
     SHOW_FEEDBACK_BUBBLE = False
 
@@ -210,15 +215,13 @@ class MatchGameScreen(BaseScreen):
                 scale=UIStyle.MATCH_SUBJECT_ENLARGE_SCALE,
                 duration=UIStyle.MATCH_SUBJECT_ENLARGE_DURATION,
             )
-            audio = self._audio()
-            if audio and self._has(self._entity_folder, self.current_entity):
-                audio.play_entity(
-                    self._entity_folder,
-                    self.current_entity,
-                    on_complete=after_audio,
-                )
-            else:
-                Clock.schedule_once(after_audio, 0.45)
+            play_entity_or_skip(
+                self._audio(),
+                self._entity_folder,
+                self.current_entity,
+                after_audio,
+                skip=0.45,
+            )
 
         # Brief beat at normal size so the grow is visible
         Clock.schedule_once(begin, 0.08)
@@ -289,15 +292,11 @@ class MatchGameScreen(BaseScreen):
             else:
                 self._play_answer_then_next()
 
-        audio = self._audio()
-        if audio and audio.available_phrases(self.CORRECT_PHRASES):
-            chosen = audio.play_random_phrase(
-                self.CORRECT_PHRASES, on_complete=after_phrase
-            )
-            if chosen:
-                self._show_bubble(chosen, "ok")
-        else:
-            after_phrase()
+        chosen = play_random_phrase_or_skip(
+            self._audio(), self.CORRECT_PHRASES, after_phrase, skip=0
+        )
+        if chosen:
+            self._show_bubble(chosen, "ok")
 
     def _play_answer_then_next(self):
         """After correct reaction: speak the answer word, then next round."""

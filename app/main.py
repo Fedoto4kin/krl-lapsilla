@@ -35,6 +35,18 @@ from services.demo_controller import DemoController
 from widgets.demo_badge import DemoBadge
 
 
+_SCREENS = (
+    (MainMenuScreen, "main_menu"),
+    (GameSelectScreen, "game_select"),
+    (StubScreen, "stub_home"),
+    (StubScreen, "stub_baby"),
+    (MatchGameScreen, "match_game"),
+    (ExploreScreen, "explore"),
+    (DragFeedScreen, "drag_feed"),
+    (PairReviewScreen, "pair_review"),
+)
+
+
 def release_stuck_touches():
     """End any active grab/touch so a mid-drag leave cannot freeze input."""
     touches = getattr(EventLoop, "touches", None)
@@ -67,7 +79,6 @@ class GameApp(App):
         self.demo = None
         self.demo_badge = None
         self._root_layout = None
-        self._demo_exit_bound = False
         # Current map node while a game runs: {"map_id", "node_id"}.
         self.progress_ctx = None
         # Turntable focus on main menu (radians); survives leave/re-enter.
@@ -100,14 +111,8 @@ class GameApp(App):
 
         Window.clearcolor = (1, 1, 1, 1)
 
-        self.sm.add_widget(MainMenuScreen(name="main_menu"))
-        self.sm.add_widget(GameSelectScreen(name="game_select"))
-        self.sm.add_widget(StubScreen(name="stub_home"))
-        self.sm.add_widget(StubScreen(name="stub_baby"))
-        self.sm.add_widget(MatchGameScreen(name="match_game"))
-        self.sm.add_widget(ExploreScreen(name="explore"))
-        self.sm.add_widget(DragFeedScreen(name="drag_feed"))
-        self.sm.add_widget(PairReviewScreen(name="pair_review"))
+        for screen_cls, screen_name in _SCREENS:
+            self.sm.add_widget(screen_cls(name=screen_name))
 
         root = FloatLayout(size_hint=(1, 1))
         root.add_widget(self.sm)
@@ -159,43 +164,43 @@ class GameApp(App):
 
         subject = self.entities[subject_type]
         related = self.entities[related_type]
-
-        if service_type == "match":
-            direction = self._match_direction(
-                relation_key, entity_type, option_type
-            )
-            return MatchService(
+        hides = self.match_hides.get(relation_key) or []
+        builders = {
+            "match": lambda: MatchService(
                 subject_entities=subject,
                 related_entities=related,
                 relations=self.relations,
                 relation_key=relation_key,
-                direction=direction,
-                hides=self.match_hides.get(relation_key) or [],
-            )
-        elif service_type == "explore":
-            return ExploreService(
+                direction=self._match_direction(
+                    relation_key, entity_type, option_type
+                ),
+                hides=hides,
+            ),
+            "explore": lambda: ExploreService(
                 entities=subject,
                 relations=self.relations,
                 relation_key=relation_key,
                 related_entities=related,
-            )
-        elif service_type == "drag_feed":
-            return DragFeedService(
+            ),
+            "drag_feed": lambda: DragFeedService(
                 subject_entities=subject,
                 related_entities=related,
                 relations=self.relations,
                 relation_key=relation_key,
-                hides=self.match_hides.get(relation_key) or [],
-            )
-        elif service_type == "pair_review":
-            return PairReviewService(
+                hides=hides,
+            ),
+            "pair_review": lambda: PairReviewService(
                 subject_entities=subject,
                 related_entities=related,
                 relations=self.relations,
                 relation_key=relation_key,
-            )
-        else:
-            raise ValueError(f"Unknown service_type: {service_type}")
+            ),
+        }
+        try:
+            build = builders[service_type]
+        except KeyError:
+            raise ValueError(f"Unknown service_type: {service_type}") from None
+        return build()
 
     def _match_direction(self, relation_key, entity_type, option_type):
         subject_type, related_type = RELATION_MAP[relation_key]
@@ -254,36 +259,6 @@ class GameApp(App):
     def reset_map_progress(self, map_id: str):
         if self.progress:
             self.progress.reset_map(map_id)
-
-    def bind_demo_exit(self):
-        if self._demo_exit_bound:
-            return
-        Window.bind(
-            on_touch_down=self._on_demo_user_touch,
-            on_key_down=self._on_demo_user_key,
-        )
-        self._demo_exit_bound = True
-
-    def unbind_demo_exit(self):
-        if not self._demo_exit_bound:
-            return
-        Window.unbind(
-            on_touch_down=self._on_demo_user_touch,
-            on_key_down=self._on_demo_user_key,
-        )
-        self._demo_exit_bound = False
-
-    def _on_demo_user_touch(self, _window, _touch):
-        demo = self.demo
-        if demo and demo.active and not demo.injecting:
-            demo.stop()
-        return False
-
-    def _on_demo_user_key(self, _window, _key, *_args):
-        demo = self.demo
-        if demo and demo.active and not demo.injecting:
-            demo.stop()
-        return False
 
 
 if __name__ == "__main__":

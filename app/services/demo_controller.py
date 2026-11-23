@@ -6,6 +6,7 @@ import random
 from contextlib import contextmanager
 
 from kivy.clock import Clock
+from kivy.core.window import Window
 from kivy.metrics import dp
 
 from paths import load_config
@@ -35,6 +36,7 @@ class DemoController:
         self._opening_node = False
         self._going_home = False
         self._explore_pending = False
+        self._exit_bound = False
 
     @property
     def injecting(self) -> bool:
@@ -59,7 +61,7 @@ class DemoController:
         badge = getattr(self.app, "demo_badge", None)
         if badge is not None:
             badge.show()
-        self.app.bind_demo_exit()
+        self.bind_exit()
         self.app.reset_map_progress("food")
         with self._inject():
             self.app.go_home()
@@ -77,7 +79,36 @@ class DemoController:
         badge = getattr(self.app, "demo_badge", None)
         if badge is not None:
             badge.hide()
-        self.app.unbind_demo_exit()
+        self.unbind_exit()
+
+    def bind_exit(self):
+        """Any real touch or key leaves attract mode. Injected events do not."""
+        if self._exit_bound:
+            return
+        Window.bind(
+            on_touch_down=self._on_user_touch,
+            on_key_down=self._on_user_key,
+        )
+        self._exit_bound = True
+
+    def unbind_exit(self):
+        if not self._exit_bound:
+            return
+        Window.unbind(
+            on_touch_down=self._on_user_touch,
+            on_key_down=self._on_user_key,
+        )
+        self._exit_bound = False
+
+    def _on_user_touch(self, _window, _touch):
+        if self.active and not self.injecting:
+            self.stop()
+        return False
+
+    def _on_user_key(self, _window, _key, *_args):
+        if self.active and not self.injecting:
+            self.stop()
+        return False
 
     def _cancel(self):
         if self._ev is not None:
@@ -152,6 +183,13 @@ class DemoController:
             self._going_home = True
             return
         self._opening_node = True
+
+        # Bring the invite node into view (lower trail nodes sit below the fold).
+        node = (getattr(screen, "_nodes_by_id", None) or {}).get(invite_id)
+        scroll = getattr(screen, "_scroll", None)
+        if scroll is not None and node is not None and node.parent is not None:
+            with self._inject():
+                scroll.scroll_to(node, padding=dp(48), animate=True)
 
         def open_node(*_):
             self._open_ev = None

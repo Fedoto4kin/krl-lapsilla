@@ -18,7 +18,7 @@ _SWIPE_THRESHOLD = dp(72)
 # Ellipse in parent coords (fractions of size). φ=0 is front (toward viewer).
 _RX = 0.30
 _RY = 0.10
-_CY = 0.48
+_CY = 0.3875
 # Front card size / back card size (fractions of parent).
 _W_FRONT, _H_FRONT = 0.48, 0.70
 _W_BACK, _H_BACK = 0.24, 0.42

@@ -6,7 +6,12 @@ from kivy.clock import Clock
 
 from registry import RELATION_MAP
 from screens.base.base_screen import BaseScreen
-from services.audio_service import AudioService, audio_folder
+from services.audio_service import (
+    AudioService,
+    audio_folder,
+    play_entity_or_skip,
+    skip_playback,
+)
 from widgets.flip_card import FlipCard
 from widgets.ui_style import UIStyle
 
@@ -152,15 +157,15 @@ class ExploreScreen(BaseScreen):
 
     def _play(self, category, entity_id, on_complete, muted=False):
         if muted:
-            Clock.schedule_once(lambda *_: on_complete(), 0.05)
+            skip_playback(on_complete)
             return
-        audio = self._audio()
-        if audio and audio.has(category, entity_id):
-            audio.play_entity(category, entity_id, on_complete=on_complete)
-        else:
-            Clock.schedule_once(
-                lambda *_: on_complete(), AudioService.PLACEHOLDER_DURATION
-            )
+        play_entity_or_skip(
+            self._audio(),
+            category,
+            entity_id,
+            on_complete,
+            skip=AudioService.PLACEHOLDER_DURATION,
+        )
 
     def _on_card_tap(self, card: FlipCard):
         if self._busy or getattr(card, "locked", False):

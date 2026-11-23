@@ -17,12 +17,13 @@ from widgets.ui_style import UIStyle
 class PilotToolButton(ButtonBehavior, Widget):
     """Small frosted square: optional doodle image or short label."""
 
-    def __init__(self, *, text="", image=None, on_press_cb=None, **kwargs):
+    def __init__(self, *, text="", image=None, on_press_cb=None, border=True, **kwargs):
         kwargs.setdefault("size_hint", (None, None))
         super().__init__(**kwargs)
         self._on_press_cb = on_press_cb
         self._label = None
         self._tex = None
+        self._border = None
         if image:
             self._tex = CoreImage(asset_path(image), mipmap=True).texture
             if self._tex is not None:
@@ -31,8 +32,9 @@ class PilotToolButton(ButtonBehavior, Widget):
         with self.canvas.before:
             Color(*UIStyle.BUTTON_BG)
             self._bg = RoundedRectangle(radius=[dp(12)])
-            Color(*UIStyle.BORDER_COLOR)
-            self._border = Line(width=1.8)
+            if border:
+                Color(*UIStyle.BORDER_COLOR)
+                self._border = Line(width=1.8)
         with self.canvas:
             Color(1, 1, 1, 1)
             self._icon = Rectangle(texture=self._tex) if self._tex else None
@@ -52,9 +54,9 @@ class PilotToolButton(ButtonBehavior, Widget):
 
     def _side(self):
         return UIStyle.fit(
-            0.08,
-            min_size=dp(44),
-            max_size=dp(96),
+            0.136,
+            min_size=dp(75),
+            max_size=dp(163),
             axis="min",
         )
 
@@ -63,18 +65,20 @@ class PilotToolButton(ButtonBehavior, Widget):
         self.size = (side, side)
         self._bg.pos = self.pos
         self._bg.size = self.size
-        r = dp(12)
-        self._border.rounded_rectangle = (
-            self.x,
-            self.y,
-            self.width,
-            self.height,
-            r,
-            r,
-            r,
-            r,
-        )
-        inner = side * 0.18
+        if self._border is not None:
+            r = dp(12)
+            self._border.rounded_rectangle = (
+                self.x,
+                self.y,
+                self.width,
+                self.height,
+                r,
+                r,
+                r,
+                r,
+            )
+        # ~12% from button edge to icon artwork (PNGs are tight-cropped).
+        inner = side * 0.12
         if self._icon is not None:
             self._icon.pos = (self.x + inner, self.y + inner)
             self._icon.size = (side - 2 * inner, side - 2 * inner)

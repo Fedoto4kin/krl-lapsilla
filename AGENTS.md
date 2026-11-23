@@ -34,6 +34,7 @@
     - `BaseScreen._root_layout.pos` всегда `(0, 0)` (Screen = RelativeLayout). Не ставить `self.pos`.
     - «Тупой» скролл карты в окне на Cinnamon — сначала жесты DE (`org.cinnamon.gestures`), **не** «чинить» через `scroll_timeout` / обвинение больших `MapNode`.
     - Круглый `MapNode.collide_point` не возвращать: ломает release внутри ScrollView; AABB + `separate_node_positions`.
+11. **Линтер** — после правок Python: `ruff check app tests tools` из корня (конфиг `pyproject.toml`, пакет в `requirements-dev.txt`). `E402` в `app/main.py` не «чинить»: `apply_input_config()` обязан выполниться до импорта `Window`.
 
 ## Что можно без нового Python
 

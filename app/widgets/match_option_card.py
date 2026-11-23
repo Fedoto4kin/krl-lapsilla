@@ -1,5 +1,4 @@
 from kivy.animation import Animation
-from kivy.metrics import dp
 from kivy.uix.image import Image
 from kivy.uix.widget import Widget
 

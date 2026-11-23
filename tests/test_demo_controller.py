@@ -5,7 +5,7 @@ from __future__ import annotations
 import sys
 import unittest
 from pathlib import Path
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 APP_ROOT = Path(__file__).resolve().parents[1] / "app"
 if str(APP_ROOT) not in sys.path:
@@ -41,7 +41,7 @@ class DemoControllerTests(unittest.TestCase):
         demo = DemoController(app)
         demo.stop()
         self.assertFalse(demo.active)
-        app.unbind_demo_exit.assert_not_called()
+        self.assertFalse(demo._exit_bound)
 
     def test_stop_clears_active_and_hides_badge(self):
         app = MagicMock()
@@ -49,10 +49,13 @@ class DemoControllerTests(unittest.TestCase):
         app.demo_badge = badge
         demo = DemoController(app)
         demo.active = True
-        demo.stop()
+        demo._exit_bound = True
+        with patch("services.demo_controller.Window") as window:
+            demo.stop()
         self.assertFalse(demo.active)
+        self.assertFalse(demo._exit_bound)
         badge.hide.assert_called_once()
-        app.unbind_demo_exit.assert_called_once()
+        window.unbind.assert_called_once()
 
     def test_mistake_chance_is_fifteen_percent(self):
         self.assertAlmostEqual(MISTAKE_CHANCE, 0.15)

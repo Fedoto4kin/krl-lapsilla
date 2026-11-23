@@ -17,6 +17,11 @@ does the screen turn.
 
 import random
 
+from services.phrases import PRAISE_PHRASES
+
+# Same pool as match / drag (hyvin …, moločča). Tests import this name.
+SUCCESS_PHRASES = PRAISE_PHRASES
+
 MODE_ASSEMBLE = "assemble"
 MODE_SETTLE = "settle"
 MODE_MEMORY = "memory"
@@ -24,9 +29,6 @@ MODES = (MODE_ASSEMBLE, MODE_SETTLE, MODE_MEMORY)
 
 # Home mode repeats the place name if nobody taps.
 SETTLE_PROMPT_REPEAT_SEC = 3.0
-
-# Same pool as match / drag on a correct choice (hyvin …, moločča).
-SUCCESS_PHRASES = ("hyvin", "ka", "da", "verno", "oigie", "toži", "molocca")
 
 
 def correct_join_audio_steps(animal_id, related_id):

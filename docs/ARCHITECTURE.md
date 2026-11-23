@@ -32,6 +32,7 @@ app/
 │   └── game/
 │       ├── match_game_screen.py # «Найди пару» (forward/reverse)
 │       ├── explore_screen.py    # Свободное исследование (flip-карточки)
+│       ├── drag_feed_screen.py  # drag and drop (еда / жилище / детёныш)
 │       └── pair_review_screen.py # финал секции: assemble / settle / memory
 ├── services/
 │   ├── match_service.py

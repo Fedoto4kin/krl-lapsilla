@@ -7,7 +7,8 @@ from kivy.uix.floatlayout import FloatLayout
 from kivy.uix.widget import Widget
 
 from registry import RELATION_MAP
-from services.audio_service import audio_folder
+from services.audio_service import audio_folder, play_random_phrase_or_skip
+from services.phrases import PRAISE_PHRASES, WRONG_PHRASES
 from services.drag_feed_layout import (
     band_layout_ready,
     hit_target_playfield,
@@ -21,6 +22,7 @@ from services.drag_feed_service import (
 from widgets.draggable_card import DraggableCard
 from widgets.labeled_image import LabeledImage
 from widgets.ui_style import UIStyle
+from widgets.when_sized import call_when_sized
 
 from screens.base.base_screen import BaseScreen
 
@@ -29,8 +31,8 @@ DEBUG_HITS = False
 
 
 class DragFeedScreen(BaseScreen):
-    CORRECT_PHRASES = ("hyvin", "ka", "da", "verno", "oigie", "toži", "molocca")
-    WRONG_PHRASES = ("ei", "valehuš")
+    CORRECT_PHRASES = PRAISE_PHRASES
+    WRONG_PHRASES = WRONG_PHRASES
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -224,9 +226,7 @@ class DragFeedScreen(BaseScreen):
         playfield.bind(size=self._sync_all_homes)
         self.add_widget(playfield)
 
-        Clock.schedule_once(self._sync_all_homes, 0)
-        Clock.schedule_once(self._sync_all_homes, 0.05)
-        Clock.schedule_once(self._sync_all_homes, 0.2)
+        call_when_sized((foods_band, playfield), self._sync_all_homes)
         if DEBUG_HITS:
             Clock.schedule_once(self._draw_hit_debug, 0.25)
 
@@ -354,8 +354,10 @@ class DragFeedScreen(BaseScreen):
                 self.input_locked = False
 
         # Contract: drag-feed steps == ("praise",) — no option_word (unlike match).
-        if "praise" in steps and audio and audio.available_phrases(self.CORRECT_PHRASES):
-            audio.play_random_phrase(self.CORRECT_PHRASES, on_complete=after_audio)
+        if "praise" in steps:
+            play_random_phrase_or_skip(
+                audio, self.CORRECT_PHRASES, after_audio, skip=0
+            )
         else:
             after_audio()
 
@@ -370,10 +372,9 @@ class DragFeedScreen(BaseScreen):
         def after_phrase(*_):
             card.snap_home(on_complete=unlock)
 
-        if audio and audio.available_phrases(self.WRONG_PHRASES):
-            audio.play_random_phrase(self.WRONG_PHRASES, on_complete=after_phrase)
-        else:
-            card.snap_home(on_complete=unlock)
+        play_random_phrase_or_skip(
+            audio, self.WRONG_PHRASES, after_phrase, skip=0
+        )
 
     def _round_complete(self):
         self._hold_ev = Clock.schedule_once(

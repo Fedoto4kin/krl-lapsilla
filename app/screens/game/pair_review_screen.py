@@ -10,7 +10,6 @@ A finished page plays the match confirmation (hyvin … / moločča) before the 
 import random
 
 from kivy.app import App
-from kivy.clock import Clock
 from kivy.core.window import Window
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.floatlayout import FloatLayout
@@ -19,7 +18,13 @@ from kivy.uix.widget import Widget
 
 from registry import RELATION_MAP
 from screens.base.base_screen import BaseScreen
-from services.audio_service import audio_folder
+from services.audio_service import (
+    audio_folder,
+    play_entity_or_skip,
+    play_phrase_or_skip,
+    play_random_phrase_or_skip,
+)
+from services.phrases import PRAISE_PHRASES, WRONG_PHRASES
 from services.drag_feed_layout import (
     band_layout_ready,
     hit_target_playfield,
@@ -29,7 +34,6 @@ from services.pair_review_service import (
     MODE_ASSEMBLE,
     MODE_MEMORY,
     MODE_SETTLE,
-    SUCCESS_PHRASES,
     correct_join_audio_steps,
     join_is_correct,
     page_done_audio_steps,
@@ -44,11 +48,12 @@ from widgets.draggable_card import DraggableCard
 from widgets.labeled_image import LabeledImage
 from widgets.memory_card import MemoryCard
 from widgets.ui_style import UIStyle
+from widgets.when_sized import call_when_sized
 
 
 class PairReviewScreen(BaseScreen):
-    WRONG_PHRASES = ("ei", "valehuš")
-    CORRECT_PHRASES = SUCCESS_PHRASES
+    WRONG_PHRASES = WRONG_PHRASES
+    CORRECT_PHRASES = PRAISE_PHRASES
     # A parked picture is small; the same 1.22 as a full slot barely shows.
     PLACED_VOICE_SCALE = 1.7
 
@@ -309,9 +314,7 @@ class PairReviewScreen(BaseScreen):
             self._pieces[piece_id] = card
         band.bind(pos=self._sync_piece_homes, size=self._sync_piece_homes)
         playfield.bind(size=self._sync_piece_homes)
-        Clock.schedule_once(self._sync_piece_homes, 0)
-        Clock.schedule_once(self._sync_piece_homes, 0.05)
-        Clock.schedule_once(self._sync_piece_homes, 0.2)
+        call_when_sized((band, playfield), self._sync_piece_homes)
 
     def _sync_piece_homes(self, *_):
         band = self._band
@@ -492,17 +495,6 @@ class PairReviewScreen(BaseScreen):
 
         run(0)
 
-    def _play_id(self, folder, eid, on_complete):
-        def done(*_):
-            if self.round_running and on_complete:
-                on_complete()
-
-        audio = self._audio()
-        if audio and eid and self._has(folder, eid):
-            audio.play_entity(folder, eid, on_complete=done)
-        else:
-            Clock.schedule_once(lambda *_: done(), 0.05)
-
     def _phrase_done(self, on_complete):
         def done(*_):
             if self.round_running and on_complete:
@@ -510,29 +502,29 @@ class PairReviewScreen(BaseScreen):
 
         return done
 
+    def _play_id(self, folder, eid, on_complete):
+        play_entity_or_skip(
+            self._audio(), folder, eid, self._phrase_done(on_complete)
+        )
+
     def _play_praise(self, on_complete):
-        done = self._phrase_done(on_complete)
-        audio = self._audio()
-        if audio and audio.available_phrases(self.CORRECT_PHRASES):
-            audio.play_random_phrase(self.CORRECT_PHRASES, on_complete=done)
-        else:
-            Clock.schedule_once(lambda *_: done(), 0.05)
+        play_random_phrase_or_skip(
+            self._audio(),
+            self.CORRECT_PHRASES,
+            self._phrase_done(on_complete),
+        )
 
     def _play_named_phrase(self, phrase_id, on_complete):
-        done = self._phrase_done(on_complete)
-        audio = self._audio()
-        if audio and phrase_id and audio.has_phrase(phrase_id):
-            audio.play_phrase(phrase_id, on_complete=done)
-        else:
-            Clock.schedule_once(lambda *_: done(), 0.05)
+        play_phrase_or_skip(
+            self._audio(), phrase_id, self._phrase_done(on_complete)
+        )
 
     def _play_wrong(self, on_complete):
-        done = self._phrase_done(on_complete)
-        audio = self._audio()
-        if audio and audio.available_phrases(self.WRONG_PHRASES):
-            audio.play_random_phrase(self.WRONG_PHRASES, on_complete=done)
-        else:
-            Clock.schedule_once(lambda *_: done(), 0.05)
+        play_random_phrase_or_skip(
+            self._audio(),
+            self.WRONG_PHRASES,
+            self._phrase_done(on_complete),
+        )
 
     def _unlock(self):
         if self.round_running:

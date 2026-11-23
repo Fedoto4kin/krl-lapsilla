@@ -39,6 +39,16 @@ tools/         # утилиты (импорт аудио и т.п.)
 
 - Python 3.10+
 - Kivy 2.3.x
+- Ruff (только для разработки, `requirements-dev.txt`)
+
+## Проверка
+
+Из корня репозитория, с активированным `.venv`:
+
+```bash
+pip install -r requirements-dev.txt
+ruff check app tests tools
+```
 
 ## Лицензии контента
 

@@ -14,10 +14,10 @@
 | Область | Что |
 |---------|-----|
 | Каркас | NavigationStack, BaseScreen, config-меню, registry, paths, `get_service` |
-| Тема еда | entities animals/food, relation `eats`, картинки |
-| Механики | explore, match forward + reverse на карте еды |
-| Аудио | SoundLoader; 17/20 сущностей еды; phrases `hyvin` / `molocca`; explore+match |
-| Платформа | desktop Kivy |
+| Темы | еда (`eats`), жилище (`home`), детёныш (`baby`): entities, relation, картинки, карты |
+| Механики | explore, match forward + reverse, drag-feed, финал assemble / settle / memory |
+| Аудио | paplay/ffplay; клипы eats+home+baby из MHKK; похвала `hyvin`…`moločča`, ошибка `ei`/`valehuš` |
+| Платформа | desktop Kivy; Linux touch — `bootstrap_input.py` |
 
 ---
 
