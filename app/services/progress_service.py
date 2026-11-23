@@ -91,6 +91,38 @@ class ProgressService:
             del maps[map_id]
             self._save()
 
+    def snapshot_map(self, map_id: str) -> dict:
+        """Copy of one map's node→status (empty if the map has no entries)."""
+        nodes = self._data["maps"].get(map_id)
+        if not isinstance(nodes, dict):
+            return {}
+        return {
+            nid: status
+            for nid, status in nodes.items()
+            if status in VALID_STATUSES
+        }
+
+    def restore_map(self, map_id: str, snapshot: dict | None) -> None:
+        """Replace one map's progress from a snapshot (None/{} clears it)."""
+        maps = self._data["maps"]
+        if not snapshot:
+            if map_id in maps:
+                del maps[map_id]
+                self._save()
+            return
+        cleaned = {
+            str(nid): status
+            for nid, status in snapshot.items()
+            if status in VALID_STATUSES
+        }
+        if not cleaned:
+            if map_id in maps:
+                del maps[map_id]
+                self._save()
+            return
+        maps[map_id] = cleaned
+        self._save()
+
     def _set(self, map_id: str, node_id: str, status: str) -> str:
         if status not in VALID_STATUSES:
             raise ValueError(f"Unknown progress status: {status!r}")

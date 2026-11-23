@@ -157,6 +157,33 @@ class ProgressServiceTests(unittest.TestCase):
             raw = json.load(f)
         self.assertEqual(raw.get("maps"), {})
 
+    def test_snapshot_and_restore_map(self):
+        self.svc.mark_done("food", "explore")
+        self.svc.mark_started("food", "match")
+        self.svc.mark_done("home", "explore")
+        snap = self.svc.snapshot_map("food")
+        self.assertEqual(
+            snap,
+            {"explore": STATUS_DONE, "match": STATUS_IN_PROGRESS},
+        )
+        self.svc.reset_map("food")
+        self.svc.mark_done("food", "drag")
+        self.svc.restore_map("food", snap)
+        self.assertEqual(self.svc.status("food", "explore"), STATUS_DONE)
+        self.assertEqual(self.svc.status("food", "match"), STATUS_IN_PROGRESS)
+        self.assertEqual(self.svc.status("food", "drag"), STATUS_NOT_STARTED)
+        self.assertEqual(self.svc.status("home", "explore"), STATUS_DONE)
+        again = ProgressService(self.path)
+        self.assertEqual(again.status("food", "explore"), STATUS_DONE)
+        self.assertEqual(again.status("food", "match"), STATUS_IN_PROGRESS)
+
+    def test_restore_empty_snapshot_clears_map(self):
+        self.svc.mark_done("food", "explore")
+        self.svc.mark_done("home", "match")
+        self.svc.restore_map("food", {})
+        self.assertEqual(self.svc.status("food", "explore"), STATUS_NOT_STARTED)
+        self.assertEqual(self.svc.status("home", "match"), STATUS_DONE)
+
 
 if __name__ == "__main__":
     unittest.main()

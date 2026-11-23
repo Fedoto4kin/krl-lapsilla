@@ -12,6 +12,7 @@ from kivy.metrics import dp
 from paths import load_config
 
 FOOD_MAP_CONFIG = "menus/food_games_map.json"
+FOOD_MAP_ID = "food"
 POLL_SEC = 0.4
 MAP_SETTLE_SEC = 0.55
 # Pause on the map so invite pulse is visible before opening a node.
@@ -40,6 +41,8 @@ class DemoController:
         self._explore_pending = False
         self._drag_pending = False
         self._exit_bound = False
+        # User map progress captured before attract mode resets the trail.
+        self._progress_snapshot = None
 
     @property
     def injecting(self) -> bool:
@@ -66,7 +69,8 @@ class DemoController:
         if badge is not None:
             badge.show()
         self.bind_exit()
-        self.app.reset_map_progress("food")
+        self._stash_user_progress()
+        self.app.reset_map_progress(FOOD_MAP_ID)
         with self._inject():
             self.app.go_home()
         self._open_food_map()
@@ -85,6 +89,31 @@ class DemoController:
         if badge is not None:
             badge.hide()
         self.unbind_exit()
+        self._restore_user_progress()
+
+    def _stash_user_progress(self):
+        progress = getattr(self.app, "progress", None)
+        if progress is None:
+            self._progress_snapshot = None
+            return
+        self._progress_snapshot = progress.snapshot_map(FOOD_MAP_ID)
+
+    def _restore_user_progress(self):
+        snapshot = self._progress_snapshot
+        self._progress_snapshot = None
+        if snapshot is None:
+            return
+        progress = getattr(self.app, "progress", None)
+        if progress is None:
+            return
+        progress.restore_map(FOOD_MAP_ID, snapshot)
+        screen = None
+        sm = getattr(self.app, "sm", None)
+        if sm is not None and getattr(sm, "current", None) == "game_select":
+            screen = sm.get_screen("game_select")
+        refresh = getattr(screen, "_refresh_progress", None) if screen else None
+        if refresh is not None:
+            refresh()
 
     def bind_exit(self):
         """Any real touch or key leaves attract mode. Injected events do not."""
