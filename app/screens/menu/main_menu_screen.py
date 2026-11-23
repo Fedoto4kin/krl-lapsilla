@@ -41,6 +41,7 @@ class MainMenuScreen(BaseScreen):
             image="assets/images/ui/reset_progress.png",
             on_press_cb=self._on_reset_progress,
             border=False,
+            spin_on_press=True,
             pos_hint={"x": 0.02, "top": 0.98},
         )
         demo_btn = PilotToolButton(

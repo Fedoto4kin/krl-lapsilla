@@ -89,25 +89,27 @@ class ThemeCard(ButtonBehavior, FloatLayout):
             1,
         )
 
+        title_fs = UIStyle.menu_title_font()
+        sub_fs = UIStyle.menu_subtitle_font()
         self._title = WatercolorText(
             text=self.title,
-            font_size=UIStyle.FONT_LG,
+            font_size=title_fs,
             fill=ink,
             glow=glow,
             bold=True,
             size_hint=(0.9, None),
-            height=UIStyle.FONT_LG * 1.25,
+            height=title_fs * 1.25,
             pos_hint={"center_x": 0.5, "y": 0.12},
         )
         self._subtitle = WatercolorText(
             text=self.subtitle,
-            font_size=UIStyle.FONT_SM,
+            font_size=sub_fs,
             fill=sub_fill,
             glow=sub_glow,
             bold=False,
             italic=True,
             size_hint=(0.9, None),
-            height=UIStyle.FONT_SM * 1.2,
+            height=sub_fs * 1.2,
             pos_hint={"center_x": 0.5, "y": 0.04},
         )
         self.add_widget(self._title)
@@ -200,9 +202,15 @@ class ThemeCard(ButtonBehavior, FloatLayout):
         show_text = 1.0 if self.focused else 0.0
         self._title.opacity = show_text
         self._subtitle.opacity = show_text
-        font = UIStyle.FONT_XL if self.focused else UIStyle.FONT_LG
-        self._set_wc_font(self._title, font)
-        self._title.height = font * 1.25
+        self._sync_fonts()
+
+    def _sync_fonts(self, *_):
+        title_fs = UIStyle.menu_title_font()
+        sub_fs = UIStyle.menu_subtitle_font()
+        self._set_wc_font(self._title, title_fs)
+        self._title.height = title_fs * 1.25
+        self._set_wc_font(self._subtitle, sub_fs)
+        self._subtitle.height = sub_fs * 1.2
 
     def _on_card_opacity(self, *_):
         self.opacity = self.card_opacity
@@ -218,6 +226,7 @@ class ThemeCard(ButtonBehavior, FloatLayout):
         self._update_graphics()
 
     def _update_graphics(self, *_):
+        self._sync_fonts()
         shadow = dp(2) if self._pressed and self.focused else dp(5)
         self.shadow_rect.pos = (self.x + shadow * 0.25, self.y - shadow)
         self.shadow_rect.size = self.size

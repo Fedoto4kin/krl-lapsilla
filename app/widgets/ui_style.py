@@ -26,10 +26,18 @@ class UIStyle:
     )
 
     # текст
-    FONT_XL = sp(36)    # заголовки кнопок главного меню
+    FONT_XL = sp(36)    # крупные заголовки (игры и т.п.)
     FONT_LG = sp(28)    # подписи кнопок, текст игры
     FONT_MD = sp(20)    # варианты ответов
     FONT_SM = sp(14)    # мелкий текст, подписи на карте
+
+    # заголовки карточек главного меню — доля ширины окна (~sp(36)/sp(14) при ~800)
+    MENU_TITLE_FRAC = 0.045
+    MENU_TITLE_MIN = sp(28)
+    MENU_TITLE_MAX = sp(72)
+    MENU_SUBTITLE_FRAC = 0.0175
+    MENU_SUBTITLE_MIN = sp(12)
+    MENU_SUBTITLE_MAX = sp(28)
 
     # отступы
     PADDING_LG = dp(40)
@@ -117,6 +125,22 @@ class UIStyle:
         if max_size is not None:
             value = min(value, float(max_size))
         return value
+
+    @classmethod
+    def menu_title_font(cls):
+        return cls.fit(
+            cls.MENU_TITLE_FRAC,
+            min_size=cls.MENU_TITLE_MIN,
+            max_size=cls.MENU_TITLE_MAX,
+        )
+
+    @classmethod
+    def menu_subtitle_font(cls):
+        return cls.fit(
+            cls.MENU_SUBTITLE_FRAC,
+            min_size=cls.MENU_SUBTITLE_MIN,
+            max_size=cls.MENU_SUBTITLE_MAX,
+        )
 
     @classmethod
     def node_radius(cls):
