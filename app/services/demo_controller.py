@@ -20,6 +20,8 @@ MAP_NODE_OPEN_SEC = 2.2
 EXPLORE_SCROLL_SEC = 0.55
 # Chance the robot picks a wrong answer (match / drag / assemble).
 MISTAKE_CHANCE = 0.15
+# Scripted drag-feed / assemble: fly the card to the target before drop.
+DRAG_TO_TARGET_SEC = 0.45
 
 
 class DemoController:
@@ -36,6 +38,7 @@ class DemoController:
         self._opening_node = False
         self._going_home = False
         self._explore_pending = False
+        self._drag_pending = False
         self._exit_bound = False
 
     @property
@@ -57,6 +60,7 @@ class DemoController:
         self._opening_node = False
         self._going_home = False
         self._explore_pending = False
+        self._drag_pending = False
         self._map_cfg = load_config(FOOD_MAP_CONFIG)
         badge = getattr(self.app, "demo_badge", None)
         if badge is not None:
@@ -75,6 +79,7 @@ class DemoController:
         self._opening_node = False
         self._going_home = False
         self._explore_pending = False
+        self._drag_pending = False
         self._cancel()
         badge = getattr(self.app, "demo_badge", None)
         if badge is not None:
@@ -269,48 +274,128 @@ class DemoController:
         with self._inject():
             screen.check_answer(choice)
 
+    def _fly_then_drop(self, card, target, on_drop):
+        """Animate the card onto the target, then run accept/reject."""
+        if card is None or target is None:
+            return False
+        self._drag_pending = True
+
+        def arrive():
+            self._drag_pending = False
+            if not self.active:
+                snap = getattr(card, "snap_home", None)
+                if snap is not None:
+                    snap()
+                return
+            with self._inject():
+                on_drop()
+
+        with self._inject():
+            drag_toward = getattr(card, "drag_toward", None)
+            if drag_toward is not None:
+                drag_toward(
+                    target, on_complete=arrive, duration=DRAG_TO_TARGET_SEC
+                )
+            else:
+                arrive()
+        return True
+
     def _step_drag(self):
         screen = self.app.sm.get_screen("drag_feed")
         if not getattr(screen, "round_running", False):
             return
-        if getattr(screen, "input_locked", True):
+        if getattr(screen, "input_locked", True) or self._drag_pending:
             return
         mapping = getattr(screen, "_mapping", None) or {}
         fed = getattr(screen, "_fed", set())
         food_cards = getattr(screen, "_food_cards", {}) or {}
+        targets = getattr(screen, "_targets", None) or {}
         for animal_id, food_id in mapping.items():
             if animal_id in fed:
                 continue
-            card = food_cards.get(food_id)
+            target = targets.get(animal_id)
+            if target is None:
+                continue
+            mistake = self._roll_mistake()
+            if mistake:
+                wrong = [
+                    c
+                    for fid, c in food_cards.items()
+                    if fid != food_id
+                    and c is not None
+                    and not getattr(c, "placed", False)
+                ]
+                if not wrong:
+                    mistake = False
+                    card = food_cards.get(food_id)
+                else:
+                    card = random.choice(wrong)
+            else:
+                card = food_cards.get(food_id)
             if card is None or getattr(card, "placed", False):
                 continue
-            with self._inject():
-                if self._roll_mistake():
-                    screen._reject_drop(card)
-                else:
-                    screen._accept_drop(card, animal_id)
+
+            if mistake:
+
+                def reject(c=card, scr=screen):
+                    scr._reject_drop(c)
+
+                self._fly_then_drop(card, target, reject)
+            else:
+
+                def accept(c=card, aid=animal_id, scr=screen):
+                    scr._accept_drop(c, aid)
+
+                self._fly_then_drop(card, target, accept)
             return
 
     def _step_assemble(self):
         screen = self.app.sm.get_screen("pair_review")
         if not getattr(screen, "round_running", False):
             return
-        if getattr(screen, "input_locked", True):
+        if getattr(screen, "input_locked", True) or self._drag_pending:
             return
         if self._press_next_if_ready(screen):
             return
         mapping = getattr(screen, "_mapping", None) or {}
         placed = getattr(screen, "_placed", set())
         pieces = getattr(screen, "_pieces", {}) or {}
+        slots = getattr(screen, "_slot_by_animal", None) or {}
         for animal_id, option_id in mapping.items():
             if animal_id in placed:
                 continue
-            card = pieces.get(option_id)
+            target = slots.get(animal_id)
+            if target is None:
+                continue
+            mistake = self._roll_mistake()
+            if mistake:
+                wrong = [
+                    c
+                    for oid, c in pieces.items()
+                    if oid != option_id
+                    and c is not None
+                    and not getattr(c, "placed", False)
+                ]
+                if not wrong:
+                    mistake = False
+                    card = pieces.get(option_id)
+                else:
+                    card = random.choice(wrong)
+            else:
+                card = pieces.get(option_id)
             if card is None or getattr(card, "placed", False):
                 continue
-            with self._inject():
-                if self._roll_mistake():
-                    screen._reject_drop(card, screen._unlock)
-                else:
-                    screen._accept_assemble(animal_id, option_id, card)
+
+            if mistake:
+
+                def reject(c=card, scr=screen):
+                    scr._reject_drop(c, scr._unlock)
+
+                self._fly_then_drop(card, target, reject)
+            else:
+
+                def accept(c=card, aid=animal_id, oid=option_id, scr=screen):
+                    scr._accept_assemble(aid, oid, c)
+
+                self._fly_then_drop(card, target, accept)
             return

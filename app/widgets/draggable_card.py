@@ -172,6 +172,31 @@ class DraggableCard(BoxLayout):
         anim.bind(on_complete=after)
         anim.start(self)
 
+    def drag_toward(self, target: Widget, on_complete=None, duration=0.4):
+        """Animate toward the target center (scripted demo drag before drop)."""
+        if target is None:
+            if on_complete:
+                on_complete()
+            return
+
+        if self.playfield is not None and self.parent is self.playfield:
+            self.playfield.remove_widget(self)
+            self.playfield.add_widget(self)
+
+        self.dragging = True
+        anim = Animation(
+            center=(float(target.center_x), float(target.center_y)),
+            duration=duration,
+        )
+
+        def after(*_):
+            self.dragging = False
+            if on_complete:
+                on_complete()
+
+        anim.bind(on_complete=after)
+        anim.start(self)
+
     def park_at(self, target: Widget, on_complete=None, duration=0.28):
         """Park beside the target drawing; size follows the target on fullscreen."""
         if self.playfield is None or target is None:
