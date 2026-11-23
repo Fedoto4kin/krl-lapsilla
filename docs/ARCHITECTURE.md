@@ -19,6 +19,7 @@
 app/
 ├── main.py                      # GameApp: registry load, сервисы, навигация, ScreenManager
 ├── bootstrap_input.py           # Linux touch Config до Window (см. § «Linux touch»)
+├── runtime_settings.py          # env: KRL_IDLE (+ секунды); позже ← mode JSON
 ├── paths.py                     # BASE_DIR, load_data/load_config, asset_path
 ├── registry.py                  # ENTITY_FILES, RELATION_MAP
 ├── navigation/
@@ -40,6 +41,7 @@ app/
 │   ├── drag_feed_service.py
 │   ├── pair_review_service.py   # батчи пар и контракт озвучки финала
 │   ├── progress_service.py      # персист прогресса узлов карты (+ reset)
+│   ├── idle_service.py          # бездействие → go_home / go_back (киоск)
 │   ├── demo_controller.py       # attract: скрипт тропы «еда»
 │   └── audio_service.py         # playback + phrases
 ├── widgets/
@@ -76,6 +78,8 @@ app.go_to("screen_name")  # push + sm.current
 app.go_back()             # pop + sm.current
 app.go_home()              # nav.reset("main_menu") + sm.current (demo / сброс стека)
 ```
+
+`runtime_settings.py` — env-флаги до P2 mode JSON. Idle (**киоск**, не mobile/app): `KRL_IDLE` (по умолчанию выкл.), `KRL_IDLE_MENU_SEC` / `KRL_IDLE_GAME_SEC` (120 / 180). `IdleService`: touch/key и навигация сбрасывают таймер; карта/stub → `go_home`; игра → `go_back`; на `main_menu` таймера нет; demo → `pause`/`resume`.
 
 **Правило:** вся навигация только через эти методы (не `manager.current` / `root.current`).
 

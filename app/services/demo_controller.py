@@ -64,6 +64,9 @@ class DemoController:
         self._going_home = False
         self._explore_pending = False
         self._drag_pending = False
+        idle = getattr(self.app, "idle", None)
+        if idle is not None:
+            idle.pause()
         self._map_cfg = load_config(FOOD_MAP_CONFIG)
         badge = getattr(self.app, "demo_badge", None)
         if badge is not None:
@@ -90,6 +93,9 @@ class DemoController:
             badge.hide()
         self.unbind_exit()
         self._restore_user_progress()
+        idle = getattr(self.app, "idle", None)
+        if idle is not None:
+            idle.resume()
 
     def _stash_user_progress(self):
         progress = getattr(self.app, "progress", None)

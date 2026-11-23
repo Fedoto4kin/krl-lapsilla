@@ -31,13 +31,13 @@ class UIStyle:
     FONT_MD = sp(20)    # варианты ответов
     FONT_SM = sp(14)    # мелкий текст, подписи на карте
 
-    # заголовки карточек главного меню — доля ширины окна (~sp(36)/sp(14) при ~800)
+    # заголовки карточек главного меню — доля ширины окна (~sp(36)/sp(21) при ~800)
     MENU_TITLE_FRAC = 0.045
     MENU_TITLE_MIN = sp(28)
     MENU_TITLE_MAX = sp(72)
-    MENU_SUBTITLE_FRAC = 0.0175
-    MENU_SUBTITLE_MIN = sp(12)
-    MENU_SUBTITLE_MAX = sp(28)
+    MENU_SUBTITLE_FRAC = 0.02625  # русский перевод, ×1.5 от прежнего
+    MENU_SUBTITLE_MIN = sp(18)
+    MENU_SUBTITLE_MAX = sp(42)
 
     # отступы
     PADDING_LG = dp(40)

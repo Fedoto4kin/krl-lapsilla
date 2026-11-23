@@ -18,14 +18,14 @@
 | Kivy desktop запуск | done | `cd app && python main.py`; Linux touch: `bootstrap_input.py` — mtdev на панель только если `/dev/input` читаем (группа `input`); иначе SDL. На Cinnamon жесты DE перехватывают свайпы в окне — для проверки: `gsettings set org.cinnamon.gestures enabled false` |
 | NavigationStack + go_to/go_back | done | |
 | BaseScreen + Back/Next | done | |
-| Config-driven главное меню | done | карусель тем + `icon_big`/`icon_small` в `menus/main_menu.json` |
+| Config-driven главное меню | done | карусель тем + пары entity-иконок `icon_big`/`icon_small` в `menus/main_menu.json` (принято; doodle-темы не планируем) |
 | Config-driven меню (карта) | done | три карты; фон — плитки `background_tiles`, тропа сбоку от мотива; узлы — doodle `ui/map_nodes/` без текста |
 | Config-driven match (+ reverse) | done | `food_match.json`, `food_match_reverse.json` |
 | Entity registry + RELATION_MAP | done | `registry.py`; fail-fast если пул не загружен |
 | Paths / asset_path | done | `paths.py` — не от cwd |
 | Фабрика `get_service` | done | direction из entity_type/option_type |
 | Android mobile / buildozer | todo | план после пилота: [`PLAN_APK.md`](PLAN_APK.md); сборку не начинать |
-| Kiosk mode (Android/Linux) | todo | idle timeout, Lock Task, immersive; тот же план |
+| Kiosk mode (Android/Linux) | todo | idle уже (0.8); Lock Task, immersive — позже; [`PLAN_APK.md`](PLAN_APK.md) |
 | Parental / admin PIN | todo | |
 | Офлайн-проверка целостности ассетов | todo | |
 
@@ -66,10 +66,10 @@
 | Images animals/food | done | eats-набор и новые animals (wolf…sheep) |
 | Images home/baby | done | 14 home + 5 baby |
 | Audio playback | done | eats+home+baby из MHKK (0 missing); match: ei/valehuš / hyvin… → слово ответа |
-| Прогресс карты | done | `ProgressService` по `map.id`; заливка — `color` из JSON; `done` — зелёный rim + ✓ снизу-справа; invite-волна; скролл: с меню → invite, из игры → тот же `scroll_y`; `map_progress.json` |
+| Прогресс карты | done | `ProgressService` по `map.id`; заливка — `color` из JSON; `done` — зелёный rim + ✓ снизу-справа; invite-волна; скролл: с меню → invite, из игры → тот же `scroll_y`; `map_progress.json`. Progress-bar (ТЗ) — не в UI; гипотеза на бету (BACKLOG 0.6) |
 | Сброс прогресса | done | `reset_all` / `reset_map`; временная кнопка ↻ на главном меню |
 | Demo attract (тема еда) | done | `DemoController` проходит food-тропу; выход — любой touch/key; бейдж робота; кнопка на главном меню (позже → скрытый жест) |
-| Автовозврат при бездействии | todo | киоск |
+| Автовозврат при бездействии | done | киоск: `KRL_IDLE=1` + опц. `KRL_IDLE_MENU_SEC`/`KRL_IDLE_GAME_SEC` (`runtime_settings`); app/mobile — выкл. по умолчанию; `IdleService` |
 
 ## Документация LLM
 

@@ -105,6 +105,45 @@ class DemoControllerTests(unittest.TestCase):
             STATUS_DONE,
         )
 
+    def test_start_pauses_idle_before_navigation(self):
+        app = MagicMock()
+        idle = MagicMock()
+        order = []
+        idle.pause.side_effect = lambda: order.append("pause")
+        app.idle = idle
+        app.demo_badge = None
+        app.progress = None
+
+        def go_home():
+            order.append("go_home")
+
+        app.go_home.side_effect = go_home
+        demo = DemoController(app)
+        with patch("services.demo_controller.Window"), patch(
+            "services.demo_controller.load_config",
+            return_value={"id": "food", "buttons": []},
+        ), patch.object(demo, "_open_food_map"), patch.object(
+            demo, "_schedule"
+        ), patch.object(demo, "bind_exit"):
+            demo.start()
+        self.assertEqual(order[:2], ["pause", "go_home"])
+        idle.pause.assert_called_once()
+        idle.resume.assert_not_called()
+
+    def test_stop_resumes_idle(self):
+        app = MagicMock()
+        idle = MagicMock()
+        app.idle = idle
+        app.demo_badge = None
+        app.progress = None
+        app.sm = None
+        demo = DemoController(app)
+        demo.active = True
+        demo._exit_bound = True
+        with patch("services.demo_controller.Window"):
+            demo.stop()
+        idle.resume.assert_called_once()
+
 
 if __name__ == "__main__":
     unittest.main()

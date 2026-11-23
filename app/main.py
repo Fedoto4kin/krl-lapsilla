@@ -37,6 +37,11 @@ from screens.game.explore_screen import ExploreScreen
 from screens.game.drag_feed_screen import DragFeedScreen
 from screens.game.pair_review_screen import PairReviewScreen
 
+from runtime_settings import (
+    KRL_IDLE,
+    KRL_IDLE_GAME_SEC,
+    KRL_IDLE_MENU_SEC,
+)
 from services import (
     MatchService,
     ExploreService,
@@ -44,10 +49,10 @@ from services import (
     PairReviewService,
     AudioService,
     ProgressService,
+    IdleService,
 )
 from services.demo_controller import DemoController
 from widgets.demo_badge import DemoBadge
-
 
 _SCREENS = (
     (MainMenuScreen, "main_menu"),
@@ -92,6 +97,7 @@ class GameApp(App):
         self.progress = None
         self.demo = None
         self.demo_badge = None
+        self.idle = None
         self._root_layout = None
         # Current map node while a game runs: {"map_id", "node_id"}.
         self.progress_ctx = None
@@ -120,6 +126,12 @@ class GameApp(App):
         progress_path = os.path.join(self.user_data_dir, "map_progress.json")
         self.progress = ProgressService(progress_path)
         self.demo = DemoController(self)
+        self.idle = IdleService(
+            self,
+            enabled=KRL_IDLE,
+            menu_sec=KRL_IDLE_MENU_SEC,
+            game_sec=KRL_IDLE_GAME_SEC,
+        )
 
         self.nav = NavigationStack()
         self.sm = ScreenManager(size_hint=(1, 1))
@@ -146,6 +158,14 @@ class GameApp(App):
         Clock.schedule_once(_fit, 0.05)
 
         return root
+
+    def on_start(self):
+        if self.idle is not None:
+            self.idle.start()
+
+    def on_stop(self):
+        if self.idle is not None:
+            self.idle.stop()
 
     def get_entities(self, entity_type: str) -> dict:
         if entity_type not in self.entities:
@@ -236,18 +256,24 @@ class GameApp(App):
         release_stuck_touches()
         self.nav.push(screen_name)
         self.sm.current = screen_name
+        if self.idle is not None:
+            self.idle.bump()
 
     def go_back(self):
         release_stuck_touches()
         prev = self.nav.pop()
         if prev:
             self.sm.current = prev
+        if self.idle is not None:
+            self.idle.bump()
 
     def go_home(self):
         """Return to main menu and reset the navigation stack."""
         release_stuck_touches()
         self.nav.reset("main_menu")
         self.sm.current = "main_menu"
+        if self.idle is not None:
+            self.idle.bump()
 
     def set_progress_context(self, map_id: str | None, node_id: str | None):
         if map_id and node_id:

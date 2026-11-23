@@ -2,7 +2,6 @@ from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.floatlayout import FloatLayout
 from kivy.app import App
 from kivy.clock import Clock
-from kivy.metrics import dp
 
 from registry import RELATION_MAP
 from services.audio_service import (
@@ -11,7 +10,6 @@ from services.audio_service import (
     play_random_phrase_or_skip,
 )
 from services.phrases import PRAISE_PHRASES, WRONG_PHRASES
-from widgets.comic_bubble import ComicBubble
 from widgets.labeled_image import LabeledImage
 from widgets.match_option_card import MatchOptionCard
 from widgets.ui_style import UIStyle
@@ -22,8 +20,6 @@ from screens.base.base_screen import BaseScreen
 class MatchGameScreen(BaseScreen):
     CORRECT_PHRASES = PRAISE_PHRASES
     WRONG_PHRASES = WRONG_PHRASES
-    # Prototype off until polish (see docs/BACKLOG.md — comic feedback bubble)
-    SHOW_FEEDBACK_BUBBLE = False
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -34,7 +30,6 @@ class MatchGameScreen(BaseScreen):
         self.buttons = {}
         self.subject_widget = None
         self._playfield = None
-        self._bubble = None
         self._hold_ev = None
 
     def start_with_config(self, config: dict):
@@ -76,7 +71,6 @@ class MatchGameScreen(BaseScreen):
         self.round_running = False
         self.input_locked = False
         self._cancel_hold()
-        self._hide_bubble()
         self.clear_widgets()
         self.hide_next()
         audio = self._audio()
@@ -180,13 +174,7 @@ class MatchGameScreen(BaseScreen):
 
         layout.add_widget(row)
         root.add_widget(layout)
-
-        # Beside the subject (as in the mock), tail toward the illustration
-        self._bubble = ComicBubble(size=(dp(170), dp(90)))
-        root.add_widget(self._bubble)
-        root.bind(pos=self._place_bubble, size=self._place_bubble)
         self.add_widget(root)
-        Clock.schedule_once(self._place_bubble, 0)
         # Next frame: paint normal size first, then normal → big → normal
         self.input_locked = True
         Clock.schedule_once(self._announce_subject, 0)
@@ -251,36 +239,11 @@ class MatchGameScreen(BaseScreen):
         else:
             self._feedback_wrong(card, chosen_key)
 
-    def _place_bubble(self, *_):
-        """Tail tip against the right page edge; body sits just inside."""
-        bubble = self._bubble
-        if bubble is None or not bubble.parent:
-            return
-        parent = bubble.parent
-        # Tip is at bubble.right — flush with the screen/page edge
-        bubble.x = parent.right - bubble.width
-        bubble.y = parent.y + parent.height * 0.58 - bubble.height * 0.5
-
-    def _show_bubble(self, phrase_id: str, kind: str):
-        if not self.SHOW_FEEDBACK_BUBBLE:
-            return
-        if self._bubble is not None:
-            self._place_bubble()
-            self._bubble.show(phrase_id, kind=kind)
-
-    def _hide_bubble(self, on_complete=None):
-        if self._bubble is None or self._bubble.opacity <= 0.01:
-            if on_complete:
-                on_complete()
-            return
-        self._bubble.hide(on_complete=on_complete)
-
     def _feedback_correct(self, card: MatchOptionCard):
         """Mark → praise → park beside subject (as in drag) → answer word."""
         card.show_mark("ok")
 
         def after_phrase():
-            self._hide_bubble()
             subject = self.subject_widget
             playfield = self._playfield
             if subject is not None and playfield is not None:
@@ -292,11 +255,9 @@ class MatchGameScreen(BaseScreen):
             else:
                 self._play_answer_then_next()
 
-        chosen = play_random_phrase_or_skip(
+        play_random_phrase_or_skip(
             self._audio(), self.CORRECT_PHRASES, after_phrase, skip=0
         )
-        if chosen:
-            self._show_bubble(chosen, "ok")
 
     def _play_answer_then_next(self):
         """After correct reaction: speak the answer word, then next round."""
@@ -362,17 +323,14 @@ class MatchGameScreen(BaseScreen):
         audio = self._audio()
 
         def after_phrase():
-            self._hide_bubble()
             self._hold_ev = Clock.schedule_once(
                 lambda *_: then_cb(), 0.25
             )
 
         if audio and audio.available_phrases(self.WRONG_PHRASES):
-            chosen = audio.play_random_phrase(
+            audio.play_random_phrase(
                 self.WRONG_PHRASES, on_complete=after_phrase
             )
-            if chosen:
-                self._show_bubble(chosen, "bad")
         else:
             self._hold_ev = Clock.schedule_once(lambda *_: then_cb(), min_hold)
 
@@ -382,7 +340,6 @@ class MatchGameScreen(BaseScreen):
 
     def _next_round(self, *_):
         self._hold_ev = None
-        self._hide_bubble()
         self.round_running = False
         self.input_locked = False
         self._start_round()
