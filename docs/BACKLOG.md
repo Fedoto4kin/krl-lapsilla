@@ -16,7 +16,7 @@
 | Каркас | NavigationStack, BaseScreen, config-меню, registry, paths, `get_service` |
 | Темы | еда (`eats`), жилище (`home`), детёныш (`baby`): entities, relation, картинки, карты |
 | Механики | explore, match forward + reverse, drag-feed, финал assemble / settle / memory |
-| Аудио | paplay/ffplay; клипы eats+home+baby из MHKK; похвала `hyvin`…`moločča`, ошибка `ei`/`valehuš` |
+| Аудио | paplay/ffplay; клипы eats+home+baby из MHKK; похвала `hyvin`…`moločča`, ошибка `ei`/`valehuš`/`hairahuš` |
 | Платформа | desktop Kivy; Linux touch — `bootstrap_input.py` |
 
 ---
@@ -29,7 +29,7 @@
 |---|--------|-------------|
 | 0.1 | `[x]` Реальный playback (`SoundLoader` в `AudioService`) | импорт: `tools/import_audio_from_mhkk.py` |
 | 0.2 | `[x]` Озвучка названий при tap (explore / match) | все 10 пар eats из MHKK |
-| 0.3 | `[x]` Подтверждение верного / мягкая фраза при ошибке — давно в сборке | random `hyvin`…`moločča` / `ei`/`valehuš`; `[~]` был артефакт |
+| 0.3 | `[x]` Подтверждение верного / мягкая фраза при ошибке — давно в сборке | random `hyvin`…`moločča` / `ei`/`valehuš`/`hairahuš`; `[~]` был артефакт |
 | 0.3a | `[−]` Комикс-облако при фразе результата — **отклонено** (неудачная идея); код убран | — |
 | 0.4 | `[x]` Включить reverse match на карте еды (`enabled: true`) | сервис готов |
 | 0.5 | `[x]` Прогресс узлов + invite-волна следующего; заливка — тематический `color` из JSON; `done` — зелёный rim + ✓ | `ProgressService` + `id` в menu map |

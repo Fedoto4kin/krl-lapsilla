@@ -319,7 +319,7 @@ class MatchGameScreen(BaseScreen):
         self._play_wrong_phrase_then(after_phrase, UIStyle.MATCH_WRONG_HOLD)
 
     def _play_wrong_phrase_then(self, then_cb, min_hold):
-        """Wrong-answer pool: ei / valehuš (never moločča)."""
+        """Wrong-answer pool: ei / valehuš / hairahuš (never moločča)."""
         audio = self._audio()
 
         def after_phrase():

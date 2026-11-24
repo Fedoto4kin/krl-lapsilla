@@ -29,7 +29,7 @@
 
 - Берём только слово с **точным** `word_clean` из MHKK; ничего не синтезируем и не подменяем «похожим» клипом.
 - Если в MHKK нет речи для `krl` сущности — файл не появляется; UI: mute / исключение из match (см. ниже).
-- Фразы обратной связи (`hyvin`, `ka`, `da`, `verno`, `oigie`, `toži`, `moločča`, `ei`, `valehuš`, …) — те же правила, список в таблице ниже.
+- Фразы обратной связи (`hyvin`, `ka`, `da`, `verno`, `oigie`, `toži`, `moločča`, `ei`, `valehuš`, `hairahuš`, …) — те же правила, список в таблице ниже.
 
 ## Запреты для LLM и разработчиков
 
@@ -60,6 +60,7 @@
 | `phrases/toži.ogg` | MHKK `toži` | Пул верного («правда») |
 | `phrases/ei.ogg` | MHKK `ei` | Пул неверного (random) |
 | `phrases/valehuš.ogg` | MHKK `valehuš` | Пул неверного |
+| `phrases/hairahuš.ogg` | MHKK `hairahuš` | Пул неверного («ошибка, промах») |
 | `phrases/molocca.ogg` | MHKK `moločča` | Пул верного («молодец»); **не** для ошибки |
 
 Проверка наличия клипа в рантайме: `app.audio.has(folder, entity_id)`.  

@@ -65,7 +65,7 @@
 | relation.json | done | eats + home×10 + baby×5; прочие `null` |
 | Images animals/food | done | eats-набор и новые animals (wolf…sheep) |
 | Images home/baby | done | 14 home + 5 baby |
-| Audio playback | done | eats+home+baby из MHKK (0 missing); match: ei/valehuš / hyvin… → слово ответа |
+| Audio playback | done | eats+home+baby из MHKK (0 missing); match: ei/valehuš/hairahuš / hyvin… → слово ответа |
 | Прогресс карты | done | `ProgressService` по `map.id`; заливка — `color` из JSON; `done` — зелёный rim + ✓ снизу-справа; invite-волна; скролл: с меню → invite, из игры → тот же `scroll_y`; `map_progress.json`. Progress-bar (ТЗ) — не в UI; гипотеза на бету (BACKLOG 0.6) |
 | Сброс прогресса | done | `reset_all` / `reset_map`; временная кнопка ↻ на главном меню |
 | Demo attract (тема еда) | done | `DemoController` проходит food-тропу; выход — любой touch/key; бейдж робота; кнопка на главном меню (позже → скрытый жест) |
@@ -92,6 +92,6 @@
 
 - Озвучка: курс «Miun harpaukšet karielan kieleh» → MHKK `miun-harpaukset` → `tools/import_audio_from_mhkk.py` → `assets/audio/` (см. CONTENT_RULES)
 - Пары eats: утка→`veziheinä`; курица→`šättä` (вместо бабочки/`kukkapölyne`)
-- Верно: random `hyvin`/`ka`/`da`/`verno`/`oigie`/`toži`/`moločča`; ошибка: random `ei`/`valehuš`
+- Верно: random `hyvin`/`ka`/`da`/`verno`/`oigie`/`toži`/`moločča`; ошибка: random `ei`/`valehuš`/`hairahuš`
 
 - В ТЗ упоминаются `mobile.json` / kiosk configs — в репозитории их нет

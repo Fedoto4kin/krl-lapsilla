@@ -44,6 +44,7 @@ PHRASES = {
     # wrong-answer pool
     "ei": "ei",
     "valehuš": "valehuš",
+    "hairahuš": "hairahuš",  # ошибка / промах
     # unused in UI feedback
     "molocca": "moločča",  # «молодец» — in the correct pool, never for mistakes
 }
