@@ -232,7 +232,8 @@ class MatchGameScreen(BaseScreen):
             return
 
         self.input_locked = True
-        # Wrong: reaction only. Correct: reaction, then the answer word.
+        # Wrong: "нет" at once, never the card name.
+        # Correct: card name, then the fly, then the confirmation.
         if chosen_key == self.correct_option:
             self._spoken_answer = chosen_key
             self._feedback_correct(card)
@@ -240,44 +241,47 @@ class MatchGameScreen(BaseScreen):
             self._feedback_wrong(card, chosen_key)
 
     def _feedback_correct(self, card: MatchOptionCard):
-        """Mark → praise → park beside subject (as in drag) → answer word."""
+        """Mark → card name → park beside subject → praise."""
         card.show_mark("ok")
+        answer_id = getattr(self, "_spoken_answer", None) or self.correct_option
 
-        def after_phrase():
+        def after_name(*_):
+            if not self.round_running:
+                return
             subject = self.subject_widget
             playfield = self._playfield
             if subject is not None and playfield is not None:
                 card.park_at(
                     subject,
                     playfield,
-                    on_complete=self._play_answer_then_next,
+                    on_complete=self._play_praise_then_next,
                 )
             else:
-                self._play_answer_then_next()
+                self._play_praise_then_next()
 
-        play_random_phrase_or_skip(
-            self._audio(), self.CORRECT_PHRASES, after_phrase, skip=0
+        play_entity_or_skip(
+            self._audio(),
+            self._option_folder,
+            answer_id,
+            after_name,
+            skip=0.35,
         )
 
-    def _play_answer_then_next(self):
-        """After correct reaction: speak the answer word, then next round."""
-        audio = self._audio()
-        answer_id = getattr(self, "_spoken_answer", None) or self.correct_option
+    def _play_praise_then_next(self, *_):
+        """After the card has landed: confirmation, then the next round."""
+        if not self.round_running:
+            return
 
         def go_next(*_):
-            self._hold_ev = Clock.schedule_once(self._next_round, 0.25)
+            if self.round_running:
+                self._hold_ev = Clock.schedule_once(self._next_round, 0.25)
 
-        if audio and self._has(self._option_folder, answer_id):
-            audio.play_entity(
-                self._option_folder, answer_id, on_complete=go_next
-            )
-        else:
-            self._hold_ev = Clock.schedule_once(
-                self._next_round, UIStyle.MATCH_CORRECT_HOLD
-            )
+        play_random_phrase_or_skip(
+            self._audio(), self.CORRECT_PHRASES, go_next, skip=0
+        )
 
     def _feedback_wrong(self, card: MatchOptionCard, chosen_key: str):
-        """Mark → reaction → (flip reveal partner if known)."""
+        """Mark → "нет" at once → flip to the partner of the chosen card."""
         app = App.get_running_app()
         partner_id = self.service.counterpart_for_wrong(chosen_key)
         partner_data = (
