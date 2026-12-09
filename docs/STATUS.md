@@ -1,6 +1,6 @@
 # STATUS — состояние проекта
 
-Обновлено: ноябрь 2026. Сверять с кодом в `app/` перед началом задачи.
+Обновлено: декабрь 2026. Сверять с кодом в `app/` перед началом задачи.
 
 ## Легенда
 
@@ -25,7 +25,7 @@
 | Paths / asset_path | done | `paths.py` — не от cwd |
 | Фабрика `get_service` | done | direction из entity_type/option_type |
 | Android mobile / buildozer | todo | план после пилота: [`PLAN_APK.md`](PLAN_APK.md); сборку не начинать |
-| Kiosk mode (Android/Linux) | todo | idle уже (0.8); Lock Task, immersive — позже; [`PLAN_APK.md`](PLAN_APK.md) |
+| Kiosk mode (Android/Linux) | partial | idle (0.8); `KRL_KIOSK` → desktop fullscreen (`auto` / SDL FULLSCREEN_DESKTOP, как Qt showFullScreen в voices) + hide cursor; exclusive только с `KRL_FULLSCREEN_EXCLUSIVE=1`; Linux multi-app UI — sibling [`krl-kiosk-shell`](../../krl-kiosk-shell/); Lock Task / Android immersive — позже; [`PLAN_APK.md`](PLAN_APK.md) |
 | Parental / admin PIN | todo | |
 | Офлайн-проверка целостности ассетов | todo | |
 

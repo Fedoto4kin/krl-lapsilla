@@ -3,6 +3,7 @@ import os
 # Distinct X11 WM_CLASS before SDL creates the window so Cinnamon/DE taskbars
 # don't match python3.desktop and override the app icon with the Python logo.
 os.environ.setdefault("SDL_VIDEO_X11_WMCLASS", "karielan-lapsilla")
+os.environ.setdefault("SDL_VIDEO_MINIMIZE_ON_FOCUS_LOSS", "0")
 
 # Input config before Window/App — see bootstrap_input.py.
 from bootstrap_input import apply_input_config
@@ -11,6 +12,26 @@ apply_input_config()
 
 from kivy.config import Config
 from paths import ASSETS_DIR, asset_path, load_data
+from runtime_settings import (
+    KRL_FULLSCREEN,
+    KRL_FULLSCREEN_EXCLUSIVE,
+    KRL_HIDE_CURSOR,
+    KRL_IDLE,
+    KRL_IDLE_GAME_SEC,
+    KRL_IDLE_MENU_SEC,
+)
+
+# Fullscreen before SDL creates the window.
+# Like voices-of-krl Qt showFullScreen(): SDL_WINDOW_FULLSCREEN_DESKTOP via
+# Kivy fullscreen="auto" — real fullscreen, no RandR mode switch.
+# Exclusive SDL_WINDOW_FULLSCREEN only if KRL_FULLSCREEN_EXCLUSIVE=1.
+if KRL_FULLSCREEN:
+    if KRL_FULLSCREEN_EXCLUSIVE:
+        Config.set("graphics", "fullscreen", "1")
+    else:
+        Config.set("graphics", "fullscreen", "auto")
+if KRL_HIDE_CURSOR:
+    Config.set("graphics", "show_cursor", "0")
 
 # X11 _NET_WM_ICON silently drops icons > ~256 KB (256x256 and 1024x1024 exceed
 # XMaxRequestSize on Xorg/SDL2); keep 1024x1024 app_icon.png for APK/HiDPI.
@@ -36,12 +57,6 @@ from screens.game.match_game_screen import MatchGameScreen
 from screens.game.explore_screen import ExploreScreen
 from screens.game.drag_feed_screen import DragFeedScreen
 from screens.game.pair_review_screen import PairReviewScreen
-
-from runtime_settings import (
-    KRL_IDLE,
-    KRL_IDLE_GAME_SEC,
-    KRL_IDLE_MENU_SEC,
-)
 from services import (
     MatchService,
     ExploreService,
@@ -160,6 +175,15 @@ class GameApp(App):
         return root
 
     def on_start(self):
+        # Same moment as voices showFullScreen(): apply after the window exists.
+        if KRL_FULLSCREEN:
+            if KRL_FULLSCREEN_EXCLUSIVE:
+                Window.fullscreen = True
+            else:
+                Window.fullscreen = "auto"
+        if KRL_HIDE_CURSOR:
+            Window.show_cursor = False
+            Clock.schedule_once(lambda _dt: setattr(Window, "show_cursor", False), 0.3)
         if self.idle is not None:
             self.idle.start()
 

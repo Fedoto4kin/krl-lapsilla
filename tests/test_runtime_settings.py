@@ -21,13 +21,27 @@ def _reload():
 
 
 class RuntimeSettingsTests(unittest.TestCase):
+    def _clear_kiosk_env(self):
+        for key in (
+            "KRL_IDLE",
+            "KRL_IDLE_MENU_SEC",
+            "KRL_IDLE_GAME_SEC",
+            "KRL_KIOSK",
+            "KRL_FULLSCREEN",
+            "KRL_HIDE_CURSOR",
+            "KRL_FULLSCREEN_EXCLUSIVE",
+        ):
+            os.environ.pop(key, None)
+
     def test_idle_defaults_off_for_app(self):
         with patch.dict(os.environ, {}, clear=False):
-            os.environ.pop("KRL_IDLE", None)
-            os.environ.pop("KRL_IDLE_MENU_SEC", None)
-            os.environ.pop("KRL_IDLE_GAME_SEC", None)
+            self._clear_kiosk_env()
             rs = _reload()
         self.assertFalse(rs.KRL_IDLE)
+        self.assertFalse(rs.KRL_KIOSK)
+        self.assertFalse(rs.KRL_FULLSCREEN)
+        self.assertFalse(rs.KRL_HIDE_CURSOR)
+        self.assertFalse(rs.KRL_FULLSCREEN_EXCLUSIVE)
         self.assertEqual(rs.KRL_IDLE_MENU_SEC, rs.DEFAULT_IDLE_MENU_SEC)
         self.assertEqual(rs.KRL_IDLE_GAME_SEC, rs.DEFAULT_IDLE_GAME_SEC)
 
@@ -38,6 +52,7 @@ class RuntimeSettingsTests(unittest.TestCase):
             "KRL_IDLE_GAME_SEC": "240",
         }
         with patch.dict(os.environ, env, clear=False):
+            os.environ.pop("KRL_KIOSK", None)
             rs = _reload()
         self.assertTrue(rs.KRL_IDLE)
         self.assertEqual(rs.KRL_IDLE_MENU_SEC, 90.0)
@@ -46,8 +61,30 @@ class RuntimeSettingsTests(unittest.TestCase):
     def test_idle_false_aliases(self):
         for raw in ("0", "false", "off", "no"):
             with patch.dict(os.environ, {"KRL_IDLE": raw}, clear=False):
+                os.environ.pop("KRL_KIOSK", None)
                 rs = _reload()
             self.assertFalse(rs.KRL_IDLE, msg=raw)
+
+    def test_kiosk_implies_idle_fullscreen_hide_cursor(self):
+        with patch.dict(os.environ, {"KRL_KIOSK": "1"}, clear=False):
+            os.environ.pop("KRL_IDLE", None)
+            os.environ.pop("KRL_FULLSCREEN", None)
+            os.environ.pop("KRL_HIDE_CURSOR", None)
+            os.environ.pop("KRL_FULLSCREEN_EXCLUSIVE", None)
+            rs = _reload()
+        self.assertTrue(rs.KRL_KIOSK)
+        self.assertTrue(rs.KRL_IDLE)
+        self.assertTrue(rs.KRL_FULLSCREEN)
+        self.assertTrue(rs.KRL_HIDE_CURSOR)
+        self.assertFalse(rs.KRL_FULLSCREEN_EXCLUSIVE)
+
+    def test_explicit_idle_off_wins_over_kiosk(self):
+        with patch.dict(
+            os.environ, {"KRL_KIOSK": "1", "KRL_IDLE": "0"}, clear=False
+        ):
+            rs = _reload()
+        self.assertTrue(rs.KRL_KIOSK)
+        self.assertFalse(rs.KRL_IDLE)
 
 
 if __name__ == "__main__":
