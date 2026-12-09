@@ -1,17 +1,144 @@
-"""Map node hitboxes stay non-overlapping squares on fullscreen radii."""
+"""Map node hitboxes stay non-overlapping squares on fullscreen / kiosk."""
 
 from __future__ import annotations
 
+import importlib
+import json
+import os
 import sys
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 APP_ROOT = Path(__file__).resolve().parents[1] / "app"
+REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(APP_ROOT) not in sys.path:
     sys.path.insert(0, str(APP_ROOT))
 
 from screens.menu.map_tiles import separate_node_positions  # noqa: E402
 from widgets.map_node import MapNode  # noqa: E402
+
+# Mirrors UIStyle.node_radius / map_edge_pad without needing a Window.
+# density=1 (typical museum panel under KRL_KIOSK desktop fullscreen).
+NODE_RADIUS_FRAC = 0.12
+NODE_RADIUS_MIN = 56.0
+NODE_RADIUS_MAX = 180.0
+DEFAULT_MAP_HEIGHT_FACTOR = 1.9
+# Sibling krl-kiosk-shell EdgeTab (runtime_settings.KIOSK_SHELL_TAB_PX).
+KIOSK_SHELL_TAB_PX = 42.0
+
+# Windowed / laptop sizes.
+RESOLUTIONS = (
+    (800, 600),
+    (1280, 720),
+    (1366, 768),
+    (1500, 844),
+    (1920, 1080),
+    (2560, 1440),
+)
+
+# Museum stand: KRL_KIOSK → SDL FULLSCREEN_DESKTOP (native panel size).
+KIOSK_RESOLUTIONS = (
+    (1280, 800),   # small landscape tablet / panel
+    (1920, 1080),  # common kiosk monitor
+    (1920, 1200),
+    (2560, 1440),
+    (3840, 2160),  # 4K stand — radius still capped at NODE_RADIUS_MAX
+)
+
+
+def _node_radius(width: float) -> float:
+    return min(max(width * NODE_RADIUS_FRAC, NODE_RADIUS_MIN), NODE_RADIUS_MAX)
+
+
+def _aabb_clear(positions, radius) -> list[tuple[int, int, float, float]]:
+    """Return overlapping pairs as (i, j, dx, dy); empty means all clear."""
+    min_gap = 2.0 * float(radius) * 1.02
+    bad = []
+    for i in range(len(positions)):
+        for j in range(i + 1, len(positions)):
+            dx = abs(positions[j][0] - positions[i][0])
+            dy = abs(positions[j][1] - positions[i][1])
+            if dx < min_gap and dy < min_gap:
+                bad.append((i, j, dx, dy))
+    return bad
+
+
+def _trail_positions(
+    rel_positions,
+    width,
+    height,
+    height_factor=DEFAULT_MAP_HEIGHT_FACTOR,
+    margin_left=0.0,
+):
+    """Same math as GameSelectScreen._build_map_inner for layout.positions."""
+    r = _node_radius(width)
+    max_ry = max(p[1] for p in rel_positions) if rel_positions else 1.0
+    ry_span = max(max_ry, 1.0)
+    edge_pad = r * 0.5
+    map_h = height * height_factor * ry_span + 2 * edge_pad
+    positions = [
+        (width * rx, map_h * (1.0 - ry / ry_span) + edge_pad)
+        for rx, ry in rel_positions
+    ]
+    out = separate_node_positions(
+        positions,
+        r,
+        width,
+        map_h,
+        margin_left=margin_left,
+    )
+    return out, r, map_h
+
+
+def _load_map_positions(name: str):
+    path = REPO_ROOT / "app" / "configs" / "menus" / f"{name}_games_map.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    layout = data.get("layout") or {}
+    return layout["positions"], layout.get(
+        "map_height_factor", DEFAULT_MAP_HEIGHT_FACTOR
+    )
+
+
+def _assert_trail_clear(
+    test: unittest.TestCase,
+    map_name: str,
+    sizes,
+    *,
+    margin_left: float = 0.0,
+    shell_tab: float = 0.0,
+):
+    rel, height_factor = _load_map_positions(map_name)
+    for width, height in sizes:
+        with test.subTest(map=map_name, size=f"{width}x{height}"):
+            out, r, map_h = _trail_positions(
+                rel,
+                width,
+                height,
+                height_factor,
+                margin_left=margin_left,
+            )
+            bad = _aabb_clear(out, r)
+            test.assertEqual(
+                bad,
+                [],
+                f"{map_name} @{width}x{height} r={r:.0f} map_h={map_h:.0f} "
+                f"margin_left={margin_left} overlaps={bad}",
+            )
+            x_lo = r + margin_left
+            for i, (cx, cy) in enumerate(out):
+                test.assertGreaterEqual(cx, x_lo - 1e-6, f"node {i} x")
+                test.assertLessEqual(cx, width - r + 1e-6, f"node {i} x")
+                test.assertGreaterEqual(cy, r - 1e-6, f"node {i} y")
+                test.assertLessEqual(cy, map_h - r + 1e-6, f"node {i} y")
+                # Square AABB must not sit under the always-on-top shell tab.
+                if shell_tab > 0:
+                    test.assertGreaterEqual(
+                        cx - r,
+                        shell_tab - 1e-6,
+                        f"node {i} AABB under shell tab "
+                        f"(left={cx - r:.1f}, tab={shell_tab})",
+                    )
 
 
 class SeparateNodePositionsTests(unittest.TestCase):
@@ -24,21 +151,124 @@ class SeparateNodePositionsTests(unittest.TestCase):
             (915.0, 940.0),
         ]
         out = separate_node_positions(positions, r, map_w=1500, map_h=1784)
-        min_gap = 2 * r * 1.02
-        for i in range(len(out)):
-            for j in range(i + 1, len(out)):
-                dx = abs(out[j][0] - out[i][0])
-                dy = abs(out[j][1] - out[i][1])
-                self.assertTrue(
-                    dx >= min_gap or dy >= min_gap,
-                    f"nodes {i},{j} still overlap: dx={dx:.1f} dy={dy:.1f}",
-                )
+        self.assertEqual(_aabb_clear(out, r), [])
 
     def test_keeps_already_clear_positions(self):
         r = 96
         positions = [(200.0, 200.0), (500.0, 500.0)]
         out = separate_node_positions(positions, r, map_w=800, map_h=800)
         self.assertEqual(out, positions)
+
+    def test_clamp_created_food_overlap_is_cleared(self):
+        """Regression: top clamp used to invent food 0–1 overlap and exit."""
+        # Pre-clamp centers as GameSelectScreen builds them at 1500×844.
+        r = 180
+        positions = [
+            (705.0, 1695.0),
+            (945.0, 1249.0),
+            (420.0, 1017.0),
+            (900.0, 696.0),
+            (465.0, 251.0),
+        ]
+        out = separate_node_positions(positions, r, map_w=1500, map_h=1784)
+        bad = _aabb_clear(out, r)
+        self.assertEqual(bad, [], f"still overlapping: {bad}")
+        # Top node must stay on-map.
+        self.assertLessEqual(out[0][1], 1784 - r)
+
+    def test_pinned_top_node_gives_gap_to_neighbour(self):
+        r = 100
+        # Lower node too close under a top-pinned centre.
+        positions = [(200.0, 500.0), (200.0, 350.0)]
+        out = separate_node_positions(positions, r, map_w=400, map_h=600)
+        self.assertEqual(_aabb_clear(out, r), [])
+        self.assertAlmostEqual(out[0][1], 600 - r, places=5)
+
+    def test_margin_left_keeps_aabb_off_shell_tab(self):
+        r = 180
+        # Separation would otherwise push the left node to x=r (AABB under tab).
+        positions = [(200.0, 900.0), (400.0, 700.0), (900.0, 500.0)]
+        out = separate_node_positions(
+            positions,
+            r,
+            map_w=1500,
+            map_h=1200,
+            margin_left=KIOSK_SHELL_TAB_PX,
+        )
+        self.assertEqual(_aabb_clear(out, r), [])
+        for cx, _cy in out:
+            self.assertGreaterEqual(cx - r, KIOSK_SHELL_TAB_PX - 1e-6)
+            self.assertGreaterEqual(cx, r + KIOSK_SHELL_TAB_PX - 1e-6)
+
+
+class TrailHitboxResolutionTests(unittest.TestCase):
+    """Full trail layouts from menu JSON across common window sizes."""
+
+    def test_food_trail_clear_at_all_resolutions(self):
+        _assert_trail_clear(self, "food", RESOLUTIONS)
+
+    def test_baby_trail_clear_at_all_resolutions(self):
+        _assert_trail_clear(self, "baby", RESOLUTIONS)
+
+    def test_home_trail_clear_at_all_resolutions(self):
+        _assert_trail_clear(self, "home", RESOLUTIONS)
+
+
+class KioskTrailHitboxTests(unittest.TestCase):
+    """KRL_KIOSK=1: fullscreen panel + shell EdgeTab left inset."""
+
+    def test_food_trail_clear_on_kiosk_panels(self):
+        _assert_trail_clear(
+            self,
+            "food",
+            KIOSK_RESOLUTIONS,
+            margin_left=KIOSK_SHELL_TAB_PX,
+            shell_tab=KIOSK_SHELL_TAB_PX,
+        )
+
+    def test_baby_trail_clear_on_kiosk_panels(self):
+        _assert_trail_clear(
+            self,
+            "baby",
+            KIOSK_RESOLUTIONS,
+            margin_left=KIOSK_SHELL_TAB_PX,
+            shell_tab=KIOSK_SHELL_TAB_PX,
+        )
+
+    def test_home_trail_clear_on_kiosk_panels(self):
+        _assert_trail_clear(
+            self,
+            "home",
+            KIOSK_RESOLUTIONS,
+            margin_left=KIOSK_SHELL_TAB_PX,
+            shell_tab=KIOSK_SHELL_TAB_PX,
+        )
+
+    def test_map_margin_left_follows_kiosk_flag(self):
+        import runtime_settings as rs
+
+        with patch.dict(os.environ, {"KRL_KIOSK": "1"}, clear=False):
+            for key in (
+                "KRL_IDLE",
+                "KRL_FULLSCREEN",
+                "KRL_HIDE_CURSOR",
+                "KRL_FULLSCREEN_EXCLUSIVE",
+            ):
+                os.environ.pop(key, None)
+            rs = importlib.reload(rs)
+        self.assertEqual(rs.map_margin_left(), float(rs.KIOSK_SHELL_TAB_PX))
+
+        with patch.dict(os.environ, {}, clear=False):
+            for key in (
+                "KRL_KIOSK",
+                "KRL_IDLE",
+                "KRL_FULLSCREEN",
+                "KRL_HIDE_CURSOR",
+                "KRL_FULLSCREEN_EXCLUSIVE",
+            ):
+                os.environ.pop(key, None)
+            rs = importlib.reload(rs)
+        self.assertEqual(rs.map_margin_left(), 0.0)
 
 
 class MapNodeDoneTests(unittest.TestCase):

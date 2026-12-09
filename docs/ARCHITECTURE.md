@@ -79,7 +79,7 @@ app.go_back()             # pop + sm.current
 app.go_home()              # nav.reset("main_menu") + sm.current (demo / сброс стека)
 ```
 
-`runtime_settings.py` — env-флаги до P2 mode JSON. Idle (**киоск**, не mobile/app): `KRL_IDLE` (по умолчанию выкл.), `KRL_IDLE_MENU_SEC` / `KRL_IDLE_GAME_SEC` (120 / 180). `IdleService`: touch/key и навигация сбрасывают таймер; карта/stub → `go_home`; игра → `go_back`; на `main_menu` таймера нет; demo → `pause`/`resume`.
+`runtime_settings.py` — env-флаги до P2 mode JSON. Idle (**киоск**, не mobile/app): `KRL_IDLE` (по умолчанию выкл.), `KRL_IDLE_MENU_SEC` / `KRL_IDLE_GAME_SEC` (120 / 180). `KRL_KIOSK=1` → fullscreen + hide cursor + idle (если `KRL_IDLE` не задан явно); `map_margin_left()` / `KIOSK_SHELL_TAB_PX` — левый inset карты под EdgeTab sibling-shell. `IdleService`: touch/key и навигация сбрасывают таймер; карта/stub → `go_home`; игра → `go_back`; на `main_menu` таймера нет; demo → `pause`/`resume`.
 
 **Правило:** вся навигация только через эти методы (не `manager.current` / `root.current`).
 
@@ -291,9 +291,12 @@ RELATION_MAP = {
 
 ### Карта (`MapNode` + ScrollView)
 
-- Hit — **квадратный AABB**; разведение на fullscreen — `separate_node_positions` в `map_tiles.py`. Круглый `collide_point` снова не вводить (ломает release в ScrollView) — см. ART_GUIDE.
+- Hit — **квадратный AABB**; разведение на fullscreen / киоск — `separate_node_positions` в `map_tiles.py`. Круглый `collide_point` снова не вводить (ломает release в ScrollView) — см. ART_GUIDE.
 - `MapNode.always_release = True` — палец уезжает вместе со скроллом, tap всё равно должен сработать.
 - «Тупой» скролл при живой мыши → сначала input/DE gestures, не размер узлов.
+- **Разведение AABB** (`separate_node_positions`): сначала clamp в допустимый прямоугольник, затем пары с пересечением по обеим осям толкать вдоль оси с большим зазором; если эта ось упирается в край карты — вся недостающая щель уходит свободному соседу, иначе fallback на вторую ось. Нельзя `break` сразу после clamp без проверки новых пересечений (иначе верхний узел на fullscreen снова наезжает на следующий — левый зигзаг «крадёт» тапы).
+- **Киоск** (`KRL_KIOSK=1`): `game_select_screen` передаёт `margin_left=map_margin_left()` → `KIOSK_SHELL_TAB_PX` (42, как EdgeTab в sibling `krl-kiosk-shell`). AABB узлов не должны заходить под язычок. UI оболочки здесь не дублировать.
+- Регрессии: `tests/test_map_node_hit.py` — food/baby/home на оконных и киоск-разрешениях + inset shell.
 
 ### Релиз залипших касаний
 

@@ -111,7 +111,7 @@ Negative: `watercolor, photorealistic, thick shading, dense pattern, scenery, bo
 | `drag` | перетащи | рука + еда | рука + зверёк/сруб | рука + цыплёнок |
 | `finish` | пара вместе / страница собрана | корова + трава уже у ног (еда «припаркована»; не миска — миска только explore/reverse) | зверёк в дверном проёме открытого сруба (без руки) | курица + цыплёнок рядом (семья; не курица+жеребёнок) |
 
-Hit-зона — квадрат `2×UIStyle.node_radius()` (доля ширины окна, ~dp(96) при ~800 px, clamp dp 56…180). На fullscreen соседние AABB разводятся через `separate_node_positions` (круглый collide ломает release внутри ScrollView). Картинка ~83% диаметра; исходники ~320 px; ободок поверх.
+Hit-зона — квадрат `2×UIStyle.node_radius()` (доля ширины окна, ~dp(96) при ~800 px, clamp dp 56…180). На fullscreen / киоске соседние AABB разводятся через `separate_node_positions` (круглый collide ломает release внутри ScrollView). Алгоритм: clamp → разведение с учётом краёв (прижатый узел отдаёт щель соседу). При `KRL_KIOSK=1` левый inset = `KIOSK_SHELL_TAB_PX` (42), чтобы hit не залезал под язычок `krl-kiosk-shell`. Картинка ~83% диаметра; исходники ~320 px; ободок поверх.
 
 ### Do / Don't (UI)
 

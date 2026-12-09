@@ -233,18 +233,71 @@ def layout_tiles(map_w, map_h, tiles):
     return rects
 
 
-def separate_node_positions(positions, radius, map_w, map_h):
+def _push_apart_axis(pts, i, j, axis, min_gap, lo, hi):
+    """Move centers i/j apart on one axis, respecting [lo, hi]. True if moved."""
+    delta = pts[j][axis] - pts[i][axis]
+    gap = abs(delta)
+    if gap >= min_gap:
+        return False
+    need = min_gap - gap
+    sign = 1.0 if delta >= 0 else -1.0
+    # How far each center can still move away from the other.
+    if sign >= 0:
+        room_i = pts[i][axis] - lo
+        room_j = hi - pts[j][axis]
+    else:
+        room_i = hi - pts[i][axis]
+        room_j = pts[j][axis] - lo
+    room_i = max(room_i, 0.0)
+    room_j = max(room_j, 0.0)
+    # Prefer a split, but dump the rest onto the side that still has room
+    # (top/side clamp used to eat half the nudge and leave AABB overlap).
+    take_i = min(need * 0.5, room_i)
+    take_j = min(need - take_i, room_j)
+    take_i = min(need - take_j, room_i)
+    if take_i <= 1e-9 and take_j <= 1e-9:
+        return False
+    pts[i][axis] -= sign * take_i
+    pts[j][axis] += sign * take_j
+    return True
+
+
+def separate_node_positions(
+    positions,
+    radius,
+    map_w,
+    map_h,
+    margin_left=0.0,
+    margin_right=0.0,
+):
     """Nudge centers so square hitboxes do not overlap (fullscreen radius).
 
     Keep square collide (ScrollView + ButtonBehavior need a stable AABB).
     When neighbours sit closer than 2*radius on both axes, push them apart
     along the larger gap axis so left zigzag nodes stop stealing taps.
+
+    Clamp runs up front and after each nudge. A node pinned to the top/side
+    edge gives its half of the gap to the free neighbour so a post-clamp
+    overlap is still cleared (food trail at mid laptop sizes).
+
+    ``margin_left`` / ``margin_right`` keep AABB clear of chrome overlays
+    (kiosk shell EdgeTab on the left when ``KRL_KIOSK=1``).
     """
     if len(positions) < 2 or radius <= 0:
         return list(positions)
-    min_gap = 2.0 * float(radius) * 1.02
+    r = float(radius)
+    min_gap = 2.0 * r * 1.02
+    x_lo = r + max(0.0, float(margin_left))
+    x_hi = float(map_w) - r - max(0.0, float(margin_right))
+    if x_hi < x_lo:
+        x_lo = x_hi = 0.5 * (x_lo + x_hi)
+    y_lo, y_hi = r, float(map_h) - r
     pts = [list(p) for p in positions]
-    for _ in range(10):
+    for p in pts:
+        p[0] = min(max(p[0], x_lo), x_hi)
+        p[1] = min(max(p[1], y_lo), y_hi)
+
+    for _ in range(20):
         moved = False
         for i in range(len(pts)):
             for j in range(i + 1, len(pts)):
@@ -252,25 +305,16 @@ def separate_node_positions(positions, radius, map_w, map_h):
                 dy = pts[j][1] - pts[i][1]
                 if abs(dx) >= min_gap or abs(dy) >= min_gap:
                     continue
-                # Prefer the axis that already has more separation.
+                # Prefer the axis that already has more separation; fall back
+                # if that axis is blocked by the map edge.
                 if abs(dx) >= abs(dy):
-                    need = (min_gap - abs(dx)) * 0.5
-                    if need <= 0:
-                        continue
-                    sign = 1.0 if dx >= 0 else -1.0
-                    pts[i][0] -= sign * need
-                    pts[j][0] += sign * need
+                    axes = ((0, x_lo, x_hi), (1, y_lo, y_hi))
                 else:
-                    need = (min_gap - abs(dy)) * 0.5
-                    if need <= 0:
-                        continue
-                    sign = 1.0 if dy >= 0 else -1.0
-                    pts[i][1] -= sign * need
-                    pts[j][1] += sign * need
-                moved = True
-        for p in pts:
-            p[0] = min(max(p[0], radius), map_w - radius)
-            p[1] = min(max(p[1], radius), map_h - radius)
+                    axes = ((1, y_lo, y_hi), (0, x_lo, x_hi))
+                for axis, lo, hi in axes:
+                    if _push_apart_axis(pts, i, j, axis, min_gap, lo, hi):
+                        moved = True
+                        break
         if not moved:
             break
     return [(p[0], p[1]) for p in pts]

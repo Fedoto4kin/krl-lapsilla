@@ -5,6 +5,7 @@ from kivy.app import App
 from kivy.clock import Clock
 from kivy.core.window import Window
 from paths import asset_path, load_config
+from runtime_settings import map_margin_left
 from screens.base.base_screen import BaseScreen
 from screens.menu.game_actions import loads_game_config, screen_name_for_action
 from screens.menu.map_tiles import (
@@ -323,9 +324,14 @@ class GameSelectScreen(BaseScreen):
             for rect in tile_rects:
                 rect["y"] += edge_pad
         positions = [(cx, cy + edge_pad) for cx, cy in positions]
-        # Fullscreen radius: keep square hitboxes from overlapping (left zigzag).
+        # Fullscreen / kiosk radius: keep square hitboxes from overlapping
+        # (left zigzag). Under KRL_KIOSK, also clear the shell EdgeTab strip.
         positions = separate_node_positions(
-            positions, node_radius, screen_width, map_height
+            positions,
+            node_radius,
+            screen_width,
+            map_height,
+            margin_left=map_margin_left(),
         )
 
         scroll = ScrollView(do_scroll_x=False, size_hint=(1, 1))

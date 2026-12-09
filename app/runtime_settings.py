@@ -65,3 +65,13 @@ KRL_FULLSCREEN = env_flag("KRL_FULLSCREEN", default=KRL_KIOSK)
 KRL_HIDE_CURSOR = env_flag("KRL_HIDE_CURSOR", default=KRL_KIOSK)
 # Exclusive video-mode fullscreen (not the default; prefer desktop fullscreen).
 KRL_FULLSCREEN_EXCLUSIVE = env_flag("KRL_FULLSCREEN_EXCLUSIVE", default=False)
+
+# Always-on-top left EdgeTab of sibling krl-kiosk-shell (`side_panel.TAB_WIDTH`).
+# Map hitboxes must stay clear of this strip when KRL_KIOSK=1; do not rebuild
+# the shell UI here.
+KIOSK_SHELL_TAB_PX = 42
+
+
+def map_margin_left() -> float:
+    """Left dead zone for map nodes (shell tab under KRL_KIOSK)."""
+    return float(KIOSK_SHELL_TAB_PX) if KRL_KIOSK else 0.0

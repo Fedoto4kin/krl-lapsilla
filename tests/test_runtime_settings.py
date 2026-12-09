@@ -42,6 +42,7 @@ class RuntimeSettingsTests(unittest.TestCase):
         self.assertFalse(rs.KRL_FULLSCREEN)
         self.assertFalse(rs.KRL_HIDE_CURSOR)
         self.assertFalse(rs.KRL_FULLSCREEN_EXCLUSIVE)
+        self.assertEqual(rs.map_margin_left(), 0.0)
         self.assertEqual(rs.KRL_IDLE_MENU_SEC, rs.DEFAULT_IDLE_MENU_SEC)
         self.assertEqual(rs.KRL_IDLE_GAME_SEC, rs.DEFAULT_IDLE_GAME_SEC)
 
@@ -77,6 +78,9 @@ class RuntimeSettingsTests(unittest.TestCase):
         self.assertTrue(rs.KRL_FULLSCREEN)
         self.assertTrue(rs.KRL_HIDE_CURSOR)
         self.assertFalse(rs.KRL_FULLSCREEN_EXCLUSIVE)
+        # Map nodes clear the sibling shell EdgeTab under KRL_KIOSK.
+        self.assertEqual(rs.KIOSK_SHELL_TAB_PX, 42)
+        self.assertEqual(rs.map_margin_left(), 42.0)
 
     def test_explicit_idle_off_wins_over_kiosk(self):
         with patch.dict(
