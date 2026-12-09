@@ -1,20 +1,9 @@
-from kivy.animation import Animation
-from kivy.uix.image import Image
-from kivy.uix.widget import Widget
-
-from services.drag_feed_layout import resolve_park_pos
 from widgets.flip_card import FlipCard
 from widgets.ui_style import UIStyle
 
 
 class MatchOptionCard(FlipCard):
     """Option card with yes/no icon overlay; scale/flip come from FlipCard."""
-
-    PARK_SIZE = UIStyle.PARK_SIZE_MAX
-    PARK_FRAC = UIStyle.PARK_FRAC
-    # Same as drag-feed: icon center on the subject drawing (lower body).
-    PARK_FRAC_X = UIStyle.PARK_FRAC_X
-    PARK_FRAC_Y = UIStyle.PARK_FRAC_Y
 
     def __init__(self, front_image: str, front_label: str, option_key: str,
                  muted=False, **kwargs):
@@ -29,7 +18,6 @@ class MatchOptionCard(FlipCard):
             **kwargs
         )
         self.option_key = option_key
-        self._park_flyer = None
 
     def enlarge(self, on_complete=None, scale=None):
         # Match uses slightly smaller peak than explore
@@ -37,62 +25,3 @@ class MatchOptionCard(FlipCard):
             on_complete=on_complete,
             scale=scale if scale is not None else UIStyle.MATCH_PULSE_SCALE,
         )
-
-    def park_at(self, target: Widget, playfield: Widget, on_complete=None, duration=0.28):
-        """Fly a compact icon to the subject park spot (same anchor as drag-feed).
-
-        The option card stays in the row (hidden) so the layout does not reflow.
-        """
-        if playfield is None or target is None:
-            if on_complete:
-                on_complete()
-            return
-
-        img = self.front_image
-        src = img.source if img is not None else ""
-
-        # Illustration rect is already in playfield space (nested BoxLayouts).
-        if img is not None and img.width > 1 and img.height > 1:
-            start_x, start_y = float(img.x), float(img.y)
-            start_w, start_h = float(img.width), float(img.height)
-        else:
-            start_x, start_y = float(self.x), float(self.y)
-            start_w, start_h = float(self.width), float(self.height)
-
-        (lx, ly), park = resolve_park_pos(
-            target,
-            park_frac=float(self.PARK_FRAC),
-            park_min=float(UIStyle.PARK_SIZE_MIN),
-            park_max=float(self.PARK_SIZE),
-            frac_x=float(self.PARK_FRAC_X),
-            frac_y=float(self.PARK_FRAC_Y),
-            layer_w=max(playfield.width, 1),
-            layer_h=max(playfield.height, 1),
-            edge_margin=float(UIStyle.PARK_EDGE_MARGIN),
-        )
-
-        self.clear_mark()
-        self.opacity = 0
-
-        flyer = Image(
-            source=src,
-            allow_stretch=True,
-            keep_ratio=True,
-            mipmap=True,
-            size_hint=(None, None),
-            size=(start_w, start_h),
-            pos=(start_x, start_y),
-        )
-        self._park_flyer = flyer
-        playfield.add_widget(flyer)
-
-        anim = Animation(pos=(lx, ly), size=(park, park), duration=duration)
-
-        def after(*_):
-            flyer.pos = (lx, ly)
-            flyer.size = (park, park)
-            if on_complete:
-                on_complete()
-
-        anim.bind(on_complete=after)
-        anim.start(flyer)

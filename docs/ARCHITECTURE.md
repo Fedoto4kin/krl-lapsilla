@@ -154,7 +154,7 @@ self.service = app.get_service(
 )
 ```
 
-При `new_round() is None` → `go_back()`. Верный ответ → ✓ → название выбранной карточки → park иконки у subject (как в drag-feed) → похвала → следующий раунд. Неверный → ✕ → сразу реакция (`ei` / `valehuš` / `hairahuš`, без названия карточки) → flip к паре выбранного варианта (`counterpart_for_wrong`).
+При `new_round() is None` → `go_back()`. Верный ответ → ✓ → enlarge рисунка в карточке → название (увеличение не снимаем) → похвала → следующий раунд. Неверный → ✕ → сразу реакция (`ei` / `valehuš` / `hairahuš`, без названия карточки) → flip к паре выбранного варианта (`counterpart_for_wrong`).
 
 ### ExploreScreen
 

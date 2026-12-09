@@ -46,8 +46,8 @@
 | Домен | Механика | Статус | Где |
 |-------|----------|--------|-----|
 | **карточки** | Свободное исследование (tap / flip) | done | enlarge+name → pause → flip → track → shrink |
-| **3-к-1** | Найди пару (match, forward) | done | pulse + ✓/✕; wrong → flip = пара к выбранному |
-| **3-к-2** | Обратная игра (пара→животное) | done | 3-й узел карты; `*_match_reverse.json` |
+| **3-к-1** | Найди пару (match, forward) | done | ✓ → enlarge рисунка → слово (enlarge держим) → похвала; без park; wrong → ✕ + flip к паре |
+| **3-к-2** | Обратная игра (пара→животное) | done | тот же UX, что 3-к-1; `*_match_reverse.json` |
 | **3-к-3** | Drag and drop | done | `DragFeedScreen`; сверху↓вниз; ряд из 3 — `DRAG_BAND_MINOR`, из 2 — `MAJOR`. **еда/детёныш**: `related_onto_subject`. **жилище**: `subject_onto_related`. Похвала без слова ответа; тесты `tests/test_drag_feed_*.py` |
 | **карточки-память** | Финал `memory` (детёныш) | done | узел `finish`, `mode: "memory"`; «найди своих»; `tests/test_pair_review_service.py` |
 | *(finish)* | Финал `assemble` / `settle` | done | `pair_review`: еда — «собери страницу», жилище — жилец в дом; сверху↓вниз; обе полосы `FINISH_BAND_Y` + одинаковый card size; пара звучит целиком |
@@ -65,7 +65,7 @@
 | relation.json | done | eats + home×10 + baby×5; прочие `null` |
 | Images animals/food | done | eats-набор и новые animals (wolf…sheep) |
 | Images home/baby | done | 14 home + 5 baby |
-| Audio playback | done | eats+home+baby из MHKK (0 missing); match: верный — слово карточки, после перелёта похвала; ошибка — сразу ei/valehuš/hairahuš |
+| Audio playback | done | eats+home+baby из MHKK (0 missing); match: верный — enlarge → слово → похвала; ошибка — сразу ei/valehuš/hairahuš |
 | Прогресс карты | done | `ProgressService` по `map.id`; заливка — `color` из JSON; `done` — зелёный rim + ✓ снизу-справа; invite-волна; скролл: с меню → invite, из игры → тот же `scroll_y`; `map_progress.json`. Progress-bar (ТЗ) — не в UI; гипотеза на бету (BACKLOG 0.6) |
 | Сброс прогресса | done | `reset_all` / `reset_map`; временная кнопка ↻ на главном меню |
 | Demo attract (тема еда) | done | `DemoController` проходит food-тропу; выход — любой touch/key; бейдж робота; кнопка на главном меню (позже → скрытый жест) |

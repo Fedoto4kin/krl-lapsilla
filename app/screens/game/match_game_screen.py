@@ -233,7 +233,7 @@ class MatchGameScreen(BaseScreen):
 
         self.input_locked = True
         # Wrong: "нет" at once, never the card name.
-        # Correct: card name, then the fly, then the confirmation.
+        # Correct: enlarge illustration → card name → praise (stay enlarged; no fly).
         if chosen_key == self.correct_option:
             self._spoken_answer = chosen_key
             self._feedback_correct(card)
@@ -241,34 +241,34 @@ class MatchGameScreen(BaseScreen):
             self._feedback_wrong(card, chosen_key)
 
     def _feedback_correct(self, card: MatchOptionCard):
-        """Mark → card name → park beside subject → praise."""
+        """Mark → enlarge drawing → card name (keep large) → praise."""
         card.show_mark("ok")
         answer_id = getattr(self, "_spoken_answer", None) or self.correct_option
 
         def after_name(*_):
             if not self.round_running:
                 return
-            subject = self.subject_widget
-            playfield = self._playfield
-            if subject is not None and playfield is not None:
-                card.park_at(
-                    subject,
-                    playfield,
-                    on_complete=self._play_praise_then_next,
-                )
-            else:
-                self._play_praise_then_next()
+            self._play_praise_then_next()
 
-        play_entity_or_skip(
-            self._audio(),
-            self._option_folder,
-            answer_id,
-            after_name,
-            skip=0.35,
+        def after_enlarge(*_):
+            if not self.round_running:
+                return
+            play_entity_or_skip(
+                self._audio(),
+                self._option_folder,
+                answer_id,
+                after_name,
+                skip=0.35,
+            )
+
+        card.enlarge_image(
+            on_complete=after_enlarge,
+            scale=UIStyle.MATCH_SUBJECT_ENLARGE_SCALE,
+            duration=UIStyle.MATCH_SUBJECT_ENLARGE_DURATION,
         )
 
     def _play_praise_then_next(self, *_):
-        """After the card has landed: confirmation, then the next round."""
+        """Praise after correct enlarge, then the next round."""
         if not self.round_running:
             return
 
