@@ -166,7 +166,13 @@ UI: карусель-вертушка (карточки по эллипсу, п�
 - наоборот → **reverse**
 - иначе → ошибка
 
-Эталоны: `food_match.json`, `food_match_reverse.json`.
+Эталоны: `food_match.json`, `food_match_reverse.json` (и аналоги home/baby).
+
+Поведение UI (не JSON), все темы:
+- верный: ✓ → enlarge рисунка в карточке **до** озвучки слова → слово → похвала; enlarge не сбрасываем; **без** park/перелёта к subject;
+- неверный: ✕ → сразу `ei` / `valehuš` / `hairahuš` → flip к паре выбранного (`counterpart_for_wrong`).
+
+Сводка: [`PRODUCT_BRIEF.md`](PRODUCT_BRIEF.md) § «Принятые решения после альфа-теста».
 
 ### Drag-feed — `DragFeedScreen`
 
@@ -200,7 +206,7 @@ UI: карусель-вертушка (карточки по эллипсу, п�
 - хитбокс цели — весь виджет цели (картинка + подпись), сравнение в координатах playfield;
 - верный дроп: парковка у цели; озвучка — только похвала (`hyvin`…), **без** слова ответа (в отличие от match); см. `VOICE_CORRECT_OPTION_WORD` / `correct_drop_audio_steps`.
 
-Сводная таблица правил: [`PRODUCT_BRIEF.md`](PRODUCT_BRIEF.md) § «Правила layout: drag и финалы».
+Сводная таблица правил: [`PRODUCT_BRIEF.md`](PRODUCT_BRIEF.md) § «Принятые решения» / layout drag и финалы.
 
 ### Финал секции — `PairReviewScreen`
 
