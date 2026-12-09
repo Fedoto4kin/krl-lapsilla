@@ -27,7 +27,7 @@
 6. **Лингвистика** — не выдумывать карельские слова/аудио. Озвучка только из курса «Miun harpaukšet karielan kieleh» через MHKK (`tools/import_audio_from_mhkk.py`). См. `docs/CONTENT_RULES.md` § «Откуда озвучка».
 7. **Не коммитить** `venv/`, `.venv/`, `app/venv/`, IDE-мусор.
 8. Менять только то, что нужно для задачи. Не рефакторить «заодно».
-9. **Размеры UI** — без сырых пикселей (`96`, `192`…). Только `dp`/`sp`, `size_hint` / доли родителя, или `UIStyle.fit` / `node_radius` / `nav_side` (растут с окном, как плитки карты).
+9. **Размеры UI** — без сырых пикселей (`96`, `192`…). Только `dp`/`sp`, `size_hint` / доли родителя, или `UIStyle.fit` / `node_radius` / `nav_side` (растут с окном, как плитки карты). Drag/финалы: правила полос и `direction` — [`docs/PRODUCT_BRIEF.md`](docs/PRODUCT_BRIEF.md) § «Правила layout»; не ставить flex-spacer `size_hint_y=1` рядом с `DRAG_BAND_*` / `FINISH_BAND_Y`.
 10. **Linux touch / windowed** — см. [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) § «Linux touch (не ломать)». Кратко:
     - Не включать blanket `%(name)s = probesysfs` / mtdev без читаемого `/dev/input` (группа `input`). Иначе тач «умирает» или уезжает в другое окно. Политика только в `app/bootstrap_input.py`.
     - Карусель главного меню: **не** вызывать `rotate()` на `on_touch_move` (перестройка карточек срывает grab → DE крадёт жест/фокус). Поворот — на `touch_up` / после жеста.

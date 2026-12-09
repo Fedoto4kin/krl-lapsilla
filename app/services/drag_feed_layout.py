@@ -35,7 +35,11 @@ def home_rects_in_band(
     spacing: float,
     min_px: float = MIN_BAND_PX,
 ) -> Optional[List[Home]]:
-    """Split a bottom band into ``count`` equal homes (playfield space)."""
+    """Split a tray band into ``count`` equal homes (playfield space).
+
+    Band may sit above the targets (drag сверху вниз) or elsewhere — only
+    the band rect matters for home placement.
+    """
     if count <= 0 or not band_layout_ready(band_w, band_h, min_px):
         return None
     gap = float(spacing) * (count - 1) if count > 1 else 0.0

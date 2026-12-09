@@ -48,9 +48,9 @@
 | **карточки** | Свободное исследование (tap / flip) | done | enlarge+name → pause → flip → track → shrink |
 | **3-к-1** | Найди пару (match, forward) | done | pulse + ✓/✕; wrong → flip = пара к выбранному |
 | **3-к-2** | Обратная игра (пара→животное) | done | 3-й узел карты; `*_match_reverse.json` |
-| **3-к-3** | Drag and drop | done | еда/жилище/детёныш: `food_drag` / `home_drag` / `baby_drag`; одна механика `DragFeedScreen`; похвала без слова ответа; тесты `tests/test_drag_feed_*.py` |
+| **3-к-3** | Drag and drop | done | `DragFeedScreen`; сверху↓вниз; ряд из 3 — `DRAG_BAND_MINOR`, из 2 — `MAJOR`. **еда/детёныш**: `related_onto_subject`. **жилище**: `subject_onto_related`. Похвала без слова ответа; тесты `tests/test_drag_feed_*.py` |
 | **карточки-память** | Финал `memory` (детёныш) | done | узел `finish`, `mode: "memory"`; «найди своих»; `tests/test_pair_review_service.py` |
-| *(finish)* | Финал `assemble` / `settle` | done | тот же `pair_review`: еда — «собери страницу», жилище — жилец в дом; пара звучит целиком |
+| *(finish)* | Финал `assemble` / `settle` | done | `pair_review`: еда — «собери страницу», жилище — жилец в дом; сверху↓вниз; обе полосы `FINISH_BAND_Y` + одинаковый card size; пара звучит целиком |
 | Найди по звуку | todo | нужен audio playback |
 | Сортировка по категориям | todo | |
 | Что лишнее? | todo | |

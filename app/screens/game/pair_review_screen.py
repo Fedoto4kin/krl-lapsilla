@@ -73,7 +73,9 @@ class PairReviewScreen(BaseScreen):
         self._pieces = {}
         self._memory_cards = []
         self._piece_order = []
+        self._target_order = []
         self._band = None
+        self._targets_band = None
         self._hover_slot = None
         self._playfield = None
         self._prompt_ev = None
@@ -159,7 +161,9 @@ class PairReviewScreen(BaseScreen):
         self._pieces = {}
         self._memory_cards = []
         self._piece_order = []
+        self._target_order = []
         self._band = None
+        self._targets_band = None
         self._hover_slot = None
         self._playfield = None
 
@@ -216,33 +220,11 @@ class PairReviewScreen(BaseScreen):
         return column
 
     def _build_assemble(self, round_data):
-        # No spoken prompt: the child drags each food onto its animal.
+        # No spoken prompt: the child drags each food onto its animal (сверху вниз).
         column = self._page_root()
         entity_type = self.game_config["entity_type"]
         option_type = self.game_config["option_type"]
 
-        slots = BoxLayout(
-            orientation="horizontal",
-            spacing=UIStyle.SPACING_LG,
-            size_hint=(1, 0.5),
-        )
-        for animal_id in self._animal_order:
-            data = self._entity(entity_type, animal_id)
-            widget = LabeledImage(
-                source=data["image"],
-                label=data["krl"],
-                font_size=UIStyle.FONT_LG,
-                muted=not self._has(self._entity_folder, animal_id),
-                size_hint=(1, 1),
-            )
-            widget.bind(
-                on_release=lambda *_a, aid=animal_id: self._hear_entity(
-                    self._entity_folder, aid
-                )
-            )
-            slots.add_widget(widget)
-            self._slot_by_animal[animal_id] = widget
-        column.add_widget(slots)
         self._add_draggables(
             column,
             round_data["options"],
@@ -250,33 +232,18 @@ class PairReviewScreen(BaseScreen):
             self._option_folder,
             on_drop=self._on_assemble_drop,
         )
+        self._add_targets(
+            column,
+            self._animal_order,
+            entity_type=entity_type,
+            folder=self._entity_folder,
+            on_release=lambda aid: self._hear_entity(self._entity_folder, aid),
+        )
 
     def _build_settle(self, round_data):
         column = self._page_root()
         entity_type = self.game_config["entity_type"]
         option_type = self.game_config["option_type"]
-
-        homes = BoxLayout(
-            orientation="horizontal",
-            spacing=UIStyle.SPACING_LG,
-            size_hint=(1, 0.5),
-        )
-        for animal_id in self._animal_order:
-            related_id = self._mapping[animal_id]
-            data = self._entity(option_type, related_id)
-            widget = LabeledImage(
-                source=data["image"],
-                label=data["krl"],
-                font_size=UIStyle.FONT_LG,
-                muted=not self._has(self._option_folder, related_id),
-                size_hint=(1, 1),
-            )
-            widget.bind(
-                on_release=lambda *_a, aid=animal_id: self._on_settle_home(aid)
-            )
-            homes.add_widget(widget)
-            self._slot_by_animal[animal_id] = widget
-        column.add_widget(homes)
 
         tray_ids = list(round_data["animals"])
         random.shuffle(tray_ids)
@@ -287,10 +254,32 @@ class PairReviewScreen(BaseScreen):
             self._entity_folder,
             on_drop=self._on_settle_drop,
         )
+        self._add_targets(
+            column,
+            self._animal_order,
+            entity_type=option_type,
+            folder=self._option_folder,
+            entity_id_for=lambda aid: self._mapping[aid],
+            on_release=self._on_settle_home,
+        )
+
+    def _finish_card_chrome(self):
+        """Same padding/label metrics as DraggableCard — equal visual size."""
+        return {
+            "font_size": UIStyle.CARD_LABEL_FONT,
+            "label_height": UIStyle.CARD_LABEL_HEIGHT,
+            "spacing": UIStyle.CARD_LABEL_GAP,
+            "padding": [
+                UIStyle.CARD_PADDING,
+                UIStyle.CARD_TOP_PADDING,
+                UIStyle.CARD_PADDING,
+                UIStyle.CARD_BOTTOM_PADDING,
+            ],
+        }
 
     def _add_draggables(self, column, piece_ids, entity_type, folder, on_drop):
         """Pieces live on the playfield; the band only marks their home row."""
-        band = Widget(size_hint=(1, 0.4))
+        band = Widget(size_hint=(1, UIStyle.FINISH_BAND_Y))
         self._band = band
         self._piece_order = list(piece_ids)
         column.add_widget(band)
@@ -316,8 +305,43 @@ class PairReviewScreen(BaseScreen):
         playfield.bind(size=self._sync_piece_homes)
         call_when_sized((band, playfield), self._sync_piece_homes)
 
-    def _sync_piece_homes(self, *_):
-        band = self._band
+    def _add_targets(
+        self,
+        column,
+        slot_ids,
+        *,
+        entity_type,
+        folder,
+        on_release,
+        entity_id_for=None,
+    ):
+        """Targets on playfield with the same band geometry as top pieces."""
+        band = Widget(size_hint=(1, UIStyle.FINISH_BAND_Y))
+        self._targets_band = band
+        self._target_order = list(slot_ids)
+        column.add_widget(band)
+        playfield = self._playfield
+        chrome = self._finish_card_chrome()
+        for slot_id in slot_ids:
+            eid = entity_id_for(slot_id) if entity_id_for else slot_id
+            data = self._entity(entity_type, eid)
+            widget = LabeledImage(
+                source=data["image"],
+                label=data["krl"],
+                muted=not self._has(folder, eid),
+                size_hint=(None, None),
+                **chrome,
+            )
+            widget.bind(
+                on_release=lambda *_a, sid=slot_id: on_release(sid)
+            )
+            playfield.add_widget(widget)
+            self._slot_by_animal[slot_id] = widget
+        band.bind(pos=self._sync_target_homes, size=self._sync_target_homes)
+        playfield.bind(size=self._sync_target_homes)
+        call_when_sized((band, playfield), self._sync_target_homes)
+
+    def _sync_band_widgets(self, band, order, widgets, *, apply):
         if band is None or not band_layout_ready(band.width, band.height):
             return
         homes = home_rects_in_band(
@@ -325,15 +349,36 @@ class PairReviewScreen(BaseScreen):
             band.y,
             band.width,
             band.height,
-            count=len(self._piece_order),
+            count=len(order),
             spacing=float(UIStyle.SPACING_LG),
         )
         if homes is None:
             return
-        for piece_id, home in zip(self._piece_order, homes):
-            card = self._pieces.get(piece_id)
-            if card is not None:
-                card.apply_home(*home)
+        for item_id, home in zip(order, homes):
+            widget = widgets.get(item_id)
+            if widget is not None:
+                apply(widget, home)
+
+    def _sync_piece_homes(self, *_):
+        self._sync_band_widgets(
+            self._band,
+            self._piece_order,
+            self._pieces,
+            apply=lambda card, home: card.apply_home(*home),
+        )
+
+    def _sync_target_homes(self, *_):
+        def _place(widget, home):
+            pos, size = home
+            widget.pos = pos
+            widget.size = size
+
+        self._sync_band_widgets(
+            self._targets_band,
+            self._target_order,
+            self._slot_by_animal,
+            apply=_place,
+        )
 
     def _hit_slot(self, card):
         return hit_target_playfield(

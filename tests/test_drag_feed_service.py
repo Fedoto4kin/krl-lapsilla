@@ -11,6 +11,7 @@ if str(APP_ROOT) not in sys.path:
     sys.path.insert(0, str(APP_ROOT))
 
 from services.drag_feed_service import (  # noqa: E402
+    DIRECTION_SUBJECT_ONTO_RELATED,
     VOICE_CORRECT_OPTION_WORD,
     DragFeedService,
     correct_drop_audio_steps,
@@ -89,34 +90,34 @@ class TestDragFeedRound(unittest.TestCase):
         distractors = [f for f in rnd["foods"] if f not in correct]
         self.assertEqual(len(distractors), 1)
 
-    def test_home_theme_round_from_assets(self):
+    def test_home_theme_subject_onto_related_from_assets(self):
+        """Home 3-к-3: 2 animals (pieces) + 3 homes (targets), mapping home→animal."""
         animals, homes, relations = _load_relation_bundle("home")
         hides = _load_hides("home")
         svc = DragFeedService(animals, homes, relations, "home", hides=hides)
         for _ in range(20):
             svc.reset()
             while True:
-                rnd = svc.new_round(2, 3)
+                rnd = svc.new_round(
+                    targets_count=3,
+                    draggables_count=2,
+                    direction=DIRECTION_SUBJECT_ONTO_RELATED,
+                )
                 if rnd is None:
                     break
-                self.assertEqual(len(rnd["targets"]), 2)
-                self.assertEqual(len(rnd["foods"]), 3)
-                for animal, home_id in rnd["mapping"].items():
+                self.assertEqual(len(rnd["targets"]), 3)
+                self.assertEqual(len(rnd["foods"]), 2)
+                self.assertEqual(len(rnd["mapping"]), 2)
+                for home_id, animal in rnd["mapping"].items():
                     self.assertEqual(relations[animal]["home"], home_id)
-                    self.assertIn(home_id, rnd["foods"])
-                for animal in rnd["targets"]:
-                    hidden = set()
-                    for pair in hides:
-                        if pair[0] == animal:
-                            hidden.add(pair[1])
-                    others = {
-                        rnd["mapping"][o]
-                        for o in rnd["targets"]
-                        if o != animal
-                    }
-                    self.assertFalse(hidden & others, rnd["targets"])
-                    on_screen_other = set(rnd["foods"]) - {rnd["mapping"][animal]}
-                    self.assertFalse(hidden & on_screen_other)
+                    self.assertIn(home_id, rnd["targets"])
+                    self.assertIn(animal, rnd["foods"])
+                distractors = set(rnd["targets"]) - set(rnd["mapping"])
+                self.assertEqual(len(distractors), 1)
+                for animal in rnd["foods"]:
+                    own_home = relations[animal]["home"]
+                    hidden = svc._hide_related.get(animal, set())
+                    self.assertFalse(hidden & (set(rnd["targets"]) - {own_home}))
 
     def test_eats_bird_and_hen_never_share_a_round(self):
         """bird→bug and hen→earthworm cross-hide; 3-к-3 must not co-present them."""
@@ -247,6 +248,36 @@ class TestDragFeedRound(unittest.TestCase):
         rnd = svc.new_round(2, 3)
         self.assertIsNotNone(rnd)
         self.assertNotIn("river", rnd["foods"])
+
+    def test_subject_onto_related_distractor_respects_hides(self):
+        subjects = {
+            "duck": {"krl": "šorža"},
+            "bear": {"krl": "kondie"},
+        }
+        related = {
+            "lake": {"krl": "järvi"},
+            "den": {"krl": "merluuga"},
+            "river": {"krl": "jogi"},
+            "forest": {"krl": "meččä"},
+        }
+        relations = {
+            "duck": {"home": "lake"},
+            "bear": {"home": "den"},
+        }
+        hides = [["duck", "river"]]
+        svc = DragFeedService(
+            subjects, related, relations, "home", hides=hides
+        )
+        rnd = svc.new_round(
+            targets_count=3,
+            draggables_count=2,
+            direction=DIRECTION_SUBJECT_ONTO_RELATED,
+        )
+        self.assertIsNotNone(rnd)
+        self.assertEqual(set(rnd["foods"]), {"duck", "bear"})
+        self.assertNotIn("river", rnd["targets"])
+        self.assertEqual(rnd["mapping"]["lake"], "duck")
+        self.assertEqual(rnd["mapping"]["den"], "bear")
 
 
 if __name__ == "__main__":

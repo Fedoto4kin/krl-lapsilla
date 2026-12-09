@@ -16,6 +16,7 @@ from services.drag_feed_layout import (
     widget_playfield_rect,
 )
 from services.drag_feed_service import (
+    DIRECTION_RELATED_ONTO_SUBJECT,
     VOICE_CORRECT_OPTION_WORD,
     correct_drop_audio_steps,
 )
@@ -138,10 +139,14 @@ class DragFeedScreen(BaseScreen):
         option_type = self.game_config["option_type"]
         targets_count = self.game_config.get("targets_count", 2)
         draggables_count = self.game_config.get("draggables_count", 3)
+        direction = self.game_config.get(
+            "direction", DIRECTION_RELATED_ONTO_SUBJECT
+        )
 
         round_data = self.service.new_round(
             targets_count=targets_count,
             draggables_count=draggables_count,
+            direction=direction,
         )
         if round_data is None:
             self.round_running = False
@@ -169,10 +174,30 @@ class DragFeedScreen(BaseScreen):
             size_hint=(1, 1),
         )
 
+        # Top: draggables; bottom: targets. Больше карточек в ряду → ниже полоса
+        # (еда: мелкий верх из 3; жилище: мелкий низ из 3, крупный верх из 2).
+        n_top = len(round_data["foods"])
+        n_bottom = len(round_data["targets"])
+        top_h = (
+            UIStyle.DRAG_BAND_MINOR
+            if n_top > n_bottom
+            else UIStyle.DRAG_BAND_MAJOR
+        )
+        bottom_h = (
+            UIStyle.DRAG_BAND_MINOR
+            if n_bottom > n_top
+            else UIStyle.DRAG_BAND_MAJOR
+        )
+
+        # Marker band only — no per-food slots (avoids BoxLayout/to_window traps)
+        foods_band = Widget(size_hint=(1, top_h))
+        self._foods_band = foods_band
+        column.add_widget(foods_band)
+
         targets_row = BoxLayout(
             orientation="horizontal",
             spacing=UIStyle.SPACING_LG,
-            size_hint=(1, 0.5),
+            size_hint=(1, bottom_h),
         )
         for animal_id in round_data["targets"]:
             data = app.get_entities(entity_type)[animal_id]
@@ -193,11 +218,6 @@ class DragFeedScreen(BaseScreen):
             self._targets[animal_id] = widget
 
         column.add_widget(targets_row)
-
-        # Marker band only — no per-food slots (avoids BoxLayout/to_window traps)
-        foods_band = Widget(size_hint=(1, 0.4))
-        self._foods_band = foods_band
-        column.add_widget(foods_band)
         playfield.add_widget(column)
 
         foods = round_data["foods"]

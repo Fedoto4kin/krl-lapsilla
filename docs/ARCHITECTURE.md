@@ -160,6 +160,10 @@ self.service = app.get_service(
 
 Пары из `ExploreService.get_pairs()`, UI — `FlipCard`. Related type для audio — из `RELATION_MAP`. После всех уникальных флипов — `show_next(go_back)`.
 
+### DragFeedScreen
+
+**3-к-3**: вертикальный column — сверху tray-band кусков, снизу ряд целей; жест сверху вниз. Высота полосы: больше карточек → `DRAG_BAND_MINOR`, меньше → `DRAG_BAND_MAJOR` (еда: мелкий верх из 3; жилище: крупный верх из 2). Геометрия homes/hit — `drag_feed_layout` (playfield-space). Направление — JSON `direction`.
+
 ### PairReviewScreen
 
 Финал секции, `get_service(relation_key, "pair_review")`. Режим из JSON:
@@ -168,7 +172,7 @@ self.service = app.get_service(
 - `settle` (жилище) — жильца перетаскивают в дом, в начале ничего не выделено;
 - `memory` (детёныш) — пара карт рубашкой вверх.
 
-Assemble/settle: верное соединение — животное, затем пара, без `hyvin` между ними. Memory: по клику — вторая открытая, затем снова первая. Чужое соединение — только `ei` / `valehuš` / `hairahuš`. Собранная страница говорит ту же похвалу, что match (`hyvin`… / `moločča`); memory после этого ждёт стрелку Next (как explore), остальные режимы перелистывают сами. Back раньше — узел остаётся `in_progress`.
+Assemble/settle: куски сверху, цели снизу; обе полосы `FINISH_BAND_Y`, слоты через `home_rects_in_band` + тот же card-chrome, что у `DraggableCard` (одинаковый размер карточек). Верное соединение — животное, затем пара, без `hyvin` между ними. Memory: по клику — вторая открытая, затем снова первая. Чужое соединение — только `ei` / `valehuš` / `hairahuš`. Собранная страница говорит ту же похвалу, что match (`hyvin`… / `moločča`); memory после этого ждёт стрелку Next (как explore), остальные режимы перелистывают сами. Back раньше — узел остаётся `in_progress`.
 
 ### StubScreen
 

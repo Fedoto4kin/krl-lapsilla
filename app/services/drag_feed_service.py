@@ -3,6 +3,11 @@ import random
 # Unlike MatchGameScreen: after a correct drop play praise only, not the option word.
 VOICE_CORRECT_OPTION_WORD = False
 
+# related (food/home/baby) onto animal — eats/baby default
+DIRECTION_RELATED_ONTO_SUBJECT = "related_onto_subject"
+# animal onto related — home 3-к-3: 2 animals top, 3 homes bottom
+DIRECTION_SUBJECT_ONTO_RELATED = "subject_onto_related"
+
 
 def correct_drop_audio_steps(*, voice_option_word: bool = VOICE_CORRECT_OPTION_WORD):
     """Ordered audio steps after a correct park (testable UX contract)."""
@@ -13,7 +18,7 @@ def correct_drop_audio_steps(*, voice_option_word: bool = VOICE_CORRECT_OPTION_W
 
 
 class DragFeedService:
-    """Rounds: N animal targets + M foods (corrects + distractors) for drag-feed."""
+    """Rounds for drag-feed. Mapping is always target_id → expected piece_id."""
 
     def __init__(
         self,
@@ -140,49 +145,100 @@ class DragFeedService:
 
         return None
 
-    def new_round(self, targets_count=2, draggables_count=3):
-        if targets_count < 1:
-            raise ValueError("targets_count must be >= 1")
-        if draggables_count < targets_count:
-            raise ValueError(
-                "draggables_count must be >= targets_count "
-                f"(got {draggables_count} < {targets_count})"
-            )
-        if len(self.sequence) < targets_count:
+    def new_round(
+        self,
+        targets_count=2,
+        draggables_count=3,
+        direction=DIRECTION_RELATED_ONTO_SUBJECT,
+    ):
+        if targets_count < 1 or draggables_count < 1:
+            raise ValueError("targets_count and draggables_count must be >= 1")
+        if direction == DIRECTION_RELATED_ONTO_SUBJECT:
+            if draggables_count < targets_count:
+                raise ValueError(
+                    "related_onto_subject: draggables_count must be >= targets_count "
+                    f"(got {draggables_count} < {targets_count})"
+                )
+            animal_count = targets_count
+        elif direction == DIRECTION_SUBJECT_ONTO_RELATED:
+            if targets_count < draggables_count:
+                raise ValueError(
+                    "subject_onto_related: targets_count must be >= draggables_count "
+                    f"(got {targets_count} < {draggables_count})"
+                )
+            animal_count = draggables_count
+        else:
+            raise ValueError(f"unknown drag direction: {direction!r}")
+
+        if len(self.sequence) < animal_count:
             return None
         if self._rounds_done >= self._total_rounds:
             return None
 
-        targets = self._take_compatible_targets(targets_count)
-        if targets is None:
+        animals = self._take_compatible_targets(animal_count)
+        if animals is None:
             return None
 
-        mapping = {
-            animal: self._related_of(animal)
-            for animal in targets
-        }
-        correct_foods = list(mapping.values())
-
-        blocked = set(correct_foods)
-        for animal in targets:
-            blocked.update(self._hide_related.get(animal, ()))
-
-        distractor_pool = [
-            fid for fid in self._option_pool if fid not in blocked
-        ]
-        need_distractors = draggables_count - targets_count
-        if len(distractor_pool) < need_distractors:
-            self._deck.extend(targets)
+        if direction == DIRECTION_RELATED_ONTO_SUBJECT:
+            round_data = self._round_related_onto_subject(
+                animals, targets_count, draggables_count
+            )
+        else:
+            round_data = self._round_subject_onto_related(
+                animals, targets_count, draggables_count
+            )
+        if round_data is None:
+            self._deck.extend(animals)
             return None
-
-        distractors = random.sample(distractor_pool, need_distractors)
-        foods = correct_foods + distractors
-        random.shuffle(foods)
 
         self._rounds_done += 1
+        round_data["progress"] = f"{self._rounds_done}/{self._total_rounds}"
+        return round_data
+
+    def _distractor_related(self, animals, need):
+        correct = {self._related_of(a) for a in animals}
+        blocked = set(correct)
+        for animal in animals:
+            blocked.update(self._hide_related.get(animal, ()))
+        pool = [rid for rid in self._option_pool if rid not in blocked]
+        if len(pool) < need:
+            return None
+        return random.sample(pool, need) if need else []
+
+    def _round_related_onto_subject(self, animals, targets_count, draggables_count):
+        """Drop related onto animals: targets=animals, foods=related+distractors."""
+        del targets_count  # animals already sized to targets_count
+        mapping = {animal: self._related_of(animal) for animal in animals}
+        correct = list(mapping.values())
+        need = draggables_count - len(animals)
+        distractors = self._distractor_related(animals, need)
+        if distractors is None:
+            return None
+        foods = correct + distractors
+        random.shuffle(foods)
+        return {
+            "targets": list(animals),
+            "foods": foods,
+            "mapping": mapping,
+        }
+
+    def _round_subject_onto_related(self, animals, targets_count, draggables_count):
+        """Drop animals onto related: targets=homes+distractors, foods=animals."""
+        del draggables_count  # animals already sized to draggables_count
+        mapping = {
+            self._related_of(animal): animal for animal in animals
+        }  # target home → animal piece
+        correct_homes = list(mapping.keys())
+        need = targets_count - len(animals)
+        distractors = self._distractor_related(animals, need)
+        if distractors is None:
+            return None
+        targets = correct_homes + distractors
+        random.shuffle(targets)
+        foods = list(animals)
+        random.shuffle(foods)
         return {
             "targets": targets,
             "foods": foods,
             "mapping": mapping,
-            "progress": f"{self._rounds_done}/{self._total_rounds}",
         }

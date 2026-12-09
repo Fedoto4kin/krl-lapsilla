@@ -83,6 +83,13 @@ class UIStyle:
     # Доля min-стороны рисунка цели (не фиксированный dp).
     PARK_FRAC = 0.42  # match 3→1 / drag-feed
     PARK_FRAC_FINISH = 0.40  # финал 3×3
+    # Drag-feed (3-к-3): ряд с меньшим числом карточек выше, с большим — ниже.
+    # Еда: 3 сверху (minor) + 2 снизу (major); жилище: 2 сверху + 3 снизу.
+    # Сумма < 1 → воздух снизу; не смешивать со spacer size_hint_y=1.
+    DRAG_BAND_MAJOR = 0.40
+    DRAG_BAND_MINOR = 0.28
+    # Финал assemble/settle: обе полосы одной высоты.
+    FINISH_BAND_Y = 0.4
     # Совместимость: старый абсолют = потолок, если frac не задан.
     PARK_SIZE = PARK_SIZE_MAX
     # Центр park-иконки: справа у ног (как drag-feed; не mid-body 0.52).

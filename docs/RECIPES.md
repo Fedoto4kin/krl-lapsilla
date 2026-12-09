@@ -28,8 +28,9 @@
 
 Обратная игра (еда → животное): тот же `relation_key`, но `entity_type: "food"`, `option_type: "animal"` — эталон `games/food_match_reverse.json`.
 
-Drag-and-drop (2 животных + 3 опции): `action: "drag_feed"`.  
-Эталоны: `games/food_drag.json`, `home_drag.json`, `baby_drag.json` — тот же экран/сервис, меняются `relation_key` / `option_type` и узел карты.  
+Drag-and-drop: `action: "drag_feed"`. Тот же экран/сервис; направление — `direction` в JSON.  
+Еда/детёныш: `related_onto_subject` (3 опции сверху мельче, 2 животных снизу крупнее). Жилище: `subject_onto_related` + `entity_type: home` / `option_type: animal` (2 животных сверху крупнее, 3 дома снизу мельче) — эталон `home_drag.json`.  
+Высоты: `DRAG_BAND_MAJOR` / `DRAG_BAND_MINOR` по числу карточек в ряду. Правила: [`PRODUCT_BRIEF.md`](PRODUCT_BRIEF.md) § layout.  
 Геометрия/хит: `services/drag_feed_layout.py`; раунды: `DragFeedService`. Похвала без озвучки слова ответа (не как в match).  
 Проверка: `python -m unittest tests.test_drag_feed_layout tests.test_drag_feed_service`.
 

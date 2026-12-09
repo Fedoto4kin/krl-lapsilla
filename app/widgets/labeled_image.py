@@ -17,7 +17,7 @@ class LabeledImage(ButtonBehavior, BoxLayout):
     image_scale = NumericProperty(1.0)
 
     def __init__(self, source: str, label: str, font_size: int = 48,
-                 muted=False, **kwargs):
+                 muted=False, label_height=None, **kwargs):
         kwargs.pop("label_offset", None)  # убираем до передачи в super()
         super().__init__(orientation="vertical", **kwargs)
 
@@ -54,13 +54,18 @@ class LabeledImage(ButtonBehavior, BoxLayout):
 
         self.add_widget(img_slot)
 
+        lh = (
+            float(label_height)
+            if label_height is not None
+            else float(font_size) * 1.4
+        )
         self.add_widget(Label(
             text=(label or "").upper(),
             font_size=font_size,
             bold=True,
             color=(0, 0, 0, 1),
             size_hint=(1, None),
-            height=font_size * 1.4
+            height=lh,
         ))
 
         self.bind(image_scale=self._apply_image_scale)

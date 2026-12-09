@@ -178,26 +178,35 @@ UI: карусель-вертушка (карточки по эллипсу, п�
   "entity_type": "animal",
   "option_type": "food",
   "targets_count": 2,
-  "draggables_count": 3
+  "draggables_count": 3,
+  "direction": "related_onto_subject"
 }
 ```
 
 | Поле | Описание |
 |------|----------|
-| `targets_count` | Число мишеней (животных), обычно 2 |
-| `draggables_count` | Число перетаскиваемых (еда): верные пары + дистракторы |
+| `entity_type` | Тип сущностей **мишеней** (низ) |
+| `option_type` | Тип **перетаскиваемых** (верх) |
+| `targets_count` | Число мишеней |
+| `draggables_count` | Число кусков |
+| `direction` | `related_onto_subject` (default: еда/детёныш — 2 животных снизу, 3 опции сверху) \| `subject_onto_related` (жилище: 2 животных сверху, 3 дома снизу) |
 
-Раунд: `targets_count` животных и `draggables_count` опций (канонические пары + дистракторы).  
-Эталоны: `food_drag.json` (`eats`), `home_drag.json` (`home`), `baby_drag.json` (`baby`).
+`mapping` в раунде всегда `target_id → expected_piece_id`.  
+Эталоны: `food_drag.json` / `baby_drag.json` — related→animal; `home_drag.json` — animal→home (`subject_onto_related`, counts 3/2).
 
 Поведение UI (не JSON):
-- опции всегда на `playfield`; дома — деление нижней полосы `foods_band` по индексу (`drag_feed_layout.home_rects_in_band`);
-- хитбокс цели — весь `LabeledImage` (картинка + подпись), сравнение в координатах playfield;
-- верный дроп: парковка справа у подписи; озвучка — только похвала (`hyvin`…), **без** слова ответа (в отличие от match); см. `VOICE_CORRECT_OPTION_WORD` / `correct_drop_audio_steps`.
+- куски сверху, мишени снизу (жест сверху вниз); tray — `drag_feed_layout.home_rects_in_band`;
+- высота полос: `len(ряд)` больше → `UIStyle.DRAG_BAND_MINOR`, меньше → `DRAG_BAND_MAJOR` (не `size_hint_y=1` spacer — нормализация BoxLayout сжимает полосы);
+- хитбокс цели — весь виджет цели (картинка + подпись), сравнение в координатах playfield;
+- верный дроп: парковка у цели; озвучка — только похвала (`hyvin`…), **без** слова ответа (в отличие от match); см. `VOICE_CORRECT_OPTION_WORD` / `correct_drop_audio_steps`.
+
+Сводная таблица правил: [`PRODUCT_BRIEF.md`](PRODUCT_BRIEF.md) § «Правила layout: drag и финалы».
 
 ### Финал секции — `PairReviewScreen`
 
 Один экран, три игры. Общее: раунд ровно из `batch_size` канонических пар; короткий хвост (меньше `batch_size`) отрезается, не переносится; без дистракторов; верное соединение — слово животного, затем слово пары, без похвалы между ними; на время своего слова увеличивается та сторона, которую называют; ошибка — только `ei` / `valehuš` / `hairahuš`. Когда страница собрана, перед перелистыванием звучит то же подтверждение, что в match при верном выборе: одна фраза из `hyvin` / `ka` / `da` / `verno` / `oigie` / `toži` / `moločča`.
+
+Assemble/settle UI: куски сверху, цели снизу; обе полосы `UIStyle.FINISH_BAND_Y`; и куски, и цели позиционируются через `home_rects_in_band` с одним card-chrome (одинаковый размер верх/низ).
 
 ```json
 {
