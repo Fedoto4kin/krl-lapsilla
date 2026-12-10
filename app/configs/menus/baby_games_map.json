@@ -1,6 +1,6 @@
 {
   "id": "baby",
-  "title": "Zvierit da poigazet",
+  "title": "Kenen poiga on?",
   "background_tiles": [
     {"id": "sun", "x": 0.7251, "y": 0.0055, "w": 0.1411, "h": 0.0941},
     {"id": "bird_mirror", "x": 0.2112, "y": 0.1060, "w": 0.1087, "h": 0.0725},
@@ -38,7 +38,7 @@
     },
     {
       "id": "match",
-      "text": "Zvierit da poigazet",
+      "text": "Kenen poiga on?",
       "subtext": "Найди детёныша",
       "icon": "ui/map_nodes/baby_match.png",
       "color": [0.22, 0.54, 0.87, 1],

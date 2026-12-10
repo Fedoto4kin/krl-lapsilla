@@ -19,8 +19,8 @@
       "config": "menus/home_games_map.json"
     },
     {
-      "title": "Zvierit da poigazet",
-      "subtitle": "Животные и детёныши",
+      "title": "Kenen poiga on?",
+      "subtitle": "Чёй детёныш?",
       "ink": [0.78, 0.38, 0.22, 1],
       "icon_big": "animals/hen.png",
       "icon_small": "baby/chick.png",

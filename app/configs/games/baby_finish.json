@@ -1,6 +1,6 @@
 {
   "id": "baby_finish",
-  "title": "Zvierit da poigazet",
+  "title": "Kenen poiga on?",
   "relation_key": "baby",
   "entity_type": "animal",
   "option_type": "baby",

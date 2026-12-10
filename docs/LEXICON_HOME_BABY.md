@@ -57,7 +57,7 @@
 
 ---
 
-## BABY — 5 пар (`Zvierit da poigazet`)
+## BABY — 5 пар (`Kenen poiga on?`)
 
 | id | animal krl | related krl | ru (смысл) | источник | статус |
 |----|------------|-------------|------------|----------|--------|
