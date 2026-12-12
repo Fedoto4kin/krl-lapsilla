@@ -208,7 +208,7 @@ class PairReviewScreen(BaseScreen):
             orientation="vertical",
             padding=[
                 UIStyle.SAFE_SPACE_SIDE,
-                max(float(UIStyle.GRID_PADDING_TOP), UIStyle.nav_content_top()),
+                UIStyle.GRID_PADDING_TOP,
                 UIStyle.SAFE_SPACE_RIGHT,
                 UIStyle.PADDING_MD,
             ],

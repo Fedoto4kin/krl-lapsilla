@@ -159,7 +159,7 @@ class DragFeedScreen(BaseScreen):
             orientation="vertical",
             padding=[
                 UIStyle.SAFE_SPACE_SIDE,
-                max(float(UIStyle.PADDING_MD), UIStyle.nav_content_top()),
+                UIStyle.PADDING_MD,
                 UIStyle.SAFE_SPACE_RIGHT,
                 UIStyle.PADDING_MD,
             ],

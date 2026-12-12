@@ -131,12 +131,7 @@ class MatchGameScreen(BaseScreen):
         self._playfield = root
         layout = BoxLayout(
             orientation="vertical",
-            padding=[
-                UIStyle.PADDING_MD,
-                max(float(UIStyle.PADDING_MD), UIStyle.nav_content_top()),
-                UIStyle.PADDING_MD,
-                UIStyle.PADDING_MD,
-            ],
+            padding=UIStyle.PADDING_MD,
             spacing=UIStyle.SPACING_MD,
             size_hint=(1, 1),
         )
