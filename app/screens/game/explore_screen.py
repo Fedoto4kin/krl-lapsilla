@@ -272,4 +272,4 @@ class ExploreScreen(BaseScreen):
             def leave(*_):
                 app.go_back()
 
-            self.show_next(callback=leave)
+            self.offer_next(leave, auto_after=UIStyle.AUTO_LEAVE_HOLD)

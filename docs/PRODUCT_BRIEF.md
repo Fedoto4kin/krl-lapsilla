@@ -54,7 +54,7 @@
 | Стиль | Doodle-шеврон + акварельная нашивка (`ui/back.png`, `ui/next.png`). Next: слои `next_wash` / `next_arrow`, пульсирует только нашивка |
 | Киоск | Карта узлов по-прежнему с `map_margin_left()` / EdgeTab; стрелки — нет |
 | Hit | Невидимый pad вокруг иконки (`nav_hit_pad`); поле игр ниже hit (`nav_content_top`) |
-| Автовыход | match / drag / assemble / settle и память: пульсирующая Next, тап или ~3 с. Explore ждёт Next |
+| Автовыход | Все игры, включая explore: пульсирующая Next, тап или ~3 с, затем карта |
 
 #### Правила layout: drag и финалы
 

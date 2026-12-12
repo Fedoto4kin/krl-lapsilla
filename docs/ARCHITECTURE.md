@@ -215,7 +215,7 @@ self.service = app.get_service(
 
 ### ExploreScreen
 
-Пары из `ExploreService.get_pairs()`, UI — `FlipCard`. Related type для audio — из `RELATION_MAP`. После всех уникальных флипов — `show_next(go_back)`.
+Пары из `ExploreService.get_pairs()`, UI — `FlipCard`. Related type для audio — из `RELATION_MAP`. После всех уникальных флипов — пульсирующая Next, тап или ~3 с, затем `go_back`.
 
 ### DragFeedScreen
 
