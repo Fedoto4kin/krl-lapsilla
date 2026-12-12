@@ -247,6 +247,113 @@ class TestPark(unittest.TestCase):
         # Still right-biased inside the left column (not mid-body of screen).
         self.assertGreater(lx + park / 2, left_x + col_w * 0.40)
 
+    def _right_slot_target(self, *, n_cols, layer_w, layer_h, side_pad, right_pad, gap):
+        """Rightmost column target with a wide drawing near the screen edge."""
+        content_w = float(layer_w) - float(side_pad) - float(right_pad)
+        col_w = (content_w - float(gap) * (n_cols - 1)) / float(n_cols)
+        col_h = float(layer_h) * 0.40
+        left_x = float(side_pad) + (n_cols - 1) * (col_w + float(gap))
+        left_y = float(layer_h) * 0.12
+        art_w, art_h = col_w * 0.55, col_h * 0.75
+        img = SimpleNamespace(
+            norm_image_size=(art_w, art_h),
+            center_x=left_x + col_w * 0.5,
+            center_y=left_y + col_h * 0.55,
+        )
+        return SimpleNamespace(
+            _img=img, x=left_x, y=left_y, width=col_w, height=col_h
+        )
+
+    def _assert_right_of_feet_park(self, target, layer_w, layer_h):
+        tx, ty, tw, th = illustration_park_rect(target)
+        (lx, ly), park = resolve_park_pos(
+            target,
+            park_frac=float(UIStyle.PARK_FRAC),
+            park_min=float(UIStyle.PARK_SIZE_MIN),
+            park_max=float(UIStyle.PARK_SIZE_MAX),
+            frac_x=float(UIStyle.PARK_FRAC_X),
+            frac_y=float(UIStyle.PARK_FRAC_Y),
+            layer_w=layer_w,
+            layer_h=layer_h,
+            edge_margin=float(UIStyle.PARK_EDGE_MARGIN),
+        )
+        cx = lx + park / 2
+        # Must stay on-screen and right-biased — not shoved to mid-body by clamp.
+        self.assertGreaterEqual(lx, float(UIStyle.PARK_EDGE_MARGIN) - 0.05)
+        self.assertLessEqual(
+            lx + park, float(layer_w) - float(UIStyle.PARK_EDGE_MARGIN) + 0.05
+        )
+        self.assertGreater(cx, tx + tw * 0.55)
+        self.assertAlmostEqual(
+            cx, tx + tw * float(UIStyle.PARK_FRAC_X), delta=max(8.0, tw * 0.08)
+        )
+        self.assertAlmostEqual(
+            ly + park / 2,
+            ty + th * float(UIStyle.PARK_FRAC_Y),
+            delta=max(8.0, th * 0.08),
+        )
+
+    def test_right_of_two_slots_kiosk_keeps_feet_anchor(self):
+        for layer_w, layer_h in ((1920.0, 1080.0), (2560.0, 1440.0)):
+            target = self._right_slot_target(
+                n_cols=2,
+                layer_w=layer_w,
+                layer_h=layer_h,
+                side_pad=float(UIStyle.SAFE_SPACE_SIDE),
+                right_pad=float(UIStyle.SAFE_SPACE_RIGHT),
+                gap=float(UIStyle.SPACING_LG),
+            )
+            with self.subTest(size=(layer_w, layer_h)):
+                self._assert_right_of_feet_park(target, layer_w, layer_h)
+
+    def test_right_of_three_slots_kiosk_keeps_feet_anchor(self):
+        for layer_w, layer_h in ((1920.0, 1080.0), (2560.0, 1440.0)):
+            target = self._right_slot_target(
+                n_cols=3,
+                layer_w=layer_w,
+                layer_h=layer_h,
+                side_pad=float(UIStyle.SAFE_SPACE_SIDE),
+                right_pad=float(UIStyle.SAFE_SPACE_RIGHT),
+                gap=float(UIStyle.SPACING_LG),
+            )
+            with self.subTest(size=(layer_w, layer_h)):
+                self._assert_right_of_feet_park(target, layer_w, layer_h)
+
+    def test_right_slot_shrinks_instead_of_shifting_when_tight(self):
+        """Tiny right pad: old clamp slid park left; now shrink keeps frac_x."""
+        layer_w, layer_h = 800.0, 600.0
+        # Slot flush to the right margin — preferred 0.70 anchor would overflow.
+        col_w, col_h = 180.0, 260.0
+        left_x = layer_w - 40.0 - col_w
+        left_y = 80.0
+        art_w, art_h = 140.0, 200.0
+        img = SimpleNamespace(
+            norm_image_size=(art_w, art_h),
+            center_x=left_x + col_w * 0.5,
+            center_y=left_y + col_h * 0.55,
+        )
+        target = SimpleNamespace(
+            _img=img, x=left_x, y=left_y, width=col_w, height=col_h
+        )
+        tx, _, tw, _ = illustration_park_rect(target)
+        (lx, _), park = resolve_park_pos(
+            target,
+            park_frac=0.42,
+            park_min=40.0,
+            park_max=280.0,
+            frac_x=0.70,
+            frac_y=0.22,
+            layer_w=layer_w,
+            layer_h=layer_h,
+            edge_margin=40.0,
+        )
+        cx = lx + park / 2
+        self.assertGreater(cx, tx + tw * 0.55)
+        self.assertAlmostEqual(cx, tx + tw * 0.70, delta=max(6.0, tw * 0.10))
+        # Must have shrunk below the uncapped frac size to keep the anchor.
+        uncapped = min(art_w, art_h) * 0.42
+        self.assertLess(park, uncapped + 0.05)
+
 
 class TestShouldSync(unittest.TestCase):
     def test_blocks_drag_and_placed(self):

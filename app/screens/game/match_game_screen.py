@@ -131,7 +131,12 @@ class MatchGameScreen(BaseScreen):
         self._playfield = root
         layout = BoxLayout(
             orientation="vertical",
-            padding=UIStyle.PADDING_MD,
+            padding=[
+                UIStyle.SAFE_SPACE_SIDE,
+                UIStyle.PADDING_MD,
+                UIStyle.SAFE_SPACE_RIGHT,
+                UIStyle.PADDING_MD,
+            ],
             spacing=UIStyle.SPACING_MD,
             size_hint=(1, 1),
         )
@@ -207,6 +212,8 @@ class MatchGameScreen(BaseScreen):
             return
         row.spacing = gap
         row.size = (n * card_w + (n - 1) * gap, card_h)
+        # FloatLayout under Screen uses baked absolute pos (include band.x/y),
+        # same playfield-space model as drag_feed homes — do not switch to local 0.
         row.pos = (
             band.x + (band_w - row.width) * 0.5,
             band.y + (band_h - row.height) * 0.5,

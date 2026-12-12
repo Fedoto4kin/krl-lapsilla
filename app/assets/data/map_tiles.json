@@ -66,6 +66,13 @@
       "src_px": 88
     },
     {
+      "id": "tracks_mirror",
+      "image": "assets/images/common/map_tiles/tracks_mirror.png",
+      "motif_side": "left",
+      "near": "forest",
+      "src_px": 88
+    },
+    {
       "id": "hill_shore",
       "image": "assets/images/common/map_tiles/hill_shore.png",
       "motif_side": "right",

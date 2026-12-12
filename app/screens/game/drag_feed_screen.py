@@ -330,9 +330,10 @@ class DragFeedScreen(BaseScreen):
         card.placed = True
         self._fed.add(animal_id)
         target = self._targets[animal_id]
+        # Shrink before park: resolve_park_pos uses unscaled illustration bounds.
+        self._clear_hover()
 
         def after_park():
-            self._clear_hover()
             self._feedback_correct_piece(card)
 
         card.park_at(target, on_complete=after_park)

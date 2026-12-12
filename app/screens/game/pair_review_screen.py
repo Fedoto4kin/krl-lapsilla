@@ -609,6 +609,8 @@ class PairReviewScreen(BaseScreen):
         self.input_locked = True
         self._stop_audio()
         slot = self._slot_by_animal[animal_id]
+        # Drop handler already cleared hover; keep unscaled bounds for park_at.
+        self._clear_hover()
 
         def after_park():
             if not self.round_running:
@@ -665,6 +667,8 @@ class PairReviewScreen(BaseScreen):
         self.input_locked = True
         slot = self._slot_by_animal[animal_id]
         related_id = self._mapping[animal_id]
+        # Drop handler already cleared hover; keep unscaled bounds for park_at.
+        self._clear_hover()
 
         def after_park():
             if not self.round_running:

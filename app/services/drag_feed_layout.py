@@ -201,6 +201,21 @@ def clamp_park_pos(
     )
 
 
+def _park_fits_playfield(
+    lx: float,
+    ly: float,
+    park: float,
+    layer_w: float,
+    layer_h: float,
+    margin: float,
+    *,
+    epsilon: float = 0.5,
+) -> bool:
+    """True when preferred bottom-left survives playfield clamp without a shift."""
+    cx, cy = clamp_park_pos(lx, ly, park, layer_w, layer_h, margin=margin)
+    return abs(cx - float(lx)) <= epsilon and abs(cy - float(ly)) <= epsilon
+
+
 def resolve_park_pos(
     target: Any,
     *,
@@ -218,6 +233,9 @@ def resolve_park_pos(
 
     Right-of-feet on the drawing, but never spill into the next 3-up column —
     the left settle/drag slot was the usual failure (icon hung into middle).
+
+    Near the playfield right edge, shrink the icon before shifting the anchor
+    left (old clamp shoved the rightmost 3-к-3 park to mid-body).
     """
     tx, ty, tw, th = illustration_park_rect(target)
     wx, wy, ww, wh = widget_playfield_rect(target)
@@ -232,26 +250,31 @@ def resolve_park_pos(
     slot_cap = min(float(ww), float(wh)) * float(slot_frac)
     if slot_cap > 1.0:
         park = min(park, slot_cap)
-    lx, ly = park_anchor_on_target(
-        tx,
-        ty,
-        tw,
-        th,
-        park_size=park,
-        frac_x=float(frac_x),
-        frac_y=float(frac_y),
-    )
-    # Prefer art bounds when the icon fits; always keep inside the slot card.
-    lx, ly = clamp_park_to_rect(lx, ly, park, (tx, ty, tw, th))
-    lx, ly = clamp_park_to_rect(lx, ly, park, (wx, wy, ww, wh))
-    lx, ly = clamp_park_pos(
-        lx,
-        ly,
-        park,
-        max(float(layer_w), 1.0),
-        max(float(layer_h), 1.0),
-        margin=float(edge_margin),
-    )
+
+    layer_w = max(float(layer_w), 1.0)
+    layer_h = max(float(layer_h), 1.0)
+    margin = float(edge_margin)
+    min_park = float(park_min)
+    fx, fy = float(frac_x), float(frac_y)
+    art = (tx, ty, tw, th)
+    slot = (wx, wy, ww, wh)
+
+    def _anchor_clamped(size: float) -> Point:
+        ax, ay = park_anchor_on_target(
+            tx, ty, tw, th, park_size=size, frac_x=fx, frac_y=fy
+        )
+        ax, ay = clamp_park_to_rect(ax, ay, size, art)
+        return clamp_park_to_rect(ax, ay, size, slot)
+
+    lx, ly = _anchor_clamped(park)
+    # Prefer a smaller icon over sliding the right-of-feet anchor left/up.
+    while park > min_park + 0.5 and not _park_fits_playfield(
+        lx, ly, park, layer_w, layer_h, margin
+    ):
+        park = max(min_park, park - max(2.0, park * 0.08))
+        lx, ly = _anchor_clamped(park)
+
+    lx, ly = clamp_park_pos(lx, ly, park, layer_w, layer_h, margin=margin)
     return (lx, ly), park
 
 

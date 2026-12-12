@@ -27,6 +27,9 @@ class FlipCard(FloatLayout, ButtonBehavior):
                  back_image: str, back_label: str,
                  front_muted=False, back_muted=False, **kwargs):
         super().__init__(**kwargs)
+        # Touch-up after grab can arrive in window coords (Screen RelativeLayout);
+        # fire release without a second local collide (same as ThemeCard / MapNode).
+        self.always_release = True
         self.is_flipped = False
         self.is_animating = False
         self.tap_handler = None
