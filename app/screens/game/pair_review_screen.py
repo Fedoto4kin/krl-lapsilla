@@ -208,7 +208,7 @@ class PairReviewScreen(BaseScreen):
             orientation="vertical",
             padding=[
                 UIStyle.SAFE_SPACE_SIDE,
-                UIStyle.GRID_PADDING_TOP,
+                max(float(UIStyle.GRID_PADDING_TOP), UIStyle.nav_content_top()),
                 UIStyle.SAFE_SPACE_RIGHT,
                 UIStyle.PADDING_MD,
             ],
@@ -746,12 +746,19 @@ class PairReviewScreen(BaseScreen):
         if not self.round_running:
             return
         self.input_locked = True
-        after = (
-            self._offer_memory_next
-            if self._mode == MODE_MEMORY
-            else self._next_round
-        )
+        if self._mode == MODE_MEMORY:
+            after = self._offer_memory_next
+        elif not self._has_more_pages():
+            after = self._leave_after_hold
+        else:
+            after = self._next_round
         self._play_steps(page_done_audio_steps(), after)
+
+    def _leave_after_hold(self, *_):
+        """Last assemble/settle page: tap Next or wait, then the map."""
+        if not self.round_running:
+            return
+        self.offer_next(self._next_round, auto_after=UIStyle.AUTO_LEAVE_HOLD)
 
     def _has_more_pages(self):
         pages = getattr(self.service, "_pages", None) or []
@@ -763,7 +770,7 @@ class PairReviewScreen(BaseScreen):
             return
         app = App.get_running_app()
         if self._has_more_pages():
-            self.show_next(callback=self._next_round)
+            self.offer_next(self._next_round, auto_after=UIStyle.AUTO_LEAVE_HOLD)
             return
         app.mark_progress_done()
 
@@ -772,7 +779,7 @@ class PairReviewScreen(BaseScreen):
             self.hide_next()
             app.go_back()
 
-        self.show_next(callback=leave)
+        self.offer_next(leave, auto_after=UIStyle.AUTO_LEAVE_HOLD)
 
     def _next_round(self, *_):
         self.round_running = False

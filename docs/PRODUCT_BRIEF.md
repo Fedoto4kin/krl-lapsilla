@@ -50,10 +50,11 @@
 
 | Решение | Деталь |
 |---------|--------|
-| Позиция | Боковые gutters на **средней высоте** (`NAV_CENTER_Y`), не верхние углы |
-| Стиль | Doodle-шеврон + мягкая акварельная нашивка (`ui/back.png`, `ui/next.png`); рефы `art_refs/ui_nav_*` |
-| Киоск | Левый Back сдвигается на `map_margin_left()` / EdgeTab shell |
-| Hit | Невидимый pad вокруг иконки (`nav_hit_pad`); Next только через `show_next` |
+| Позиция | **Верхние углы** (`nav_y`); Back без inset язычка — язычок лаунчера по центру слева |
+| Стиль | Doodle-шеврон + акварельная нашивка (`ui/back.png`, `ui/next.png`). Next: слои `next_wash` / `next_arrow`, пульсирует только нашивка |
+| Киоск | Карта узлов по-прежнему с `map_margin_left()` / EdgeTab; стрелки — нет |
+| Hit | Невидимый pad вокруг иконки (`nav_hit_pad`); поле игр ниже hit (`nav_content_top`) |
+| Автовыход | match / drag / assemble / settle и память: пульсирующая Next, тап или ~3 с. Explore ждёт Next |
 
 #### Правила layout: drag и финалы
 

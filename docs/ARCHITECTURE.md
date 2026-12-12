@@ -156,7 +156,7 @@ main_menu                    # configs/menus/main_menu.json
 ### BackButton / NextButton
 
 - `BackButton` → всегда `go_back()`; `NextButton` скрыт по умолчанию (`show_next` / `hide_next`)
-- Позиция: **mid-side** gutters (`UIStyle.NAV_CENTER_Y`); слева `nav_left_x()` учитывает `map_margin_left()` под EdgeTab киоска
+- Позиция: **верхние углы** (`UIStyle.nav_y`); `nav_left_x()` — только край, без inset EdgeTab (язычок по центру слева). Карта узлов по-прежнему с `map_margin_left()`
 - Ассет: doodle-шеврон на акварельной нашивке (`ui/back.png` / `next.png`); hit шире картинки (`nav_hit_pad`)
 - Explore показывает Next после просмотра всех карточек
 

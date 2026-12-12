@@ -108,7 +108,7 @@ class ExploreScreen(BaseScreen):
             spacing=[0, 0],
             padding=[
                 UIStyle.GRID_PADDING_SIDE,
-                UIStyle.GRID_PADDING_TOP,
+                max(float(UIStyle.GRID_PADDING_TOP), UIStyle.nav_content_top()),
                 UIStyle.GRID_PADDING_SIDE,
                 UIStyle.GRID_PADDING_SIDE,
             ],
@@ -116,6 +116,12 @@ class ExploreScreen(BaseScreen):
         )
 
         def sync_grid(*_):
+            grid.padding = [
+                UIStyle.GRID_PADDING_SIDE,
+                max(float(UIStyle.GRID_PADDING_TOP), UIStyle.nav_content_top()),
+                UIStyle.GRID_PADDING_SIDE,
+                UIStyle.GRID_PADDING_SIDE,
+            ]
             side_pad = UIStyle.GRID_PADDING_SIDE * 2
             max_w = UIStyle.CARD_WIDTH_MAX * col_units + side_pad
             grid.width = min(host.width, max_w) if host.width else max_w

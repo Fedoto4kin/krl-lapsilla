@@ -71,8 +71,7 @@ class UIStyle:
     NAV_SIDE_FRAC = 0.11
     NAV_SIDE_MIN = dp(48)
     NAV_SIDE_MAX = dp(128)
-    # Mid-side gutters (не верхние углы): центр по вертикали, отступ от края.
-    NAV_CENTER_Y = 0.50
+    # Верхние углы: отступ от края. Язычок лаунчера — середина левого края, не здесь.
     NAV_EDGE_FRAC = 0.015
     NAV_EDGE_MIN = dp(8)
     NAV_EDGE_MAX = dp(28)
@@ -118,6 +117,8 @@ class UIStyle:
     MATCH_WRONG_HOLD = 0.9
     MATCH_SUBJECT_ENLARGE_SCALE = 1.22
     MATCH_SUBJECT_ENLARGE_DURATION = 0.28
+    # После похвалы: пульсирующая Next, тап или автопереход (не между раундами).
+    AUTO_LEAVE_HOLD = 3.0
 
     # explore
     EXPLORE_ENLARGE_SCALE = 1.2
@@ -214,22 +215,29 @@ class UIStyle:
         return cls.nav_side() * cls.NAV_HIT_PAD_FRAC
 
     @classmethod
+    def nav_content_top(cls):
+        """Top inset so playfields stay below the arrow hit box."""
+        return (
+            float(cls.nav_edge_pad())
+            + float(cls.nav_side())
+            + float(cls.nav_hit_pad())
+        )
+
+    @classmethod
     def memory_grid_padding(cls):
-        """Outer air for the baby memory grid (clears mid-side nav)."""
+        """Outer air for the baby memory grid; top also clears the arrows."""
         pad = cls.fit(
             cls.MEMORY_PAD_FRAC,
             min_size=cls.MEMORY_PAD_MIN,
             max_size=cls.MEMORY_PAD_MAX,
         )
-        top = max(pad, float(cls.GRID_PADDING_TOP))
+        top = max(pad, float(cls.GRID_PADDING_TOP), cls.nav_content_top())
         return [pad, top, pad, pad]
 
     @classmethod
     def nav_left_x(cls, parent_width=None):
-        """Left Back x; clears kiosk shell EdgeTab when KRL_KIOSK=1."""
-        from runtime_settings import map_margin_left
-
-        return float(map_margin_left()) + float(cls.nav_edge_pad())
+        """Left Back x. Top corner — no EdgeTab inset (tab sits mid-left)."""
+        return float(cls.nav_edge_pad())
 
     @classmethod
     def nav_right_x(cls, parent_width):
@@ -237,8 +245,9 @@ class UIStyle:
 
     @classmethod
     def nav_y(cls, parent_height):
+        """Kivy y of the top-corner arrows (origin is the bottom)."""
         side = float(cls.nav_side())
-        return float(parent_height) * float(cls.NAV_CENTER_Y) - side * 0.5
+        return float(parent_height) - side - float(cls.nav_edge_pad())
 
     @classmethod
     def lock_metrics(cls, radius=None):

@@ -159,7 +159,7 @@ class DragFeedScreen(BaseScreen):
             orientation="vertical",
             padding=[
                 UIStyle.SAFE_SPACE_SIDE,
-                UIStyle.PADDING_MD,
+                max(float(UIStyle.PADDING_MD), UIStyle.nav_content_top()),
                 UIStyle.SAFE_SPACE_RIGHT,
                 UIStyle.PADDING_MD,
             ],
@@ -373,9 +373,20 @@ class DragFeedScreen(BaseScreen):
         )
 
     def _round_complete(self):
+        if self._is_last_round():
+            self.offer_next(self._next_round, auto_after=UIStyle.AUTO_LEAVE_HOLD)
+            return
         self._hold_ev = Clock.schedule_once(
             self._next_round, UIStyle.MATCH_CORRECT_HOLD
         )
+
+    def _is_last_round(self):
+        service = self.service
+        if service is None:
+            return False
+        done = getattr(service, "_rounds_done", 0)
+        total = getattr(service, "_total_rounds", 0)
+        return total > 0 and done >= total
 
     def _next_round(self, *_):
         self._hold_ev = None

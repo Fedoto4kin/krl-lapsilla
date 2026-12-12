@@ -131,7 +131,12 @@ class MatchGameScreen(BaseScreen):
         self._playfield = root
         layout = BoxLayout(
             orientation="vertical",
-            padding=UIStyle.PADDING_MD,
+            padding=[
+                UIStyle.PADDING_MD,
+                max(float(UIStyle.PADDING_MD), UIStyle.nav_content_top()),
+                UIStyle.PADDING_MD,
+                UIStyle.PADDING_MD,
+            ],
             spacing=UIStyle.SPACING_MD,
             size_hint=(1, 1),
         )
@@ -308,12 +313,25 @@ class MatchGameScreen(BaseScreen):
             return
 
         def go_next(*_):
-            if self.round_running:
-                self._hold_ev = Clock.schedule_once(self._next_round, 0.25)
+            if not self.round_running:
+                return
+            if self._is_last_round():
+                self.offer_next(
+                    self._next_round, auto_after=UIStyle.AUTO_LEAVE_HOLD
+                )
+                return
+            self._hold_ev = Clock.schedule_once(self._next_round, 0.25)
 
         play_random_phrase_or_skip(
             self._audio(), self.CORRECT_PHRASES, go_next, skip=0
         )
+
+    def _is_last_round(self):
+        service = self.service
+        if service is None:
+            return False
+        sequence = getattr(service, "sequence", None) or []
+        return bool(sequence) and service.index >= len(sequence)
 
     def _feedback_wrong(self, card: MatchOptionCard, chosen_key: str):
         """Mark → "нет" at once → flip to the partner of the chosen card."""

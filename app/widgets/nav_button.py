@@ -7,11 +7,11 @@ from widgets.ui_style import UIStyle
 
 
 class NavButton(ButtonBehavior, Widget):
-    """Mid-side doodle+wash back/next control (left or right gutter)."""
+    """Top-corner doodle+wash back/next control (left or right)."""
 
     def __init__(self, source: str, edge: str = "left", **kwargs):
         kwargs.setdefault("size_hint", (None, None))
-        # pos_hint fights explicit mid-side layout — ignore if passed.
+        # pos_hint fights explicit corner layout — ignore if passed.
         kwargs.pop("pos_hint", None)
         super().__init__(**kwargs)
         if edge not in ("left", "right"):
