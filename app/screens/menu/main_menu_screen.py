@@ -1,6 +1,7 @@
 from kivy.app import App
 
 from paths import load_config
+from runtime_settings import KRL_KIOSK
 from screens.base.base_screen import BaseScreen
 from widgets.pilot_tool_button import PilotToolButton
 from widgets.theme_carousel import ThemeCarousel
@@ -34,7 +35,10 @@ class MainMenuScreen(BaseScreen):
             self._carousel.angle = saved
 
     def _add_pilot_tools(self):
-        """Temporary pilot controls; later → hidden gesture / admin panel."""
+        """Temporary pilot controls; later → hidden gesture / admin panel.
+
+        Demo/robot button only on kiosk (M1). Reset stays for all builds for now.
+        """
         if self._pilot_tools is not None:
             return
         reset_btn = PilotToolButton(
@@ -44,14 +48,17 @@ class MainMenuScreen(BaseScreen):
             spin_on_press=True,
             pos_hint={"x": 0.02, "top": 0.98},
         )
-        demo_btn = PilotToolButton(
-            image="assets/images/ui/demo_robot.png",
-            on_press_cb=self._on_start_demo,
-            pos_hint={"right": 0.98, "top": 0.98},
-        )
         self.add_widget(reset_btn)
-        self.add_widget(demo_btn)
-        self._pilot_tools = (reset_btn, demo_btn)
+        tools = [reset_btn]
+        if KRL_KIOSK:
+            demo_btn = PilotToolButton(
+                image="assets/images/ui/demo_robot.png",
+                on_press_cb=self._on_start_demo,
+                pos_hint={"right": 0.98, "top": 0.98},
+            )
+            self.add_widget(demo_btn)
+            tools.append(demo_btn)
+        self._pilot_tools = tuple(tools)
 
     def _on_reset_progress(self):
         app = App.get_running_app()

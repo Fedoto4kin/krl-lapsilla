@@ -1,4 +1,4 @@
-"""Kiosk attract screen: title, attributions+QR, tap to enter."""
+"""Welcome / attract screen: title, optional kiosk attributions, tap to enter."""
 
 from kivy.app import App
 from kivy.clock import Clock
@@ -7,6 +7,7 @@ from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.label import Label
 from kivy.uix.widget import Widget
 
+from runtime_settings import KRL_KIOSK
 from screens.base.base_screen import BaseScreen
 from widgets.attribution_panel import AttributionPanel
 from widgets.intro_motifs import IntroMotifs
@@ -16,6 +17,8 @@ from widgets.ui_style import UIStyle
 
 _TEAL = (0.12, 0.52, 0.48, 1)
 _SUBTITLE = (0.35, 0.38, 0.42, 1)
+_CTA_KIOSK = "Коснитесь экрана"
+_CTA_APP = "Нажмите, чтобы начать"
 
 
 class IntroScreen(BaseScreen):
@@ -72,7 +75,7 @@ class IntroScreen(BaseScreen):
         )
         self._gap_sub = Widget(size_hint=(1, None))
         self._cta = Label(
-            text="Коснитесь экрана",
+            text=_CTA_KIOSK if KRL_KIOSK else _CTA_APP,
             color=_TEAL,
             bold=True,
             halign="center",
@@ -96,7 +99,8 @@ class IntroScreen(BaseScreen):
         self.add_widget(self._motifs)
         self.add_widget(col)
         self._motifs.start()
-        self.add_widget(AttributionPanel())
+        if KRL_KIOSK:
+            self.add_widget(AttributionPanel())
         self.bind(size=self._layout_hero)
         Clock.schedule_once(lambda *_: self._layout_hero(), 0)
 

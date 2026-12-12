@@ -17,7 +17,7 @@ from kivy.uix.widget import Widget
 from PIL import Image as PILImage
 
 from paths import asset_path, load_data
-from runtime_settings import map_margin_left
+from runtime_settings import KRL_KIOSK, map_margin_left
 from widgets.attribution_panel import band_top
 from widgets.ui_style import UIStyle
 
@@ -32,12 +32,13 @@ _TEXTURES = {}
 # sway_y (доля высоты), period_y, phase_y.
 # Деревья и холм с водой качаются слабее. Оси не синхронны.
 _GROUND = (
+    ("tracks_mirror", 0.07, 0.27, 0.06, 0.014, 15.0, 0.6, 0.006, 21.0, 1.1),
     ("pines_pair", 0.09, 0.49, 0.19, 0.006, 18.0, 0.4, 0.005, 11.0, 1.8),
     ("pines_hill", 0.80, 0.69, 0.18, 0.005, 22.0, 1.3, 0.004, 14.0, 0.2),
     ("deer", 0.78, 0.32, 0.14, 0.012, 16.0, 2.2, 0.011, 9.0, 2.8),
     ("deer_mirror", 0.96, 0.236, 0.147, 0.012, 17.0, 0.4, 0.011, 10.5, 1.1),
     ("tracks", 0.94, 0.56, 0.08, 0.014, 15.0, 0.6, 0.006, 21.0, 1.1),
-    ("hill_water", 0.30, 0.21, 0.24, 0.004, 26.0, 0.7, 0.003, 19.0, 1.4),
+    ("hill_water", 0.30, 0.21, 0.24, 0.007, 26.0, 0.7, 0.003, 19.0, 1.4),
     ("fish_mirror", 0.39, 0.18, 0.11, 0.022, 13.0, 1.7, 0.014, 7.5, 0.5),
 )
 # Пустота под копытами в квадрате оленя: ниже этой доли чернил нет.
@@ -116,6 +117,10 @@ class IntroMotifs(Widget):
             image = self._image(asset_path(spec["image"]))
             self._ground.append((tile_id, image, *spec_row[1:]))
 
+        sun = catalog.get("sun")
+        self._sun = self._image(asset_path(sun["image"])) if sun else None
+        self._moon = self._image(asset_path("assets/images/ui/intro_moon.png"))
+        # Птицы после неба — поверх земли, солнца и месяца.
         self._birds = []
         for tile_id, edge in (("bird", "left"), ("bird_mirror", "right")):
             spec = catalog.get(tile_id)
@@ -126,9 +131,6 @@ class IntroMotifs(Widget):
                 "edge": edge,
                 "mode": "idle",
             })
-        sun = catalog.get("sun")
-        self._sun = self._image(asset_path(sun["image"])) if sun else None
-        self._moon = self._image(asset_path("assets/images/ui/intro_moon.png"))
         self._clock = None
         self._t0 = None
         self.bind(pos=self._place, size=self._place)
@@ -175,8 +177,10 @@ class IntroMotifs(Widget):
         )
 
     def _above_band(self):
-        """Ниже этой линии копыта заходят на информационную рамку."""
+        """Ниже этой линии копыта заходят на информационную рамку (киоск)."""
         clearance = float(UIStyle.BORDER_WIDTH) + dp(2)
+        if not KRL_KIOSK:
+            return float(UIStyle.PADDING_MD) - self.y + clearance
         return band_top() - self.y + clearance
 
     def _place(self, *_args):

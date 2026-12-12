@@ -144,7 +144,8 @@ class GameApp(App):
         self.audio = AudioService(ASSETS_DIR)
         progress_path = os.path.join(self.user_data_dir, "map_progress.json")
         self.progress = ProgressService(progress_path)
-        self.demo = DemoController(self)
+        # Demo/robot is kiosk-only (web/android: no controller, no badge).
+        self.demo = DemoController(self) if KRL_KIOSK else None
         self.idle = IdleService(
             self,
             enabled=KRL_IDLE,
@@ -154,13 +155,14 @@ class GameApp(App):
 
         self.nav = NavigationStack()
         self.sm = ScreenManager(size_hint=(1, 1))
-        start = self.attract_home_screen()
+        # Cold start: intro on every build (empty nav). go_home/idle use
+        # attract_home_screen() — intro only on kiosk, else main_menu.
+        start = "intro"
         self.nav.reset(start)
 
         Window.clearcolor = (1, 1, 1, 1)
 
-        # First added screen becomes current immediately. Put the real
-        # start first so a non-kiosk launch does not flash intro.
+        # First added screen becomes current immediately; put intro first.
         ordered = sorted(
             _SCREENS, key=lambda pair: 0 if pair[1] == start else 1
         )
@@ -170,8 +172,9 @@ class GameApp(App):
 
         root = FloatLayout(size_hint=(1, 1))
         root.add_widget(self.sm)
-        self.demo_badge = DemoBadge()
-        root.add_widget(self.demo_badge)
+        if KRL_KIOSK:
+            self.demo_badge = DemoBadge()
+            root.add_widget(self.demo_badge)
         self._root_layout = root
 
         def _fit(*_):
@@ -303,7 +306,10 @@ class GameApp(App):
             self.idle.bump()
 
     def attract_home_screen(self) -> str:
-        """Idle / cold-start root: intro on kiosk, carousel otherwise."""
+        """Idle / go_home root: intro screensaver on kiosk, carousel otherwise.
+
+        Cold start always opens intro (see build); this is only for return home.
+        """
         return "intro" if KRL_KIOSK else "main_menu"
 
     def go_home(self):
