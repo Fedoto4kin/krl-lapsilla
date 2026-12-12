@@ -124,6 +124,12 @@ class UIStyle:
     EXPLORE_ENLARGE_DURATION = 0.12
     EXPLORE_FLIP_PAUSE = 0.12
 
+    # Memory finale: air around the grid; only a little between cards.
+    MEMORY_PAD_FRAC = 0.10
+    MEMORY_PAD_MIN = dp(48)
+    MEMORY_PAD_MAX = dp(160)
+    MEMORY_GAP = dp(14)
+
     @staticmethod
     def fit(fraction, *, min_size=None, max_size=None, axis="width"):
         """Длина как доля Window; опциональные clamp в dp/sp.
@@ -206,6 +212,17 @@ class UIStyle:
     @classmethod
     def nav_hit_pad(cls):
         return cls.nav_side() * cls.NAV_HIT_PAD_FRAC
+
+    @classmethod
+    def memory_grid_padding(cls):
+        """Outer air for the baby memory grid (clears mid-side nav)."""
+        pad = cls.fit(
+            cls.MEMORY_PAD_FRAC,
+            min_size=cls.MEMORY_PAD_MIN,
+            max_size=cls.MEMORY_PAD_MAX,
+        )
+        top = max(pad, float(cls.GRID_PADDING_TOP))
+        return [pad, top, pad, pad]
 
     @classmethod
     def nav_left_x(cls, parent_width=None):

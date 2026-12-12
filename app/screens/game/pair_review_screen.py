@@ -427,14 +427,12 @@ class PairReviewScreen(BaseScreen):
         cols = 3 if len(cards) >= 5 else 2
         grid = GridLayout(
             cols=cols,
-            spacing=UIStyle.GRID_SPACING,
-            padding=[
-                UIStyle.GRID_PADDING_SIDE,
-                UIStyle.GRID_PADDING_TOP,
-                UIStyle.GRID_PADDING_SIDE,
-                UIStyle.GRID_PADDING_SIDE,
-            ],
+            spacing=float(UIStyle.MEMORY_GAP),
+            padding=UIStyle.memory_grid_padding(),
             size_hint=(1, 1),
+        )
+        grid.bind(
+            size=lambda *_: setattr(grid, "padding", UIStyle.memory_grid_padding())
         )
         entity_type = self.game_config["entity_type"]
         option_type = self.game_config["option_type"]
