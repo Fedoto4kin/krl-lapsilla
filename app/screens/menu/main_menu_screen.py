@@ -90,6 +90,7 @@ class MainMenuScreen(BaseScreen):
         app = App.get_running_app()
         if app is not None:
             app.reset_progress()
+        self._refresh_theme_marks()
 
     def _on_start_demo(self):
         app = App.get_running_app()

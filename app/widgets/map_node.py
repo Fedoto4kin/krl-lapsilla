@@ -2,7 +2,7 @@ from io import BytesIO
 
 from kivy.animation import Animation
 from kivy.core.image import Image as CoreImage
-from kivy.graphics import Color, Ellipse, Line
+from kivy.graphics import Color, Ellipse, Line, Rectangle
 from kivy.metrics import dp
 from kivy.properties import BooleanProperty, NumericProperty
 from kivy.uix.behaviors import ButtonBehavior
@@ -10,8 +10,8 @@ from kivy.uix.floatlayout import FloatLayout
 from kivy.uix.image import Image
 from PIL import Image as PILImage
 
-from services.progress_service import STATUS_COLORS, STATUS_DONE
 from widgets.ui_style import UIStyle
+from widgets.yes_mark import YES_MARK_RGB, yes_mark_texture
 
 _DISABLED_WASH = [0.65, 0.65, 0.65, 1]
 # path -> {"color": texture, "gray": texture}
@@ -42,7 +42,7 @@ def _icon_textures(path: str) -> dict[str, object]:
 
 
 class MapNode(ButtonBehavior, FloatLayout):
-    """Trail node: soft wash; invite = colour wave; done = green rim + ✓."""
+    """Trail node: soft wash; invite = colour wave; done = green rim + yes.svg."""
 
     invite = BooleanProperty(False)
     invite_wave = NumericProperty(0.0)
@@ -138,8 +138,12 @@ class MapNode(ButtonBehavior, FloatLayout):
                 width=UIStyle.BORDER_WIDTH,
             )
             self._lock_arch = Line(points=[0, 0, 0, 0], width=UIStyle.BORDER_WIDTH)
-            self._check_color = Color(0.28, 0.62, 0.38, 0)
-            self._check = Line(points=[0, 0, 0, 0], width=UIStyle.BORDER_WIDTH)
+            self._check_color = Color(1, 1, 1, 0)
+            self._check = Rectangle(
+                texture=yes_mark_texture(),
+                pos=(0, 0),
+                size=(0, 0),
+            )
 
         self._gfx_ready = True
         self._draw()
@@ -226,8 +230,7 @@ class MapNode(ButtonBehavior, FloatLayout):
         self._rim.circle = (cx, cy, r - dp(0.5))
         show_done = bool(self.done and self.enabled)
         if show_done:
-            gr, gg, gb = STATUS_COLORS[STATUS_DONE][:3]
-            self._rim_color.rgba = (gr, gg, gb, 0.95)
+            self._rim_color.rgba = (*YES_MARK_RGB, 1)
             self._rim.width = max(dp(2.5), r * 0.035)
         else:
             self._rim_color.rgba = (0.62, 0.62, 0.66, 0.95)
@@ -256,18 +259,14 @@ class MapNode(ButtonBehavior, FloatLayout):
             self._lock_arch.width = UIStyle.BORDER_WIDTH
 
         if show_done:
-            gr, gg, gb = STATUS_COLORS[STATUS_DONE][:3]
-            s = max(dp(6), r * 0.22)
-            # Bottom-right of the rim, not centred on the icon.
-            ox = cx + r * 0.52
-            oy = cy - r * 0.52
-            self._check_color.rgba = (gr, gg, gb, 1)
-            self._check.points = [
-                ox - s * 0.55, oy,
-                ox - s * 0.1, oy - s * 0.45,
-                ox + s * 0.65, oy + s * 0.55,
-            ]
-            self._check.width = max(dp(2), r * 0.04)
+            # Square asset in the lower-right of the disc, outer corner inside the rim.
+            side = min(max(dp(12), r * 0.42), r * 0.85)
+            half_diag = side * 0.70710678118
+            reach = max(r - dp(1), side * 0.5)
+            shift = max(0.0, reach - half_diag) * 0.70710678118
+            self._check_color.a = 1
+            self._check.pos = (cx + shift - side * 0.5, cy - shift - side * 0.5)
+            self._check.size = (side, side)
         else:
             self._check_color.a = 0
-            self._check.width = 0.01
+            self._check.size = (0, 0)

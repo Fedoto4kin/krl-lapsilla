@@ -1,5 +1,5 @@
 yes.png  — «check-mark» by Delapouite (game-icons.net), CC BY 3.0
 no.png   — «cross-mark» by Lorc (game-icons.net), CC BY 3.0
-back.png / next.png — hand-drawn doodle arrows for kids UI (style ref: pngwing.com/ru/free-png-bereo painted arrows pack)
+back.png / next.png (+ *_arrow / *_wash layers) — hand-drawn doodle arrows for kids UI (style ref: pngwing.com/ru/free-png-bereo painted arrows pack)
 https://game-icons.net/
 https://www.pngwing.com/ru/free-png-bereo

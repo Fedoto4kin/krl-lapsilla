@@ -91,7 +91,7 @@ UI: карусель-вертушка (карточки по эллипсу, п�
 ### Прогресс узлов (рантайм)
 
 `ProgressService` (`user_data_dir/map_progress.json`): статусы `not_started` / `in_progress` / `done` (для invite и будущего progress-bar). Сброс: `reset_all()` / `reset_map(map_id)`.  
-Заливка узла — **тематический `color` из JSON** (как раньше). Узел `done` — зелёный ободок (`STATUS_COLORS.done`) + галочка снизу-справа у обода.  
+Заливка узла — **тематический `color` из JSON** (как раньше). Узел `done` — ободок цвета `yes.svg` (`#2db848`) и та же галочка в правом нижнем крае кружка.  
 Первый catalog-enabled узел по тропе, ещё не `done`, — **invite**: цветная волна от центра к краям (цвет узла). На свежей карте invite = `explore`.
 
 **Unlock (M2):** `profile.map_unlock_free()` (киоск) — все catalog-enabled. Иначе — только `done` и текущий invite; остальные `enabled=False` (ч/б иконка + замок). JSON `enabled: false` — stub, всегда закрыт.

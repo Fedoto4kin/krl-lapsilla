@@ -17,6 +17,7 @@ if str(APP_ROOT) not in sys.path:
 
 from screens.menu.map_tiles import separate_node_positions  # noqa: E402
 from widgets.map_node import MapNode  # noqa: E402
+from widgets.yes_mark import YES_MARK_RGB, yes_mark_texture  # noqa: E402
 
 # Mirrors UIStyle.node_radius / map_edge_pad without needing a Window.
 # density=1 (typical museum panel under KRL_KIOSK desktop fullscreen).
@@ -282,10 +283,32 @@ class MapNodeDoneTests(unittest.TestCase):
             size_hint=(None, None),
         )
         self.assertTrue(node.done)
+        node.pos = (10, 20)
         node._draw()
-        # Green rim from STATUS_COLORS.done
-        self.assertAlmostEqual(node._rim_color.r, 0.28, places=2)
+        # Rim matches yes.svg; the asset sits inside the disc.
+        self.assertAlmostEqual(node._rim_color.r, YES_MARK_RGB[0], places=3)
+        self.assertAlmostEqual(node._rim_color.g, YES_MARK_RGB[1], places=3)
+        self.assertAlmostEqual(node._rim_color.b, YES_MARK_RGB[2], places=3)
         self.assertAlmostEqual(node._check_color.a, 1.0, places=2)
+        self.assertIs(node._check.texture, yes_mark_texture())
+        side = node._check.size[0]
+        self.assertGreater(side, 0)
+        self.assertAlmostEqual(node._check.size[1], side, places=2)
+        r = node.radius
+        cx, cy = node.x + r, node.y + r
+        left, low = node._check.pos
+        for px, py in (
+            (left, low),
+            (left + side, low),
+            (left, low + side),
+            (left + side, low + side),
+        ):
+            dist = ((px - cx) ** 2 + (py - cy) ** 2) ** 0.5
+            self.assertLessEqual(dist, r + 0.6)
+        node.done = False
+        node._draw()
+        self.assertEqual(node._check_color.a, 0)
+        self.assertEqual(list(node._check.size), [0, 0])
 
     def test_set_enabled_toggles_lock_wash(self):
         node = MapNode(

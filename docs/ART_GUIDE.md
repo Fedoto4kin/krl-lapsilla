@@ -29,7 +29,7 @@
 
 - Лист, из которого нарезаны плитки: [`art_refs/ui_map_select_game.png`](art_refs/ui_map_select_game.png). В приложении лежит не лист, а квадраты `map_tiles/`
 - Плитки карты: `assets/images/common/map_tiles/`, каталог `assets/data/map_tiles.json`
-- Nav: [`art_refs/ui_nav_back.png`](art_refs/ui_nav_back.png), [`art_refs/ui_nav_next.png`](art_refs/ui_nav_next.png) → `assets/images/ui/back.png` / `next.png`. Канон: **doodle-шеврон + мягкая акварельная нашивка** в верхних углах (не Material-стрелки)
+- Nav: [`art_refs/ui_nav_back.png`](art_refs/ui_nav_back.png), [`art_refs/ui_nav_next.png`](art_refs/ui_nav_next.png) → `assets/images/ui/back.png` / `next.png` (+ runtime `*_arrow` / `*_wash`). Канон: **doodle-шеврон + мягкая акварельная нашивка** в верхних углах (не Material-стрелки); при пульсе мигает только нашивка
 - Код: frosted + ink в [`app/widgets/ui_style.py`](../app/widgets/ui_style.py), wobble-рамка `_sketch_round_rect` в `menu_button.py`; nav — `NavButton` + `nav_y`. Inset EdgeTab только у узлов карты
 
 ### Line-art фон

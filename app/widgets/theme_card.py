@@ -7,13 +7,56 @@ from kivy.properties import BooleanProperty, ListProperty, NumericProperty, Stri
 from kivy.uix.behaviors import ButtonBehavior
 from kivy.uix.floatlayout import FloatLayout
 from kivy.uix.image import Image
-from kivy.graphics import Color, Line, RoundedRectangle
+from kivy.uix.widget import Widget
+from kivy.graphics import Color, Line, Rectangle, RoundedRectangle
 
 from paths import asset_path
-from services.progress_service import STATUS_COLORS, STATUS_DONE
 from widgets.sketch import glow_from_ink, sketch_round_rect
 from widgets.ui_style import UIStyle
 from widgets.watercolor_text import WatercolorText
+from widgets.yes_mark import yes_mark_texture
+
+
+class _DoneMark(Widget):
+    """yes.svg in the card corner. Touches fall through to the card."""
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        with self.canvas:
+            Color(1, 1, 1, 1)
+            self._rect = Rectangle(
+                texture=yes_mark_texture(),
+                pos=self.pos,
+                size=self.size,
+            )
+        self.bind(pos=self._place, size=self._place)
+
+    def collide_point(self, x, y):
+        return False
+
+    def _place(self, *_):
+        # x/y/width/height, not .right/.top: those stay cached mid-layout.
+        # Fit the square asset inside the slot and pin it to the top-left.
+        width = float(self.width)
+        height = float(self.height)
+        tex = self._rect.texture
+        tex_w = float(tex.width) if tex is not None else 1.0
+        tex_h = float(tex.height) if tex is not None else 1.0
+        aspect = tex_w / tex_h if tex_h else 1.0
+        if height <= 0 or width <= 0:
+            self._rect.size = (0, 0)
+            return
+        if width / height > aspect:
+            draw_h = height
+            draw_w = height * aspect
+        else:
+            draw_w = width
+            draw_h = width / aspect
+        self._rect.pos = (
+            float(self.x),
+            float(self.y) + height - draw_h,
+        )
+        self._rect.size = (draw_w, draw_h)
 
 
 def _image_path(rel: str) -> str:
@@ -116,11 +159,13 @@ class ThemeCard(ButtonBehavior, FloatLayout):
         )
         self.add_widget(self._title)
         self.add_widget(self._subtitle)
-
-        with self.canvas.after:
-            gr, gg, gb = STATUS_COLORS[STATUS_DONE][:3]
-            self._check_color = Color(gr, gg, gb, 0)
-            self._check = Line(points=[0, 0, 0, 0], width=dp(2.5))
+        # Same layer as the animal/object icons: FloatLayout owns the corner.
+        self._mark = _DoneMark(
+            size_hint=(0.11 * 1.7, 0.09 * 1.7),
+            pos_hint={"x": 0.08, "top": 0.92},
+            opacity=0,
+        )
+        self.add_widget(self._mark)
 
         self.bind(
             pos=self._update_graphics,
@@ -251,21 +296,4 @@ class ThemeCard(ButtonBehavior, FloatLayout):
             wobble=dp(1.6),
             step=dp(12),
         )
-        self._draw_done_mark()
-
-    def _draw_done_mark(self):
-        if not self.done or self.width < 2:
-            self._check_color.a = 0
-            self._check.width = 0.01
-            return
-        s = max(dp(10), self.width * 0.07)
-        ox = self.right - s * 1.6
-        oy = self.top - s * 1.5
-        gr, gg, gb = STATUS_COLORS[STATUS_DONE][:3]
-        self._check_color.rgba = (gr, gg, gb, float(self.card_opacity))
-        self._check.points = [
-            ox - s * 0.55, oy,
-            ox - s * 0.1, oy - s * 0.45,
-            ox + s * 0.7, oy + s * 0.55,
-        ]
-        self._check.width = max(dp(2.5), s * 0.16)
+        self._mark.opacity = 1 if self.done else 0
