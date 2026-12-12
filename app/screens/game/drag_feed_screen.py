@@ -1,7 +1,6 @@
 from kivy.app import App
 from kivy.clock import Clock
 from kivy.core.window import Window
-from kivy.graphics import Color, Line
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.floatlayout import FloatLayout
 from kivy.uix.widget import Widget
@@ -13,7 +12,6 @@ from services.drag_feed_layout import (
     band_layout_ready,
     hit_target_playfield,
     home_rects_in_band,
-    widget_playfield_rect,
 )
 from services.drag_feed_service import (
     DIRECTION_RELATED_ONTO_SUBJECT,
@@ -26,9 +24,6 @@ from widgets.ui_style import UIStyle
 from widgets.when_sized import call_when_sized
 
 from screens.base.base_screen import BaseScreen
-
-# Set True to draw target AABB outlines while debugging hits.
-DEBUG_HITS = False
 
 
 class DragFeedScreen(BaseScreen):
@@ -50,7 +45,6 @@ class DragFeedScreen(BaseScreen):
         self._food_order = []
         self._foods_band = None
         self._hover_animal = None
-        self._hit_debug = []
         self._entity_folder = "animals"
         self._option_folder = "food"
 
@@ -120,7 +114,6 @@ class DragFeedScreen(BaseScreen):
         self._mapping = {}
         self._playfield = None
         self._foods_band = None
-        self._hit_debug = []
         self._clear_hover()
 
         if not self.game_config or not self.service:
@@ -247,8 +240,6 @@ class DragFeedScreen(BaseScreen):
         self.add_widget(playfield)
 
         call_when_sized((foods_band, playfield), self._sync_all_homes)
-        if DEBUG_HITS:
-            Clock.schedule_once(self._draw_hit_debug, 0.25)
 
     def _sync_all_homes(self, *_):
         band = self._foods_band
@@ -272,21 +263,6 @@ class DragFeedScreen(BaseScreen):
             card = self._food_cards.get(food_id)
             if card is not None:
                 card.apply_home(*home)
-
-    def _draw_hit_debug(self, *_):
-        pf = self._playfield
-        if pf is None:
-            return
-        for instr in self._hit_debug:
-            if instr in pf.canvas.after.children:
-                pf.canvas.after.remove(instr)
-        self._hit_debug = []
-        with pf.canvas.after:
-            for widget in self._targets.values():
-                lx, ly, w, h = widget_playfield_rect(widget)
-                Color(1, 0.4, 0, 0.85)
-                line = Line(rectangle=(lx, ly, w, h), width=1.2)
-                self._hit_debug.append(line)
 
     def _play_entity(self, folder, eid):
         if not self.round_running or self.input_locked:

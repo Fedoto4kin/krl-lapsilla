@@ -45,7 +45,7 @@ class UIStyle:
     SPACING_LG = dp(20)
     SPACING_MD = dp(10)
 
-    # карточки (explore: ширина:высота = 4:3; высота = f(ширина колонки))
+    # карточки (explore: ширина:высота = 4:3; высота = f(ширины колонки))
     CARD_ASPECT = 4 / 3
     CARD_HEIGHT = dp(360)  # при ширине CARD_WIDTH_MAX
     CARD_WIDTH_MAX = CARD_HEIGHT * CARD_ASPECT
@@ -59,6 +59,9 @@ class UIStyle:
     CARD_LABEL_HEIGHT = dp(52)
     CARD_LABEL_FONT = sp(22)  # FONT_MD +10%
     CARD_LABEL_GAP = dp(10)   # отступ между картинкой и словом
+    # Match 3-к-1: vs full-bleed row; gap stays SPACING_LG. Width tighter than height.
+    MATCH_OPTIONS_HEIGHT_SCALE = 0.85
+    MATCH_OPTIONS_WIDTH_SCALE = 0.75
 
     # карта игр — доли окна (см. fit / node_radius); не сырые px
     # ~dp(96) при ширине ~800 (дизайн), растёт на киоске / большом fullscreen
@@ -73,7 +76,7 @@ class UIStyle:
     NAV_EDGE_FRAC = 0.015
     NAV_EDGE_MIN = dp(8)
     NAV_EDGE_MAX = dp(28)
-    NAV_HIT_PAD_FRAC = 0.18  # невидимый padding вокруг картинки для тача
+    NAV_HIT_PAD_FRAC = 0.50  # невидимый padding вокруг картинки для тача (киоск)
 
     # замок на заблокированных узлах — доли радиуса узла
     LOCK_W_FRAC = 0.21

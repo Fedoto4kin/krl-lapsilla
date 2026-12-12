@@ -150,11 +150,17 @@ class MatchGameScreen(BaseScreen):
         self.subject_widget = subject
         layout.add_widget(subject)
 
+        # Options band = original 0.4 strip; cards narrower than tall vs full-bleed.
+        options_band = FloatLayout(size_hint=(1, 0.4))
         row = BoxLayout(
             orientation="horizontal",
-            spacing=UIStyle.SPACING_LG,
-            size_hint=(1, 0.4)
+            spacing=float(UIStyle.SPACING_LG),
+            size_hint=(None, None),
+            size=(0, 0),
         )
+        options_band.add_widget(row)
+        self._options_band = options_band
+        self._options_row = row
         self.buttons = {}
 
         for key in self.options:
@@ -166,18 +172,47 @@ class MatchGameScreen(BaseScreen):
                 front_label=opt_data["krl"],
                 option_key=key,
                 muted=opt_muted,
-                size_hint=(1, 1)
+                size_hint=(None, None),
+                size=(0, 0),
             )
             card.set_tap_handler(lambda c, k=key: self.check_answer(k))
             row.add_widget(card)
             self.buttons[key] = card
 
-        layout.add_widget(row)
+        options_band.bind(pos=self._sync_option_cards, size=self._sync_option_cards)
+        layout.add_widget(options_band)
         root.add_widget(layout)
         self.add_widget(root)
+        Clock.schedule_once(self._sync_option_cards, 0)
         # Next frame: paint normal size first, then normal → big → normal
         self.input_locked = True
         Clock.schedule_once(self._announce_subject, 0)
+
+    def _sync_option_cards(self, *_):
+        band = getattr(self, "_options_band", None)
+        row = getattr(self, "_options_row", None)
+        if band is None or row is None or not self.buttons:
+            return
+        n = len(self.buttons)
+        band_w = float(band.width)
+        band_h = float(band.height)
+        if band_w <= 0 or band_h <= 0 or n <= 0:
+            return
+        gap = float(UIStyle.SPACING_LG)
+        # Full-bleed slot, then scale; width shrinks more → side air, height kept.
+        full_w = (band_w - (n - 1) * gap) / float(n)
+        card_w = full_w * float(UIStyle.MATCH_OPTIONS_WIDTH_SCALE)
+        card_h = band_h * float(UIStyle.MATCH_OPTIONS_HEIGHT_SCALE)
+        if card_w <= 0 or card_h <= 0:
+            return
+        row.spacing = gap
+        row.size = (n * card_w + (n - 1) * gap, card_h)
+        row.pos = (
+            band.x + (band_w - row.width) * 0.5,
+            band.y + (band_h - row.height) * 0.5,
+        )
+        for card in self.buttons.values():
+            card.size = (card_w, card_h)
 
     def _announce_subject(self, *_):
         """Cycle: normal → enlarge while name plays → shrink back."""
