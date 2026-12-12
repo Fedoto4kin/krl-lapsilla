@@ -61,13 +61,13 @@ class ThemeCard(ButtonBehavior, FloatLayout):
             allow_stretch=True,
             keep_ratio=True,
             size_hint=(0.62, 0.55),
-            pos_hint={"center_x": 0.42, "center_y": 0.58},
+            pos_hint={"center_x": 0.401, "center_y": 0.58},
         )
         self._small = Image(
             allow_stretch=True,
             keep_ratio=True,
             size_hint=(0.28, 0.28),
-            pos_hint={"right": 0.94, "y": 0.28},
+            pos_hint={"right": 0.86, "y": 0.33},
         )
         self.add_widget(self._big)
         self.add_widget(self._small)
