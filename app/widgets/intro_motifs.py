@@ -17,7 +17,8 @@ from kivy.uix.widget import Widget
 from PIL import Image as PILImage
 
 from paths import asset_path, load_data
-from runtime_settings import KRL_KIOSK, map_margin_left
+from builds.profile import app_profile
+from runtime_settings import map_margin_left
 from widgets.attribution_panel import band_top
 from widgets.ui_style import UIStyle
 
@@ -179,7 +180,7 @@ class IntroMotifs(Widget):
     def _above_band(self):
         """Ниже этой линии копыта заходят на информационную рамку (киоск)."""
         clearance = float(UIStyle.BORDER_WIDTH) + dp(2)
-        if not KRL_KIOSK:
+        if not app_profile().intro_attributions():
             return float(UIStyle.PADDING_MD) - self.y + clearance
         return band_top() - self.y + clearance
 

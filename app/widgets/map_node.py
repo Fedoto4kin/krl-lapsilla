@@ -1,12 +1,44 @@
+from io import BytesIO
+
 from kivy.animation import Animation
+from kivy.core.image import Image as CoreImage
+from kivy.graphics import Color, Ellipse, Line
 from kivy.metrics import dp
 from kivy.properties import BooleanProperty, NumericProperty
-from kivy.uix.floatlayout import FloatLayout
-from kivy.graphics import Color, Ellipse, Line
-from kivy.uix.image import Image
 from kivy.uix.behaviors import ButtonBehavior
+from kivy.uix.floatlayout import FloatLayout
+from kivy.uix.image import Image
+from PIL import Image as PILImage
+
 from services.progress_service import STATUS_COLORS, STATUS_DONE
 from widgets.ui_style import UIStyle
+
+_DISABLED_WASH = [0.65, 0.65, 0.65, 1]
+# path -> {"color": texture, "gray": texture}
+_ICON_TEXTURES: dict[str, dict[str, object]] = {}
+
+
+def _icon_textures(path: str) -> dict[str, object]:
+    """Colour and grayscale textures for a map-node doodle (cached)."""
+    cached = _ICON_TEXTURES.get(path)
+    if cached is not None:
+        return cached
+    sheet = PILImage.open(path).convert("RGBA")
+    gray = sheet.convert("L").convert("RGBA")
+    gray.putalpha(sheet.getchannel("A"))
+
+    def _tex(img: PILImage.Image):
+        buf = BytesIO()
+        img.save(buf, format="PNG")
+        buf.seek(0)
+        texture = CoreImage(buf, ext="png").texture
+        texture.mag_filter = "linear"
+        texture.min_filter = "linear"
+        return texture
+
+    pair = {"color": _tex(sheet), "gray": _tex(gray)}
+    _ICON_TEXTURES[path] = pair
+    return pair
 
 
 class MapNode(ButtonBehavior, FloatLayout):
@@ -27,23 +59,26 @@ class MapNode(ButtonBehavior, FloatLayout):
         **kwargs,
     ):
         super().__init__(**kwargs)
-        self.node_color = color if enabled else [0.65, 0.65, 0.65, 1]
+        self._theme_color = list(color)
         self.enabled = enabled
+        self.disabled = not enabled
+        self.node_color = list(color) if enabled else list(_DISABLED_WASH)
         self.radius = radius
         self._invite_anim = None
         self._gfx_ready = False
+        self._icon = None
+        self._icon_path = icon
 
         if icon:
             img = Image(
-                source=icon,
                 fit_mode="contain",
                 mipmap=False,
                 size_hint=(0.83, 0.83),
                 pos_hint={"center_x": 0.5, "center_y": 0.5},
             )
-            img.bind(texture=self._smooth_texture)
+            self._icon = img
             self.add_widget(img)
-            self._smooth_texture(img, img.texture)
+            self._apply_icon_texture()
 
         # ScrollView may move the touch outside the widget before up; still fire.
         self.always_release = True
@@ -57,6 +92,25 @@ class MapNode(ButtonBehavior, FloatLayout):
         )
         self.invite = invite
         self.done = done
+
+    def _apply_icon_texture(self):
+        if self._icon is None or not self._icon_path:
+            return
+        pair = _icon_textures(self._icon_path)
+        self._icon.texture = pair["color" if self.enabled else "gray"]
+
+    def set_enabled(self, enabled: bool, color: list | None = None):
+        """Toggle lock + grayscale icon; optional theme wash when unlocked."""
+        if color is not None:
+            self._theme_color = list(color)
+        self.enabled = bool(enabled)
+        self.disabled = not self.enabled
+        self.node_color = (
+            list(self._theme_color) if self.enabled else list(_DISABLED_WASH)
+        )
+        self._apply_icon_texture()
+        if self._gfx_ready:
+            self._draw()
 
     def _init_graphics(self):
         """Allocate canvas instructions once; _draw only updates them."""
@@ -89,13 +143,6 @@ class MapNode(ButtonBehavior, FloatLayout):
 
         self._gfx_ready = True
         self._draw()
-
-    @staticmethod
-    def _smooth_texture(img, texture):
-        if texture is None:
-            return
-        texture.mag_filter = "linear"
-        texture.min_filter = "linear"
 
     def _stop_invite_anim(self):
         if self._invite_anim is not None:
@@ -132,8 +179,10 @@ class MapNode(ButtonBehavior, FloatLayout):
             self._stop_invite_anim()
 
     def set_color(self, color: list):
-        self.node_color = color
-        self._draw()
+        self._theme_color = list(color)
+        if self.enabled:
+            self.node_color = list(color)
+            self._draw()
 
     def _draw(self, *_):
         if not self._gfx_ready:

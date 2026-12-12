@@ -7,7 +7,7 @@ from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.label import Label
 from kivy.uix.widget import Widget
 
-from runtime_settings import KRL_KIOSK
+from builds.profile import app_profile
 from screens.base.base_screen import BaseScreen
 from widgets.attribution_panel import AttributionPanel
 from widgets.intro_motifs import IntroMotifs
@@ -17,8 +17,6 @@ from widgets.ui_style import UIStyle
 
 _TEAL = (0.12, 0.52, 0.48, 1)
 _SUBTITLE = (0.35, 0.38, 0.42, 1)
-_CTA_KIOSK = "Коснитесь экрана"
-_CTA_APP = "Нажмите, чтобы начать"
 
 
 class IntroScreen(BaseScreen):
@@ -74,8 +72,9 @@ class IntroScreen(BaseScreen):
             size=lambda inst, _v: setattr(inst, "text_size", inst.size)
         )
         self._gap_sub = Widget(size_hint=(1, None))
+        profile = app_profile()
         self._cta = Label(
-            text=_CTA_KIOSK if KRL_KIOSK else _CTA_APP,
+            text=profile.intro_cta(),
             color=_TEAL,
             bold=True,
             halign="center",
@@ -99,7 +98,7 @@ class IntroScreen(BaseScreen):
         self.add_widget(self._motifs)
         self.add_widget(col)
         self._motifs.start()
-        if KRL_KIOSK:
+        if profile.intro_attributions():
             self.add_widget(AttributionPanel())
         self.bind(size=self._layout_hero)
         Clock.schedule_once(lambda *_: self._layout_hero(), 0)

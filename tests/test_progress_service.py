@@ -184,6 +184,62 @@ class ProgressServiceTests(unittest.TestCase):
         self.assertEqual(self.svc.status("food", "explore"), STATUS_NOT_STARTED)
         self.assertEqual(self.svc.status("home", "match"), STATUS_DONE)
 
+    def test_playable_free_unlocks_all_catalog_enabled(self):
+        order = ["explore", "match", "reverse", "drag", "finish"]
+        enabled = {"explore", "match", "reverse", "drag"}
+        for nid in order:
+            self.assertEqual(
+                self.svc.is_node_playable(
+                    "food",
+                    nid,
+                    order,
+                    catalog_enabled=nid in enabled,
+                    unlock_free=True,
+                    enabled_ids=enabled,
+                ),
+                nid in enabled,
+            )
+
+    def test_playable_sequential_only_invite_and_done(self):
+        order = ["explore", "match", "reverse", "drag", "finish"]
+        enabled = set(order)
+
+        def playable(nid: str) -> bool:
+            return self.svc.is_node_playable(
+                "food",
+                nid,
+                order,
+                catalog_enabled=True,
+                unlock_free=False,
+                enabled_ids=enabled,
+            )
+
+        self.assertTrue(playable("explore"))
+        self.assertFalse(playable("match"))
+        self.svc.mark_done("food", "explore")
+        self.assertTrue(playable("explore"))
+        self.assertTrue(playable("match"))
+        self.assertFalse(playable("reverse"))
+        self.svc.mark_started("food", "match")
+        self.assertTrue(playable("match"))
+        self.assertFalse(playable("drag"))
+
+    def test_playable_respects_catalog_disabled(self):
+        order = ["explore", "match", "finish"]
+        enabled = {"explore", "match"}
+        self.svc.mark_done("food", "explore")
+        self.svc.mark_done("food", "match")
+        self.assertFalse(
+            self.svc.is_node_playable(
+                "food",
+                "finish",
+                order,
+                catalog_enabled=False,
+                unlock_free=False,
+                enabled_ids=enabled,
+            )
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

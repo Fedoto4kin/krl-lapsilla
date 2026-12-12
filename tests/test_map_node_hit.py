@@ -287,6 +287,27 @@ class MapNodeDoneTests(unittest.TestCase):
         self.assertAlmostEqual(node._rim_color.r, 0.28, places=2)
         self.assertAlmostEqual(node._check_color.a, 1.0, places=2)
 
+    def test_set_enabled_toggles_lock_wash(self):
+        node = MapNode(
+            color=[0.11, 0.62, 0.46, 1],
+            enabled=True,
+            radius=40,
+            size=(80, 80),
+            size_hint=(None, None),
+        )
+        node.set_enabled(False)
+        self.assertFalse(node.enabled)
+        self.assertTrue(node.disabled)
+        self.assertAlmostEqual(node.node_color[0], 0.65, places=2)
+        node._draw()
+        self.assertGreater(node._lock_color.a, 0.5)
+        node.set_enabled(True)
+        self.assertTrue(node.enabled)
+        self.assertFalse(node.disabled)
+        self.assertAlmostEqual(node.node_color[0], 0.11, places=2)
+        node._draw()
+        self.assertEqual(node._lock_color.a, 0)
+
 
 if __name__ == "__main__":
     unittest.main()

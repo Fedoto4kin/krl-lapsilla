@@ -49,9 +49,9 @@ flowchart TB
 | **UI Kivy** | `screens/`, `widgets/`, `main.py` bootstrap | **kiosk**, **android** (разный профиль, один движок) |
 | **UI Web** | отдельная оболочка (ещё нет) | **web** (VK / Яндекс / страница) |
 
-**Граница:** сервисы не импортируют виджеты; экраны читают профиль через `runtime_settings` / будущий loader.
+**Граница:** сервисы не импортируют виджеты. Продуктовые отличия сборок — методы `app.profile` ([`app/builds/profile.py`](../app/builds/profile.py)), не `if KRL_KIOSK`. Новое отличие = метод на `BuildProfile`. Окно и ввод (fullscreen, cursor, `map_margin_left`) остаются в `runtime_settings`.
 
-**BuildProfile** (будущий `configs/builds/{kiosk,web,android}.json` или `KRL_BUILD=…`):
+**BuildProfile** (`KRL_BUILD=kiosk|web|android`; без него `KRL_KIOSK=1` → kiosk, иначе web). JSON `configs/builds/` — ещё не:
 
 | Флаг | kiosk | web | android |
 |------|-------|-----|---------|
@@ -62,7 +62,7 @@ flowchart TB
 | `attributions` | на `intro` (текст+QR, бейдж 3+) | `about_page` | `about_page` |
 | admin / parental | нет (лаунчер shell) | parental | parental |
 
-До появления JSON: те же смыслы частично через env в `runtime_settings.py` (`KRL_KIOSK` → fullscreen + hide cursor + idle).
+До JSON те же правила живут в классах `KioskProfile` / `AppProfile` / `AndroidProfile` (`AndroidProfile` переопределяет только CTA).
 
 ## 2. Структура каталогов
 
@@ -70,7 +70,8 @@ flowchart TB
 app/
 ├── main.py                      # GameApp: registry load, сервисы, навигация, ScreenManager
 ├── bootstrap_input.py           # Linux touch Config до Window (см. § «Linux touch»)
-├── runtime_settings.py          # env: KRL_KIOSK / KRL_IDLE / cursor; позже ← BuildProfile JSON
+├── builds/profile.py            # BuildProfile: kiosk / web / android (полиморфизм правил)
+├── runtime_settings.py          # env окна: KRL_KIOSK / fullscreen / cursor; KRL_BUILD читает profile
 ├── paths.py                     # BASE_DIR, load_data/load_config, asset_path
 ├── registry.py                  # ENTITY_FILES, RELATION_MAP
 ├── navigation/
@@ -135,9 +136,11 @@ app.go_home()              # киоск → intro; иначе main_menu. Сбр�
 app.enter_main_menu()      # intro → карусель (tap; demo режет без затухания)
 ```
 
-Холодный старт всегда `intro` (пустой nav). `attract_home_screen()` / `go_home` / idle — intro только при `KRL_KIOSK`, иначе `main_menu`.
+Холодный старт всегда `intro` (пустой nav). `attract_home_screen()` / `go_home` / idle → `profile.home_screen()` (киоск: intro; web/android: `main_menu`).
 
-`runtime_settings.py` — env-флаги до BuildProfile JSON (P2 / §1.1). Профиль **kiosk**: `KRL_KIOSK=1` → fullscreen + hide cursor (мышь заблокирована) + idle (если `KRL_IDLE` не задан явно). `KRL_IDLE_SEC` (по умолчанию 15 минут). `KRL_IDLE=1` без `KRL_KIOSK` заставку не включает. Профили **web**/**android**: idle выкл., demo выкл. (M1: без `KRL_KIOSK` нет `DemoController`/кнопки/бейджа), цепочный unlock — ещё не в коде. `map_margin_left()` / `KIOSK_SHELL_TAB_PX` — левый inset карты под EdgeTab sibling-shell (только kiosk). `IdleService`: touch/key и навигация сбрасывают таймер; с любого экрана кроме intro — заставка (`go_home`) и `reset_progress`; робот сам не стартует; ручной demo ставит idle на `pause`/`resume`.
+`app.profile` выбирается в `GameApp.build()` (`current_profile()`). Экраны зовут `app_profile()`, не сравнивают env. Киоск: свободная карта, без рецентра после Next, demo, футер intro, idle по умолчанию. Web/android (`theme_gates`): у каждой темы свой прогресс, первая игра сразу доступна; цепочка узлов + ч/б замок внутри темы; рецентр на invite после Next; галочка на полностью пройденной теме и пульс Back только на её карте. Без demo и без футера. `KRL_IDLE=0` гасит заставку на киоске; на web/android idle не включается. `map_margin_left()` / `KIOSK_SHELL_TAB_PX` — левый inset карты под EdgeTab (только `KRL_KIOSK`, это хром окна). `IdleService`: touch/key и навигация сбрасывают таймер; робот сам не стартует.
+
+**Web-площадки (канон, SDK позже):** свой сервер → затем Яндекс/VK. Прогресс **по площадкам отдельно** (один человек в Яндексе и VK = два клиента). Киоск/Android — один локальный прогресс. Площадка даёт iframe + user id; игровой прогресс ведёт наше ядро. Контракт на потом: `PlayerIdentity` + `ProgressStore` (BACKLOG 3.15).
 
 **Правило:** вся навигация только через эти методы (не `manager.current` / `root.current`).
 
@@ -186,7 +189,7 @@ main_menu                    # configs/menus/main_menu.json
 
 Фон — плитки из `background_tiles` (каталог `assets/data/map_tiles.json`). Объекты `{id,x,y,w,h}` стоят вручную: высоту задаёт `h`, ширина на экране берётся из пропорции PNG. Строка id — автоматическая колонка. Тропа: `layout.positions`, если они заданы (карта еды — прежний зигзаг), иначе сбоку от мотива. `map_height_factor`, `trail_color` — в `layout`.
 
-Прогресс: `map.id` + `button.id` → `ProgressService` (`not_started` / `in_progress` / `done`). Заливка узла — тематический `color` из JSON; `done` — зелёный ободок + галочка снизу-справа; следующий незавершённый enabled-узел — invite-волна. Скролл: с главного меню — `scroll_to(invite)`; возврат из игры — карта не пересобирается (только `done`/`invite` на узлах, тот же `scroll_y`); resize — полная пересборка с восстановлением `scroll_y`. При входе в игру `app.set_progress_context` + `mark_progress_started`; полный проход → `mark_progress_done`.
+Прогресс: `map.id` + `button.id` → `ProgressService` (`not_started` / `in_progress` / `done`). Заливка узла — тематический `color` из JSON; `done` — зелёный ободок + галочка снизу-справа; следующий незавершённый catalog-enabled узел — invite-волна. Если `profile.map_unlock_free()` ложь — дальние узлы locked (ч/б + замок); `done` снова доступны. Скролл: с главного меню — `scroll_to(invite)`. После Next флаг `map_return_focus_invite`; рецентр на invite только если `profile.focus_invite_after_complete()`. Back — без сдвига. Resize — пересборка с тем же `scroll_y`. При входе в игру `app.set_progress_context` + `mark_progress_started`; полный проход → `mark_progress_done`.
 
 Actions в `_handle_action`:
 

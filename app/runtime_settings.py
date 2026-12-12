@@ -53,6 +53,7 @@ KRL_KIOSK = env_flag("KRL_KIOSK", default=False)
 
 # Screensaver only on the kiosk build. KRL_IDLE=0 opts a stand out.
 # KRL_IDLE=1 on web/android/desktop does not turn it on.
+# GameApp prefers idle_from_profile(profile.idle_default()) so KRL_BUILD wins.
 _idle_raw = _env("KRL_IDLE")
 if not KRL_KIOSK:
     KRL_IDLE = False
@@ -60,6 +61,15 @@ elif _idle_raw is None:
     KRL_IDLE = True
 else:
     KRL_IDLE = env_flag("KRL_IDLE", default=False)
+
+
+def idle_from_profile(default: bool) -> bool:
+    """Env override only when the profile allows a screensaver."""
+    if not default:
+        return False
+    if _env("KRL_IDLE") is None:
+        return True
+    return env_flag("KRL_IDLE", default=False)
 
 KRL_IDLE_SEC = env_float("KRL_IDLE_SEC", DEFAULT_IDLE_SEC)
 

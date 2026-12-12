@@ -10,6 +10,7 @@ from kivy.uix.image import Image
 from kivy.graphics import Color, Line, RoundedRectangle
 
 from paths import asset_path
+from services.progress_service import STATUS_COLORS, STATUS_DONE
 from widgets.sketch import glow_from_ink, sketch_round_rect
 from widgets.ui_style import UIStyle
 from widgets.watercolor_text import WatercolorText
@@ -33,6 +34,7 @@ class ThemeCard(ButtonBehavior, FloatLayout):
     icon_big = StringProperty("")
     icon_small = StringProperty("")
     card_opacity = NumericProperty(1.0)
+    done = BooleanProperty(False)
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -115,6 +117,11 @@ class ThemeCard(ButtonBehavior, FloatLayout):
         self.add_widget(self._title)
         self.add_widget(self._subtitle)
 
+        with self.canvas.after:
+            gr, gg, gb = STATUS_COLORS[STATUS_DONE][:3]
+            self._check_color = Color(gr, gg, gb, 0)
+            self._check = Line(points=[0, 0, 0, 0], width=dp(2.5))
+
         self.bind(
             pos=self._update_graphics,
             size=self._update_graphics,
@@ -125,6 +132,7 @@ class ThemeCard(ButtonBehavior, FloatLayout):
             ink=self._sync_ink,
             icon_big=self._on_icon_big,
             icon_small=self._on_icon_small,
+            done=self._update_graphics,
             state=self._on_state,
         )
         self._on_icon_big()
@@ -243,3 +251,21 @@ class ThemeCard(ButtonBehavior, FloatLayout):
             wobble=dp(1.6),
             step=dp(12),
         )
+        self._draw_done_mark()
+
+    def _draw_done_mark(self):
+        if not self.done or self.width < 2:
+            self._check_color.a = 0
+            self._check.width = 0.01
+            return
+        s = max(dp(10), self.width * 0.07)
+        ox = self.right - s * 1.6
+        oy = self.top - s * 1.5
+        gr, gg, gb = STATUS_COLORS[STATUS_DONE][:3]
+        self._check_color.rgba = (gr, gg, gb, float(self.card_opacity))
+        self._check.points = [
+            ox - s * 0.55, oy,
+            ox - s * 0.1, oy - s * 0.45,
+            ox + s * 0.7, oy + s * 0.55,
+        ]
+        self._check.width = max(dp(2.5), s * 0.16)

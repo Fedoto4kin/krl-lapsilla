@@ -55,6 +55,11 @@ class ThemeCarousel(FloatLayout):
         )
         self._layout_from_angle()
 
+    def set_done_flags(self, flags: list[bool]):
+        """Mark finished themes. Extra flags are ignored; missing stay false."""
+        for i, card in enumerate(self._cards):
+            card.done = bool(flags[i]) if i < len(flags) else False
+
     def _n(self) -> int:
         return max(len(self._cards), 1)
 

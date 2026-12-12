@@ -4,6 +4,7 @@ from kivy.graphics import Color, Line, Ellipse, Rectangle
 from kivy.app import App
 from kivy.clock import Clock
 from kivy.core.window import Window
+from builds.profile import app_profile
 from paths import asset_path, load_config
 from runtime_settings import map_margin_left
 from screens.base.base_screen import BaseScreen
@@ -23,6 +24,7 @@ from services.progress_service import (
     STATUS_DONE,
     STATUS_NOT_STARTED,
 )
+from services.theme_trail import theme_done
 from widgets.map_node import MapNode
 from widgets.ui_style import UIStyle
 
@@ -114,9 +116,33 @@ class GameSelectScreen(BaseScreen):
         elif self._scroll is not None and self._nodes_by_id:
             # Keep the existing map — avoid clear/rebuild flash on return from a game.
             self._refresh_progress()
+            self._maybe_focus_invite_after_next()
         else:
             self._build_map()
         self._enter_from_menu = False
+        self._sync_finished_theme()
+
+    def on_leave(self, *_):
+        self.stop_back_pulse()
+
+    def _theme_is_complete(self) -> bool:
+        """Game builds only: every catalog node on this map is done."""
+        if not app_profile().theme_gates():
+            return False
+        buttons = (self.menu_config or {}).get("buttons") or []
+        node_ids = [
+            btn["id"]
+            for btn in buttons
+            if btn.get("id") and btn.get("enabled", True)
+        ]
+        return theme_done(self._progress(), self._map_id(), node_ids)
+
+    def _sync_finished_theme(self):
+        """Finished map pulses Back. An unfinished trail does not."""
+        if self._theme_is_complete():
+            self.pulse_back()
+            return
+        self.stop_back_pulse()
 
     def _on_window_size(self, *_):
         if self._rebuilding or not self.menu_config:
@@ -135,10 +161,17 @@ class GameSelectScreen(BaseScreen):
     def _progress(self):
         return getattr(App.get_running_app(), "progress", None)
 
-    def _node_color(self, btn_cfg: dict, enabled: bool) -> list:
-        """Theme wash from JSON. Progress drives invite only (SCHEMAS)."""
-        if not enabled:
-            return [0.65, 0.65, 0.65, 1]
+    def _trail_order(self, buttons: list) -> list[str]:
+        return [b["id"] for b in buttons if b.get("id")]
+
+    def _catalog_enabled_ids(self, buttons: list) -> set[str]:
+        return {
+            b["id"]
+            for b in buttons
+            if b.get("id") and b.get("enabled", True)
+        }
+
+    def _theme_color(self, btn_cfg: dict) -> list:
         return btn_cfg.get(
             "color", list(STATUS_COLORS[STATUS_NOT_STARTED])
         )
@@ -148,13 +181,11 @@ class GameSelectScreen(BaseScreen):
         map_id = self._map_id()
         if not progress or not map_id:
             return None
-        ordered = [b["id"] for b in buttons if b.get("id")]
-        enabled = {
-            b["id"]
-            for b in buttons
-            if b.get("id") and b.get("enabled", True)
-        }
-        return progress.next_invite(map_id, ordered, enabled_ids=enabled)
+        return progress.next_invite(
+            map_id,
+            self._trail_order(buttons),
+            enabled_ids=self._catalog_enabled_ids(buttons),
+        )
 
     def _node_is_done(self, node_id: str | None) -> bool:
         progress = self._progress()
@@ -162,6 +193,24 @@ class GameSelectScreen(BaseScreen):
         if not progress or not map_id or not node_id:
             return False
         return progress.status(map_id, node_id) == STATUS_DONE
+
+    def _node_playable(self, btn_cfg: dict, buttons: list) -> bool:
+        """Catalog enabled + free trail or sequential (done / invite)."""
+        catalog_ok = bool(btn_cfg.get("enabled", True))
+        node_id = btn_cfg.get("id")
+        progress = self._progress()
+        map_id = self._map_id()
+        unlock_free = app_profile().map_unlock_free()
+        if not progress or not map_id or not node_id:
+            return catalog_ok and unlock_free
+        return progress.is_node_playable(
+            map_id,
+            node_id,
+            self._trail_order(buttons),
+            catalog_enabled=catalog_ok,
+            unlock_free=unlock_free,
+            enabled_ids=self._catalog_enabled_ids(buttons),
+        )
 
     def _resolve_focus_id(self, invite_id: str | None) -> str | None:
         """Node to scroll_to when no saved scroll_y (mainly entry from main menu)."""
@@ -179,7 +228,7 @@ class GameSelectScreen(BaseScreen):
         return self._focus_id
 
     def _refresh_progress(self):
-        """Update done / invite on existing nodes without rebuilding the map."""
+        """Update done / invite / lock on existing nodes without rebuilding."""
         buttons = self.menu_config["buttons"]
         invite_id = self._invite_node_id(buttons)
         for btn_cfg in buttons:
@@ -187,9 +236,30 @@ class GameSelectScreen(BaseScreen):
             node = self._nodes_by_id.get(node_id) if node_id else None
             if node is None:
                 continue
-            enabled = btn_cfg.get("enabled", True)
+            playable = self._node_playable(btn_cfg, buttons)
+            node.set_enabled(playable, color=self._theme_color(btn_cfg))
             node.done = self._node_is_done(node_id)
-            node.invite = bool(enabled and node_id == invite_id)
+            node.invite = bool(playable and node_id == invite_id)
+
+    def _maybe_focus_invite_after_next(self):
+        """After Next from a finished node, center the next invite when the
+        profile asks for it. Back never sets the flag.
+        """
+        app = App.get_running_app()
+        want = bool(getattr(app, "map_return_focus_invite", False))
+        if app is not None:
+            app.map_return_focus_invite = False
+        if not want or not app_profile().focus_invite_after_complete():
+            return
+        scroll = self._scroll
+        if scroll is None:
+            return
+        buttons = self.menu_config["buttons"]
+        invite_id = self._invite_node_id(buttons)
+        if not invite_id:
+            return
+        node = self._nodes_by_id.get(invite_id)
+        self._focus_node(scroll, node, center=True)
 
     def _focus_target_node(
         self, invite_id: str | None, focus_id: str | None
@@ -432,16 +502,15 @@ class GameSelectScreen(BaseScreen):
 
         for i, btn_cfg in enumerate(buttons):
             cx, cy = positions[i]
-            enabled = btn_cfg.get("enabled", True)
+            playable = self._node_playable(btn_cfg, buttons)
             node_id = btn_cfg.get("id")
-            invite = bool(enabled and node_id and node_id == invite_id)
+            invite = bool(playable and node_id and node_id == invite_id)
             done = self._node_is_done(node_id)
-            color = self._node_color(btn_cfg, enabled)
 
             icon_rel = btn_cfg.get("icon")
             node = MapNode(
-                color=color,
-                enabled=enabled,
+                color=self._theme_color(btn_cfg),
+                enabled=playable,
                 radius=node_radius,
                 icon=asset_path(f"assets/images/{icon_rel}") if icon_rel else None,
                 invite=invite,
@@ -455,8 +524,8 @@ class GameSelectScreen(BaseScreen):
             if node_id:
                 nodes_by_id[node_id] = node
 
-            if enabled:
-                node.bind(on_release=lambda _, c=btn_cfg: self._handle_action(c))
+            # Always bind; locked nodes use ButtonBehavior.disabled.
+            node.bind(on_release=lambda _, c=btn_cfg: self._handle_action(c))
 
             layout.add_widget(node)
             node._draw()
@@ -502,20 +571,51 @@ class GameSelectScreen(BaseScreen):
 
         self._scroll_when_ready(scroll, _apply)
 
-    def _focus_node(self, scroll: ScrollView, node: MapNode | None):
-        """Scroll so the chosen node is in view (entry from main menu)."""
+    @staticmethod
+    def _scroll_y_center_on(
+        content_height: float,
+        viewport_height: float,
+        node_y: float,
+        node_height: float,
+    ) -> float:
+        """Kivy scroll_y (1=top) so the node centre sits in the viewport centre."""
+        max_scroll = float(content_height) - float(viewport_height)
+        if max_scroll <= 0:
+            return 1.0
+        node_cy = float(node_y) + float(node_height) * 0.5
+        from_top = float(content_height) - node_cy
+        scrolled = from_top - float(viewport_height) * 0.5
+        scrolled = max(0.0, min(max_scroll, scrolled))
+        return 1.0 - (scrolled / max_scroll)
+
+    def _focus_node(
+        self, scroll: ScrollView, node: MapNode | None, *, center: bool = False
+    ):
+        """Scroll so the chosen node is in view (or centred when center=True)."""
         if node is None:
             return
 
         def _apply():
-            scroll.scroll_to(
-                node, padding=UIStyle.map_edge_pad(), animate=False
-            )
+            if center and scroll.children:
+                content = scroll.children[0]
+                scroll.scroll_y = self._scroll_y_center_on(
+                    content.height,
+                    scroll.height,
+                    node.y,
+                    node.height,
+                )
+            else:
+                scroll.scroll_to(
+                    node, padding=UIStyle.map_edge_pad(), animate=False
+                )
             self._saved_scroll_y = scroll.scroll_y
 
         self._scroll_when_ready(scroll, _apply)
 
     def _handle_action(self, btn_cfg: dict):
+        buttons = (self.menu_config or {}).get("buttons") or []
+        if not self._node_playable(btn_cfg, buttons):
+            return
         app = App.get_running_app()
         action = btn_cfg["action"]
         self._enter_from_menu = False

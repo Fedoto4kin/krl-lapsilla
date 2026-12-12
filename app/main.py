@@ -16,9 +16,8 @@ from runtime_settings import (
     KRL_FULLSCREEN,
     KRL_FULLSCREEN_EXCLUSIVE,
     KRL_HIDE_CURSOR,
-    KRL_IDLE,
     KRL_IDLE_SEC,
-    KRL_KIOSK,
+    idle_from_profile,
 )
 
 # Fullscreen before SDL creates the window.
@@ -49,6 +48,7 @@ from kivy.core.window import Window
 from kivy.uix.floatlayout import FloatLayout
 from kivy.uix.screenmanager import NoTransition, ScreenManager
 
+from builds.profile import current_profile
 from navigation.stack import NavigationStack
 from registry import ENTITY_FILES, RELATION_MAP
 from screens.menu.intro_screen import IntroScreen
@@ -113,6 +113,7 @@ class GameApp(App):
         self.entities = {}
         self.audio = None
         self.progress = None
+        self.profile = None
         self.demo = None
         self.demo_badge = None
         self.idle = None
@@ -120,6 +121,8 @@ class GameApp(App):
         self._intro_fade = None
         # Current map node while a game runs: {"map_id", "node_id"}.
         self.progress_ctx = None
+        # Non-kiosk: after Next from a finished game, map centers on the invite.
+        self.map_return_focus_invite = False
         # Turntable focus on main menu (radians); survives leave/re-enter.
         self.main_menu_angle = 0.0
 
@@ -144,12 +147,14 @@ class GameApp(App):
         self.audio = AudioService(ASSETS_DIR)
         progress_path = os.path.join(self.user_data_dir, "map_progress.json")
         self.progress = ProgressService(progress_path)
-        # Demo/robot is kiosk-only (web/android: no controller, no badge).
-        self.demo = DemoController(self) if KRL_KIOSK else None
+        self.profile = current_profile()
+        self.demo = (
+            DemoController(self) if self.profile.demo_enabled() else None
+        )
         self.idle = IdleService(
             self,
-            enabled=KRL_IDLE,
-            kiosk=KRL_KIOSK,
+            enabled=idle_from_profile(self.profile.idle_default()),
+            kiosk=self.profile.idle_default(),
             timeout_sec=KRL_IDLE_SEC,
         )
 
@@ -172,7 +177,7 @@ class GameApp(App):
 
         root = FloatLayout(size_hint=(1, 1))
         root.add_widget(self.sm)
-        if KRL_KIOSK:
+        if self.profile.demo_enabled():
             self.demo_badge = DemoBadge()
             root.add_widget(self.demo_badge)
         self._root_layout = root
@@ -306,11 +311,11 @@ class GameApp(App):
             self.idle.bump()
 
     def attract_home_screen(self) -> str:
-        """Idle / go_home root: intro screensaver on kiosk, carousel otherwise.
+        """Idle / go_home root from the build profile.
 
         Cold start always opens intro (see build); this is only for return home.
         """
-        return "intro" if KRL_KIOSK else "main_menu"
+        return self.profile.home_screen()
 
     def go_home(self):
         """Return to attract home and reset the navigation stack."""
@@ -371,6 +376,9 @@ class GameApp(App):
         if not ctx or not self.progress:
             return
         self.progress.mark_done(ctx["map_id"], ctx["node_id"])
+        # One-shot: this return follows a finished node. The profile decides
+        # whether the map recenters on the next invite.
+        self.map_return_focus_invite = True
 
     def reset_progress(self):
         if self.progress:

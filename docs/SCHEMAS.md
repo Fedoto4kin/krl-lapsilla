@@ -92,8 +92,11 @@ UI: карусель-вертушка (карточки по эллипсу, п�
 
 `ProgressService` (`user_data_dir/map_progress.json`): статусы `not_started` / `in_progress` / `done` (для invite и будущего progress-bar). Сброс: `reset_all()` / `reset_map(map_id)`.  
 Заливка узла — **тематический `color` из JSON** (как раньше). Узел `done` — зелёный ободок (`STATUS_COLORS.done`) + галочка снизу-справа у обода.  
-Первый enabled-узел по тропе, ещё не `done`, — **invite**: цветная волна от центра к краям (цвет узла). На свежей карте invite = `explore`. Дальние узлы не блокируются.  
-Скролл карты: вход с главного меню → `scroll_to` на invite; возврат из игры (Back / авто) — без пересборки карты (обновляются только маркеры прогресса); resize → пересборка с тем же `scroll_y`.
+Первый catalog-enabled узел по тропе, ещё не `done`, — **invite**: цветная волна от центра к краям (цвет узла). На свежей карте invite = `explore`.
+
+**Unlock (M2):** `profile.map_unlock_free()` (киоск) — все catalog-enabled. Иначе — только `done` и текущий invite; остальные `enabled=False` (ч/б иконка + замок). JSON `enabled: false` — stub, всегда закрыт.
+
+Скролл карты: вход с главного меню → `scroll_to` на invite; возврат Back — тот же `scroll_y` (карта не пересобирается, обновляются done/invite/lock). После Next/автовыхода (`mark_progress_done`): киоск — без сдвига; app/web — центр на следующем invite. Resize → пересборка с тем же `scroll_y`.
 
 ### По action
 

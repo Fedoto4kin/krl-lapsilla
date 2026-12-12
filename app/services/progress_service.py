@@ -149,6 +149,31 @@ class ProgressService:
                 return node_id
         return None
 
+    def is_node_playable(
+        self,
+        map_id: str,
+        node_id: str,
+        node_ids: Iterable[str],
+        *,
+        catalog_enabled: bool = True,
+        unlock_free: bool = True,
+        enabled_ids: Iterable[str] | None = None,
+    ) -> bool:
+        """Whether the player may open this map node.
+
+        Free (kiosk): any catalog-enabled node.
+        Sequential (web/android): done nodes stay open; only the invite
+        (first not-done among catalog-enabled) is newly available.
+        """
+        if not catalog_enabled or not node_id:
+            return False
+        if unlock_free:
+            return True
+        if self.status(map_id, node_id) == STATUS_DONE:
+            return True
+        invite = self.next_invite(map_id, node_ids, enabled_ids=enabled_ids)
+        return node_id == invite
+
     def completed_fraction(
         self, map_id: str, node_ids: Iterable[str]
     ) -> float:

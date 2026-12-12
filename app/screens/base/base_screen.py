@@ -43,6 +43,14 @@ class BaseScreen(Screen):
     def _sync_size_from_parent(self, parent, size):
         self.size = size
 
+    def pulse_back(self):
+        """Blink Back the way Next blinks at the end of a game."""
+        self._back_btn.disabled = False
+        self._back_btn.start_pulse()
+
+    def stop_back_pulse(self):
+        self._back_btn.stop_pulse()
+
     def show_next(self, callback):
         self._next_btn.set_callback(callback)
         self._next_btn.disabled = False

@@ -36,19 +36,20 @@
 
 ## Три сборки (продукт принят; код ещё общий)
 
-Сейчас одна desktop-сборка: свободный порядок, idle выкл. по умолчанию, курсор видим; холодный старт — intro; робот только при `KRL_KIOSK`.  
-Целевое — [`BACKLOG.md`](BACKLOG.md) § «Три сборки» + M2–M3 (M1 done):
+Сейчас desktop без `KRL_KIOSK`: цепочный unlock (M2), idle выкл., курсор видим; холодный старт — intro; робот только при киоске.  
+Целевое — [`BACKLOG.md`](BACKLOG.md) § «Три сборки» + M3; next app/web: about + U3 hints → свой сервер → площадки.
 
 | Поведение | Сейчас в коде | **kiosk** | **web** | **android** |
 |-----------|---------------|-----------|---------|-------------|
 | Холодный старт | всегда `intro` | intro | intro | intro |
 | Мышь | разрешена (desktop) | **заблокирована** (hide cursor / touch-first) | **разрешена** (+ touch) | нет (touch) |
-| Порядок узлов | любой | свободный | по цепочке; возврат к пройденным — да | по цепочке; возврат ок |
+| Порядок узлов | `profile.map_unlock_free()` | свободный | по цепочке; done ок | по цепочке; done ок |
 | Demo / робот | только при `KRL_KIOSK` (кнопка + controller + badge) | только kiosk (→ скрытый жест) | нет | нет |
 | Idle → заставка | только `KRL_KIOSK`: 15 мин → intro + сброс; иначе выкл. | вкл. | нет | нет |
 | `go_home` | `attract_home_screen`: kiosk → intro; иначе `main_menu` | intro | `main_menu` | `main_menu` |
 | Атрибуции | футер на intro при `KRL_KIOSK` | на intro: текст+QR + 3+ | страница «Об приложении» | страница «Об приложении» |
 | Intro CTA | `KRL_KIOSK` → «Коснитесь…»; иначе «Нажмите…» | «Коснитесь экрана» | «Нажмите, чтобы начать» | «Коснитесь, чтобы начать» |
+| Прогресс web | local файл | local + idle reset | отдельно на площадке (`yandex:` / `vk:`) | local на устройстве |
 | Родительский / админ | нет | нет PIN — лаунчер shell | родительский раздел | родительский раздел |
 | UI | Kivy | Kivy | web-оболочка (позже) | Kivy |
 
@@ -91,7 +92,7 @@ UX после альфы: U1/U1a done; U2 иконки карты (`*_reverse.pn
 | Images animals/food | done | eats-набор и новые animals (wolf…sheep) |
 | Images home/baby | done | 14 home + 5 baby |
 | Audio playback | done | eats+home+baby из MHKK (0 missing); match: верный — enlarge → слово → похвала; ошибка — сразу ei/valehuš/hairahuš |
-| Прогресс карты | done | `ProgressService` по `map.id`; заливка — `color` из JSON; `done` — зелёный rim + ✓; invite-волна; скролл; `map_progress.json`. Progress-bar (ТЗ) — не в UI (BACKLOG 0.6). Цепочный гейт (M2) — ещё нет |
+| Прогресс карты | done | `ProgressService` по `map.id`; заливка — `color` из JSON; `done` — зелёный rim + ✓; invite-волна; скролл; `map_progress.json`. Progress-bar (ТЗ) — не в UI (BACKLOG 0.6). M2: без киоска — цепочка + ч/б+замок (`is_node_playable`) |
 | Сброс прогресса | done | `reset_all` / `reset_map`; временная кнопка ↻ на главном меню |
 | Demo attract (тема еда) | done | только `KRL_KIOSK`: `DemoController` food-тропа; выход — touch/key; бейдж; кнопка на главном (M1). Без киоска — нет controller/кнопки/бейджа |
 | Автовозврат при бездействии | done | киоск: 15 мин тишины → intro и сброс прогресса (`KRL_IDLE_SEC`); робот по таймеру не стартует; web/android — выкл. |
@@ -118,4 +119,4 @@ UX после альфы: U1/U1a done; U2 иконки карты (`*_reverse.pn
 - Озвучка: курс «Miun harpaukšet karielan kieleh» (диктор Ирина Комиссарова) → MHKK `miun-harpaukset` → `tools/import_audio_from_mhkk.py` → `assets/audio/` (см. CONTENT_RULES). Intro: холодный старт у всех; атрибуции на intro только при `KRL_KIOSK`
 - Пары eats: утка→`veziheinä`; курица→`šättä` (вместо бабочки/`kukkapölyne`)
 - Верно: random `hyvin`/`ka`/`da`/`verno`/`oigie`/`toži`/`moločča`; ошибка: random `ei`/`valehuš`/`hairahuš`
-- BuildProfile `kiosk`/`web`/`android` — в репозитории нет; demo и свободный порядок пока у всех запусков одинаковы
+- Продуктовые правила сборок — `app/builds/profile.py` (`KRL_BUILD` или `KRL_KIOSK`). JSON-конфиги сборок ещё нет. Next: about + U3 hints; web — свой сервер, потом площадки

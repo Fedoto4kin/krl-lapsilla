@@ -1,8 +1,9 @@
 from kivy.app import App
 
+from builds.profile import app_profile
 from paths import load_config
-from runtime_settings import KRL_KIOSK
 from screens.base.base_screen import BaseScreen
+from services.theme_trail import theme_done, theme_rows
 from widgets.pilot_tool_button import PilotToolButton
 from widgets.theme_carousel import ThemeCarousel
 
@@ -33,6 +34,31 @@ class MainMenuScreen(BaseScreen):
             self._add_pilot_tools()
         elif abs(self._carousel.angle - saved) > 1e-6:
             self._carousel.angle = saved
+        self._refresh_theme_marks()
+
+    def _refresh_theme_marks(self):
+        """Game builds: a check on each theme whose trail is fully done."""
+        if self._carousel is None:
+            return
+        if not app_profile().theme_gates():
+            self._carousel.set_done_flags([])
+            return
+        app = App.get_running_app()
+        progress = getattr(app, "progress", None) if app is not None else None
+        menu = load_config("menus/main_menu.json")
+        flags = []
+        for item in menu.get("items") or []:
+            if item.get("action") != "menu":
+                flags.append(False)
+                continue
+            row = theme_rows([item], load_config)
+            if not row:
+                flags.append(False)
+                continue
+            flags.append(
+                theme_done(progress, row[0]["map_id"], row[0]["node_ids"])
+            )
+        self._carousel.set_done_flags(flags)
 
     def _add_pilot_tools(self):
         """Temporary pilot controls; later → hidden gesture / admin panel.
@@ -50,7 +76,7 @@ class MainMenuScreen(BaseScreen):
         )
         self.add_widget(reset_btn)
         tools = [reset_btn]
-        if KRL_KIOSK:
+        if app_profile().demo_enabled():
             demo_btn = PilotToolButton(
                 image="assets/images/ui/demo_robot.png",
                 on_press_cb=self._on_start_demo,
