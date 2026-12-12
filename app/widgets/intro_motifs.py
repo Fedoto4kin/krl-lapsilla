@@ -42,6 +42,8 @@ _GROUND = (
 )
 # Пустота под копытами в квадрате оленя: ниже этой доли чернил нет.
 _DEER_HOOF = 18 / 168
+# Ели на холме отодвинуты от заголовка вправо на 2/3 стороны спрайта.
+_PINES_HILL_NUDGE = 2.0 / 3.0
 
 # Старт с края, по высоте ± четверть окна. Не из центра.
 # Угол — к противоположному верхнему, ± треть этого наклона.
@@ -203,10 +205,10 @@ class IntroMotifs(Widget):
             y = self.y + fy * (self.height - side) + shift_y * self.height
             if tile_id == "deer_mirror":
                 y = max(y, self._above_band() - side * _DEER_HOOF)
-            image.pos = (
-                self.x + inset + nx * (self.width - inset - side),
-                y,
-            )
+            x = self.x + inset + nx * (self.width - inset - side)
+            if tile_id == "pines_hill":
+                x += side * _PINES_HILL_NUDGE
+            image.pos = (x, y)
         self._place_birds(t)
         self._place_bodies(t)
 

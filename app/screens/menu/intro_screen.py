@@ -10,10 +10,10 @@ from kivy.uix.widget import Widget
 from screens.base.base_screen import BaseScreen
 from widgets.attribution_panel import AttributionPanel
 from widgets.intro_motifs import IntroMotifs
+from widgets.pattern_title import PatternTitle
 from widgets.pulse_dot import PulseDot
 from widgets.ui_style import UIStyle
 
-_TITLE_INK = (23 / 255, 21 / 255, 22 / 255, 1)
 _TEAL = (0.12, 0.52, 0.48, 1)
 _SUBTITLE = (0.35, 0.38, 0.42, 1)
 
@@ -45,24 +45,19 @@ class IntroScreen(BaseScreen):
             return
         self._built = True
 
-        # Принято: центр блока надписей — середина окна.
+        # Точка и приглашение держат середину окна; заголовок с подзаголовком
+        # поднимаются на половину высоты заголовка (см. _layout_hero).
         col = BoxLayout(
             orientation="vertical",
             size_hint=(0.7, None),
             pos_hint={"center_x": 0.5, "center_y": 0.50},
             spacing=0,
         )
-        self._title = Label(
+        self._title = PatternTitle(
             text="Karielan keildä lapšilla",
-            bold=True,
-            color=_TITLE_INK,
-            halign="center",
-            valign="middle",
             size_hint=(1, None),
         )
-        self._title.bind(
-            size=lambda inst, _v: setattr(inst, "text_size", (inst.width, None))
-        )
+        self._title.bind(height=self._layout_hero)
         self._gap_title = Widget(size_hint=(1, None))
         self._subtitle = Label(
             text="Карельский язык — детям",
@@ -127,25 +122,36 @@ class IntroScreen(BaseScreen):
         )
 
         self._title.font_size = title_fs
-        self._title.height = title_fs * 1.45
+        if self._title.height < 1:
+            self._title.height = title_fs * 1.8
         self._gap_title.height = gap_title
         self._subtitle.font_size = sub_fs
         self._subtitle.height = sub_fs * 1.45
-        self._gap_sub.height = gap_sub
         self._pulse.height = pulse_h
         self._gap_cta.height = gap_cta
         self._cta.font_size = cta_fs
         self._cta.height = cta_fs * 1.4
 
+        # Extra air under the subtitle lifts the two lines by half the title.
+        # The column grows by the same amount and its centre rises by half of
+        # that, so the pulse and the invitation stay on the old midline.
+        lift = self._title.height * 0.5
+        self._gap_sub.height = gap_sub + lift
         self._col.height = (
             self._title.height
             + gap_title
             + self._subtitle.height
             + gap_sub
+            + lift
             + pulse_h
             + gap_cta
             + self._cta.height
         )
+        screen_h = float(self.height)
+        center_y = 0.50
+        if screen_h > 1:
+            center_y += (lift * 0.5) / screen_h
+        self._col.pos_hint = {"center_x": 0.5, "center_y": center_y}
 
     def on_leave(self, *_):
         if self._pulse is not None:
