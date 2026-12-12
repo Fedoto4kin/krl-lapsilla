@@ -75,7 +75,12 @@ class DemoController:
         self._stash_user_progress()
         self.app.reset_map_progress(FOOD_MAP_ID)
         with self._inject():
-            self.app.go_home()
+            # Carousel, not kiosk intro — need main_menu under the food map.
+            enter = getattr(self.app, "enter_main_menu", None)
+            if enter is not None:
+                enter()
+            else:
+                self.app.go_home()
         self._open_food_map()
         self._schedule(self._tick, MAP_SETTLE_SEC)
 
@@ -181,7 +186,7 @@ class DemoController:
             return
         name = self.app.sm.current
         if self._going_home:
-            if name == "main_menu":
+            if name in ("main_menu", "intro"):
                 self.stop()
                 return
             with self._inject():
@@ -199,7 +204,7 @@ class DemoController:
             self._step_drag()
         elif name == "pair_review":
             self._step_assemble()
-        elif name == "main_menu":
+        elif name in ("main_menu", "intro"):
             self.stop()
             return
         self._schedule(self._tick, POLL_SEC)

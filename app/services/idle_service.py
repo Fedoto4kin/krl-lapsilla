@@ -1,7 +1,7 @@
-"""Idle auto-return: map/stub → home; game → map (ТЗ / BACKLOG 0.8).
+"""Kiosk idle: quiet time → intro screensaver and a fresh progress file.
 
-Enable and tune via `runtime_settings` / env (`KRL_IDLE`, `KRL_IDLE_*_SEC`).
-App/mobile leaves idle off; kiosk turns it on.
+Runs only for the kiosk build (`kiosk=True`). Web/android/desktop stay quiet.
+Does not start the demo robot.
 """
 
 from __future__ import annotations
@@ -11,63 +11,51 @@ from typing import Callable
 from kivy.clock import Clock
 from kivy.core.window import Window
 
-from runtime_settings import (
-    DEFAULT_IDLE_GAME_SEC,
-    DEFAULT_IDLE_MENU_SEC,
-)
+from runtime_settings import DEFAULT_IDLE_SEC
 
-HOME_SCREEN = "main_menu"
-GAME_SCREENS = frozenset(
-    {"match_game", "explore", "drag_feed", "pair_review"}
-)
+# Already on the screensaver: no timer.
+SCREENSAVER_SCREEN = "intro"
 
-DEFAULT_MENU_IDLE_SEC = DEFAULT_IDLE_MENU_SEC
-DEFAULT_GAME_IDLE_SEC = DEFAULT_IDLE_GAME_SEC
+DEFAULT_TIMEOUT_SEC = DEFAULT_IDLE_SEC
 
 ACTION_HOME = "home"
-ACTION_BACK = "back"
 
 
 def idle_action(screen_name: str | None) -> str | None:
-    """What idle should do on this screen: home / back / nothing."""
-    if not screen_name or screen_name == HOME_SCREEN:
+    """Home (screensaver) everywhere except the intro itself."""
+    if not screen_name or screen_name == SCREENSAVER_SCREEN:
         return None
-    if screen_name in GAME_SCREENS:
-        return ACTION_BACK
     return ACTION_HOME
 
 
 def idle_timeout(
     screen_name: str | None,
     *,
-    menu_sec: float = DEFAULT_MENU_IDLE_SEC,
-    game_sec: float = DEFAULT_GAME_IDLE_SEC,
+    timeout_sec: float = DEFAULT_TIMEOUT_SEC,
 ) -> float | None:
-    """Seconds until idle fires, or None if no timer on this screen."""
-    action = idle_action(screen_name)
-    if action is None:
+    """Seconds until idle fires, or None on the screensaver."""
+    if idle_action(screen_name) is None:
         return None
-    if action == ACTION_BACK:
-        return float(game_sec)
-    return float(menu_sec)
+    return float(timeout_sec)
 
 
 class IdleService:
-    """Window activity → reset timer; on fire → go_home / go_back."""
+    """Window activity → reset timer; on fire → reset progress, go_home."""
 
     def __init__(
         self,
         app,
         *,
-        menu_sec: float = DEFAULT_MENU_IDLE_SEC,
-        game_sec: float = DEFAULT_GAME_IDLE_SEC,
+        timeout_sec: float = DEFAULT_TIMEOUT_SEC,
         enabled: bool = True,
+        kiosk: bool = False,
         clock=None,
     ):
         self.app = app
-        self.menu_sec = float(menu_sec)
-        self.game_sec = float(game_sec)
-        self.enabled = bool(enabled)
+        self.timeout_sec = float(timeout_sec)
+        self.kiosk = bool(kiosk)
+        # Non-kiosk builds never arm the timer, even if enabled is passed.
+        self.enabled = bool(enabled) and self.kiosk
         self._clock = clock if clock is not None else Clock
         self._ev = None
         self._bound = False
@@ -98,7 +86,7 @@ class IdleService:
         self._bound = False
 
     def pause(self):
-        """Halt while demo / attract runs."""
+        """Halt while a manually started demo runs."""
         self._paused = True
         self._cancel()
 
@@ -116,9 +104,7 @@ class IdleService:
         if demo is not None and getattr(demo, "active", False):
             return
         screen = self._current_screen()
-        delay = idle_timeout(
-            screen, menu_sec=self.menu_sec, game_sec=self.game_sec
-        )
+        delay = idle_timeout(screen, timeout_sec=self.timeout_sec)
         if delay is None:
             return
         self._ev = self._clock.schedule_once(self._fire, delay)
@@ -148,14 +134,13 @@ class IdleService:
         demo = getattr(self.app, "demo", None)
         if demo is not None and getattr(demo, "active", False):
             return
-        action = idle_action(self._current_screen())
-        if action == ACTION_HOME:
-            go: Callable | None = getattr(self.app, "go_home", None)
-            if go:
-                go()
-        elif action == ACTION_BACK:
-            go_back: Callable | None = getattr(self.app, "go_back", None)
-            if go_back:
-                go_back()
-        # Navigation hooks also bump; call again in case they do not.
+        if idle_action(self._current_screen()) is None:
+            return
+        reset: Callable | None = getattr(self.app, "reset_progress", None)
+        if reset is not None:
+            reset()
+        # Kiosk go_home opens the intro screensaver. Never starts the robot.
+        go_home: Callable | None = getattr(self.app, "go_home", None)
+        if go_home is not None:
+            go_home()
         self.bump()

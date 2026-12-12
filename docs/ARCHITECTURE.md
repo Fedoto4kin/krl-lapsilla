@@ -59,7 +59,7 @@ flowchart TB
 | `map.unlock` | `free` | `sequential` | `sequential` |
 | `demo` | true | false | false |
 | `idle` | true | false | false |
-| `attributions` | `main_footer` | `about_page` | `about_page` |
+| `attributions` | на `intro` (текст+QR, бейдж 3+) | `about_page` | `about_page` |
 | admin / parental | нет (лаунчер shell) | parental | parental |
 
 До появления JSON: те же смыслы частично через env в `runtime_settings.py` (`KRL_KIOSK` → fullscreen + hide cursor + idle).
@@ -78,6 +78,7 @@ app/
 ├── screens/
 │   ├── base/base_screen.py      # BaseScreen + Back/Next
 │   ├── menu/
+│   │   ├── intro_screen.py      # Киоск-аттракт: название + атрибуции/QR + tap → меню
 │   │   ├── main_menu_screen.py  # Главное меню из JSON
 │   │   ├── game_select_screen.py# Карта игр из JSON
 │   │   └── stub_screen.py       # Заглушка
@@ -92,8 +93,9 @@ app/
 │   ├── drag_feed_service.py
 │   ├── pair_review_service.py   # батчи пар и контракт озвучки финала
 │   ├── progress_service.py      # персист прогресса узлов карты (+ reset)
-│   ├── idle_service.py          # бездействие → go_home / go_back (киоск)
+│   ├── idle_service.py          # бездействие 15 мин → заставка + сброс прогресса
 │   ├── demo_controller.py       # attract: скрипт тропы «еда»
+│   ├── attributions.py          # тексты intro / about; SHOW_NOVAK_LINE
 │   └── audio_service.py         # playback + phrases
 ├── widgets/
 │   ├── back_button.py / next_button.py / nav_button.py
@@ -102,6 +104,8 @@ app/
 │   ├── memory_card.py           # рубашка карточки финала «детёныш»
 │   ├── demo_badge.py            # уголок-робот в demo-режиме
 │   ├── pilot_tool_button.py     # временные ↻ / demo на главном меню
+│   ├── attribution_panel.py / age_badge.py  # рамка атрибуций и 3+ на intro
+│   ├── intro_motifs.py / pulse_dot.py       # мотивы заставки и точка «коснитесь»
 ├── configs/
 │   ├── menus/main_menu.json
 │   ├── menus/food_games_map.json
@@ -127,10 +131,11 @@ reset(root)→ старт приложения
 ```python
 app.go_to("screen_name")  # push + sm.current
 app.go_back()             # pop + sm.current
-app.go_home()              # nav.reset("main_menu") + sm.current (demo / сброс стека)
+app.go_home()              # киоск → intro; иначе main_menu. Сброс стека
+app.enter_main_menu()      # intro → карусель (tap; demo режет без затухания)
 ```
 
-`runtime_settings.py` — env-флаги до BuildProfile JSON (P2 / §1.1). Профиль **kiosk**: `KRL_KIOSK=1` → fullscreen + hide cursor (мышь заблокирована) + idle (если `KRL_IDLE` не задан явно). `KRL_IDLE_MENU_SEC` / `KRL_IDLE_GAME_SEC` (120 / 180). Профили **web**/**android**: idle выкл., demo выкл., цепочный unlock — ещё не в коде. `map_margin_left()` / `KIOSK_SHELL_TAB_PX` — левый inset карты под EdgeTab sibling-shell (только kiosk). `IdleService`: touch/key и навигация сбрасывают таймер; карта/stub → `go_home`; игра → `go_back`; на `main_menu` таймера нет; demo → `pause`/`resume`.
+`runtime_settings.py` — env-флаги до BuildProfile JSON (P2 / §1.1). Профиль **kiosk**: `KRL_KIOSK=1` → fullscreen + hide cursor (мышь заблокирована) + idle (если `KRL_IDLE` не задан явно). `KRL_IDLE_SEC` (по умолчанию 15 минут). `KRL_IDLE=1` без `KRL_KIOSK` заставку не включает. Профили **web**/**android**: idle выкл., demo выкл., цепочный unlock — ещё не в коде. `map_margin_left()` / `KIOSK_SHELL_TAB_PX` — левый inset карты под EdgeTab sibling-shell (только kiosk). `IdleService`: touch/key и навигация сбрасывают таймер; с любого экрана кроме intro — заставка (`go_home`) и `reset_progress`; робот сам не стартует; ручной demo ставит idle на `pause`/`resume`.
 
 **Правило:** вся навигация только через эти методы (не `manager.current` / `root.current`).
 

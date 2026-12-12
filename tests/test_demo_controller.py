@@ -114,10 +114,10 @@ class DemoControllerTests(unittest.TestCase):
         app.demo_badge = None
         app.progress = None
 
-        def go_home():
-            order.append("go_home")
+        def enter_main_menu():
+            order.append("enter_main_menu")
 
-        app.go_home.side_effect = go_home
+        app.enter_main_menu.side_effect = enter_main_menu
         demo = DemoController(app)
         with patch("services.demo_controller.Window"), patch(
             "services.demo_controller.load_config",
@@ -126,9 +126,10 @@ class DemoControllerTests(unittest.TestCase):
             demo, "_schedule"
         ), patch.object(demo, "bind_exit"):
             demo.start()
-        self.assertEqual(order[:2], ["pause", "go_home"])
+        self.assertEqual(order[:2], ["pause", "enter_main_menu"])
         idle.pause.assert_called_once()
         idle.resume.assert_not_called()
+        app.go_home.assert_not_called()
 
     def test_stop_resumes_idle(self):
         app = MagicMock()

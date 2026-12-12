@@ -2,9 +2,11 @@
 
 Until P2 `mobile.json` / `kiosk_*.json`, this is the switchboard.
 
-Idle auto-return is a **kiosk** concern. The ordinary app build leaves it off
-(`KRL_IDLE` defaults to false). Museum/kiosk: `KRL_IDLE=1`, optional seconds
-via `KRL_IDLE_MENU_SEC` / `KRL_IDLE_GAME_SEC`.
+Idle auto-return is a **kiosk** concern. It runs only when `KRL_KIOSK=1`
+(`KRL_IDLE=0` can turn it off on a stand). `KRL_IDLE=1` without the kiosk
+flag does nothing: web/android/desktop never show the screensaver or clear
+progress. After `KRL_IDLE_SEC` (default 15 minutes) the intro opens and map
+progress is cleared. Idle does not start the demo robot.
 
 Linux multi-app museum shell lives in sibling `krl-kiosk-shell` (side panel).
 `KRL_KIOSK=1` turns on desktop fullscreen + hide cursor (and idle unless
@@ -43,22 +45,23 @@ def env_float(name: str, default: float) -> float:
     return float(raw)
 
 
-# Fallback seconds when idle is enabled (kids linger on map / in games).
-DEFAULT_IDLE_MENU_SEC = 120.0
-DEFAULT_IDLE_GAME_SEC = 180.0
+# Screensaver after this much quiet time (kiosk). Not the old 2/3-minute return.
+DEFAULT_IDLE_SEC = 15 * 60
 
 # Museum shell / stand: fullscreen window + no mouse cursor.
 KRL_KIOSK = env_flag("KRL_KIOSK", default=False)
 
-# App/mobile: off. Explicit KRL_IDLE wins; else kiosk implies idle on.
+# Screensaver only on the kiosk build. KRL_IDLE=0 opts a stand out.
+# KRL_IDLE=1 on web/android/desktop does not turn it on.
 _idle_raw = _env("KRL_IDLE")
-if _idle_raw is None:
-    KRL_IDLE = KRL_KIOSK
+if not KRL_KIOSK:
+    KRL_IDLE = False
+elif _idle_raw is None:
+    KRL_IDLE = True
 else:
     KRL_IDLE = env_flag("KRL_IDLE", default=False)
 
-KRL_IDLE_MENU_SEC = env_float("KRL_IDLE_MENU_SEC", DEFAULT_IDLE_MENU_SEC)
-KRL_IDLE_GAME_SEC = env_float("KRL_IDLE_GAME_SEC", DEFAULT_IDLE_GAME_SEC)
+KRL_IDLE_SEC = env_float("KRL_IDLE_SEC", DEFAULT_IDLE_SEC)
 
 # Window chrome when launched from kiosk shell (or manual stand).
 KRL_FULLSCREEN = env_flag("KRL_FULLSCREEN", default=KRL_KIOSK)

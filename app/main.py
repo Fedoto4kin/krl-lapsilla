@@ -17,8 +17,8 @@ from runtime_settings import (
     KRL_FULLSCREEN_EXCLUSIVE,
     KRL_HIDE_CURSOR,
     KRL_IDLE,
-    KRL_IDLE_GAME_SEC,
-    KRL_IDLE_MENU_SEC,
+    KRL_IDLE_SEC,
+    KRL_KIOSK,
 )
 
 # Fullscreen before SDL creates the window.
@@ -41,15 +41,17 @@ if not os.path.isfile(_APP_ICON):
 if os.path.isfile(_APP_ICON):
     Config.set("kivy", "window_icon", _APP_ICON)
 
+from kivy.animation import Animation
 from kivy.app import App
 from kivy.base import EventLoop
 from kivy.clock import Clock
 from kivy.core.window import Window
 from kivy.uix.floatlayout import FloatLayout
-from kivy.uix.screenmanager import ScreenManager
+from kivy.uix.screenmanager import NoTransition, ScreenManager
 
 from navigation.stack import NavigationStack
 from registry import ENTITY_FILES, RELATION_MAP
+from screens.menu.intro_screen import IntroScreen
 from screens.menu.main_menu_screen import MainMenuScreen
 from screens.menu.game_select_screen import GameSelectScreen
 from screens.menu.stub_screen import StubScreen
@@ -70,6 +72,7 @@ from services.demo_controller import DemoController
 from widgets.demo_badge import DemoBadge
 
 _SCREENS = (
+    (IntroScreen, "intro"),
     (MainMenuScreen, "main_menu"),
     (GameSelectScreen, "game_select"),
     (StubScreen, "stub_home"),
@@ -114,6 +117,7 @@ class GameApp(App):
         self.demo_badge = None
         self.idle = None
         self._root_layout = None
+        self._intro_fade = None
         # Current map node while a game runs: {"map_id", "node_id"}.
         self.progress_ctx = None
         # Turntable focus on main menu (radians); survives leave/re-enter.
@@ -144,18 +148,25 @@ class GameApp(App):
         self.idle = IdleService(
             self,
             enabled=KRL_IDLE,
-            menu_sec=KRL_IDLE_MENU_SEC,
-            game_sec=KRL_IDLE_GAME_SEC,
+            kiosk=KRL_KIOSK,
+            timeout_sec=KRL_IDLE_SEC,
         )
 
         self.nav = NavigationStack()
         self.sm = ScreenManager(size_hint=(1, 1))
-        self.nav.reset("main_menu")
+        start = self.attract_home_screen()
+        self.nav.reset(start)
 
         Window.clearcolor = (1, 1, 1, 1)
 
-        for screen_cls, screen_name in _SCREENS:
+        # First added screen becomes current immediately. Put the real
+        # start first so a non-kiosk launch does not flash intro.
+        ordered = sorted(
+            _SCREENS, key=lambda pair: 0 if pair[1] == start else 1
+        )
+        for screen_cls, screen_name in ordered:
             self.sm.add_widget(screen_cls(name=screen_name))
+        self.sm.current = start
 
         root = FloatLayout(size_hint=(1, 1))
         root.add_widget(self.sm)
@@ -291,11 +302,49 @@ class GameApp(App):
         if self.idle is not None:
             self.idle.bump()
 
+    def attract_home_screen(self) -> str:
+        """Idle / cold-start root: intro on kiosk, carousel otherwise."""
+        return "intro" if KRL_KIOSK else "main_menu"
+
     def go_home(self):
-        """Return to main menu and reset the navigation stack."""
+        """Return to attract home and reset the navigation stack."""
         release_stuck_touches()
+        root = self.attract_home_screen()
+        self.nav.reset(root)
+        self.sm.current = root
+        if self.idle is not None:
+            self.idle.bump()
+
+    def enter_main_menu(self):
+        """Leave intro. A tap dissolves into the white window; demo cuts."""
+        release_stuck_touches()
+        demo = getattr(self, "demo", None)
+        intro = self.sm.get_screen("intro") if self.sm.has_screen("intro") else None
+        scripted = demo is not None and getattr(demo, "active", False)
+        if scripted or intro is None or self.sm.current != "intro":
+            self._cut_to_main_menu()
+            return
+        if self._intro_fade is not None:
+            return
+        anim = Animation(opacity=0, duration=0.45)
+        self._intro_fade = anim
+
+        def _done(*_args):
+            self._intro_fade = None
+            intro.opacity = 0
+            self._cut_to_main_menu()
+
+        anim.bind(on_complete=_done)
+        anim.start(intro)
+
+    def _cut_to_main_menu(self):
+        """Show the carousel with no slide and no shader fade."""
+        sm = self.sm
+        previous = sm.transition
+        sm.transition = NoTransition()
         self.nav.reset("main_menu")
-        self.sm.current = "main_menu"
+        sm.current = "main_menu"
+        sm.transition = previous
         if self.idle is not None:
             self.idle.bump()
 
