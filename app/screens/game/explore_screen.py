@@ -1,4 +1,5 @@
 from kivy.uix.scrollview import ScrollView
+from kivy.uix.floatlayout import FloatLayout
 from kivy.uix.gridlayout import GridLayout
 from kivy.graphics import Color, Rectangle
 from kivy.app import App
@@ -107,18 +108,39 @@ class ExploreScreen(BaseScreen):
 
         scroll.bind(pos=update_bg, size=update_bg)
 
+        cols = 2
+        col_gap_frac = UIStyle.CARD_COL_GAP_FRAC
+        row_gap_frac = UIStyle.CARD_ROW_GAP_FRAC
+        # 2 колонки + (cols-1) зазоров по col_gap_frac × ширины карточки
+        col_units = cols + col_gap_frac * (cols - 1)
+        host = FloatLayout(size_hint=(1, None))
         grid = GridLayout(
-            cols=2,
-            spacing=UIStyle.GRID_SPACING,
+            cols=cols,
+            spacing=[0, 0],
             padding=[
                 UIStyle.GRID_PADDING_SIDE,
                 UIStyle.GRID_PADDING_TOP,
                 UIStyle.GRID_PADDING_SIDE,
-                UIStyle.GRID_PADDING_SIDE
+                UIStyle.GRID_PADDING_SIDE,
             ],
-            size_hint_y=None
+            size_hint=(None, None),
         )
-        grid.bind(minimum_height=grid.setter("height"))
+
+        def sync_grid(*_):
+            side_pad = UIStyle.GRID_PADDING_SIDE * 2
+            max_w = UIStyle.CARD_WIDTH_MAX * col_units + side_pad
+            grid.width = min(host.width, max_w) if host.width else max_w
+            usable = max(grid.width - side_pad, 0)
+            card_w = usable / col_units if col_units else 0
+            card_h = card_w / UIStyle.CARD_ASPECT if card_w else 0
+            grid.spacing = [card_w * col_gap_frac, card_h * row_gap_frac]
+            grid.height = grid.minimum_height
+            host.height = grid.height
+            grid.x = host.x + (host.width - grid.width) * 0.5
+            grid.y = host.y
+
+        host.bind(pos=sync_grid, size=sync_grid)
+        grid.bind(minimum_height=sync_grid)
 
         for pair, front_muted, back_muted in display:
             incomplete = front_muted or back_muted
@@ -130,8 +152,14 @@ class ExploreScreen(BaseScreen):
                 front_muted=front_muted,
                 back_muted=back_muted,
                 size_hint=(1, None),
-                height=UIStyle.CARD_HEIGHT
+                height=UIStyle.CARD_HEIGHT,
             )
+
+            def _fit_aspect(c, width, *_):
+                if width > 0:
+                    c.height = width / UIStyle.CARD_ASPECT
+
+            card.bind(width=_fit_aspect)
             card.meta = {
                 "front_id": pair["key"],
                 "back_id": pair["related_key"],
@@ -148,7 +176,8 @@ class ExploreScreen(BaseScreen):
             grid.add_widget(card)
             self.cards.append(card)
 
-        scroll.add_widget(grid)
+        host.add_widget(grid)
+        scroll.add_widget(host)
         self.add_widget(scroll)
 
         if self.total_count == 0:

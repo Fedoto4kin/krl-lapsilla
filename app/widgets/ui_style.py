@@ -45,8 +45,13 @@ class UIStyle:
     SPACING_LG = dp(20)
     SPACING_MD = dp(10)
 
-    # карточки
-    CARD_HEIGHT = dp(360)
+    # карточки (explore: ширина:высота = 4:3; высота = f(ширина колонки))
+    CARD_ASPECT = 4 / 3
+    CARD_HEIGHT = dp(360)  # при ширине CARD_WIDTH_MAX
+    CARD_WIDTH_MAX = CARD_HEIGHT * CARD_ASPECT
+    # зазоры explore: столбцы — доля ширины карточки; ряды — доля высоты
+    CARD_COL_GAP_FRAC = 1 / 3
+    CARD_ROW_GAP_FRAC = 0.10
     CARD_RADIUS = dp(12)
     CARD_PADDING = dp(8)
     CARD_TOP_PADDING = dp(32)
