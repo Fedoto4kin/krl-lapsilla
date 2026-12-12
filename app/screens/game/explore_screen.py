@@ -1,7 +1,6 @@
 from kivy.uix.scrollview import ScrollView
 from kivy.uix.floatlayout import FloatLayout
 from kivy.uix.gridlayout import GridLayout
-from kivy.graphics import Color, Rectangle
 from kivy.app import App
 from kivy.clock import Clock
 
@@ -97,16 +96,6 @@ class ExploreScreen(BaseScreen):
 
         scroll = ScrollView(do_scroll_x=False)
         self._scroll = scroll
-
-        with scroll.canvas.before:
-            Color(0.92, 0.92, 0.92, 1)
-            self._bg = Rectangle(pos=scroll.pos, size=scroll.size)
-
-        def update_bg(*_):
-            self._bg.pos = scroll.pos
-            self._bg.size = scroll.size
-
-        scroll.bind(pos=update_bg, size=update_bg)
 
         cols = 2
         col_gap_frac = UIStyle.CARD_COL_GAP_FRAC

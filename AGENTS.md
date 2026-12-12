@@ -1,6 +1,6 @@
 # AGENTS — инструкции для LLM
 
-Образовательное приложение **Karielan keildä lapšilla**: твёрской диалект карельского языка, Kivy, приоритет — музейный киоск.
+Образовательное приложение **Karielan keildä lapšilla**: твёрской диалект карельского языка; приоритет — музейный **киоск**. Три сборки (`kiosk` / `web` / `android`) — [`docs/BACKLOG.md`](docs/BACKLOG.md) § «Три сборки»; ядро vs UI — [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) §1.1.
 
 ## Порядок чтения
 
@@ -52,11 +52,12 @@
 |--------|-----|
 | Новый тип сущностей вне `ENTITY_FILES` | `registry.py` (+ при необходимости `RELATION_MAP`) |
 | Новая механика (не match/explore) | screen + service + action/`screen` + регистрация в `ScreenManager` |
-| Аудио / киоск / PIN | новые модули; см. ТЗ и STATUS |
+| Аудио / киоск / родительский (web/android) | новые модули; см. ТЗ и STATUS; kiosk PIN не делаем (лаунчер) |
 
 ## Стек
 
-- Python 3.10+, Kivy
-- Данные: JSON; UI: Python (без KV-файлов в текущей версии)
-- Целевые сборки (ещё не реализованы): Android mobile (телефон и планшет). План APK — [`docs/PLAN_APK.md`](docs/PLAN_APK.md); сборку не начинать, пока работа явно не взята в ход
+- Python 3.10+, Kivy (UI для **kiosk** и **android**)
+- Данные / игровая логика: JSON + сервисы (целевое **ядро**, общее с будущим **web**)
+- UI: Python без KV-файлов в текущей версии; web-оболочка — позже (BACKLOG 3.10)
+- Целевые сборки (ещё не разведены в коде): `kiosk` (мышь blocked, свободная карта), `android` (touch, цепочка), `web` (мышь ok, цепочка). APK — [`docs/PLAN_APK.md`](docs/PLAN_APK.md); не начинать, пока работа явно не взята в ход
 - Linux multi-app музейный киоск — sibling [`krl-kiosk-shell`](../krl-kiosk-shell/) (язычок/сайд-панель). Здесь только `KRL_KIOSK` / `KRL_IDLE` и игровая логика; не дублировать UI переключателя приложений

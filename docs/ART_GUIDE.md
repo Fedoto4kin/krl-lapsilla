@@ -29,8 +29,8 @@
 
 - Лист, из которого нарезаны плитки: [`art_refs/ui_map_select_game.png`](art_refs/ui_map_select_game.png). В приложении лежит не лист, а квадраты `map_tiles/`
 - Плитки карты: `assets/images/common/map_tiles/`, каталог `assets/data/map_tiles.json`
-- Nav: [`art_refs/ui_nav_back.png`](art_refs/ui_nav_back.png), [`art_refs/ui_nav_next.png`](art_refs/ui_nav_next.png)
-- Код: frosted + ink в [`app/widgets/ui_style.py`](../app/widgets/ui_style.py), wobble-рамка `_sketch_round_rect` в `menu_button.py`
+- Nav: [`art_refs/ui_nav_back.png`](art_refs/ui_nav_back.png), [`art_refs/ui_nav_next.png`](art_refs/ui_nav_next.png) → `assets/images/ui/back.png` / `next.png`. Канон: **doodle-шеврон + мягкая акварельная нашивка**, mid-side gutters (не Material-стрелки в верхних углах)
+- Код: frosted + ink в [`app/widgets/ui_style.py`](../app/widgets/ui_style.py), wobble-рамка `_sketch_round_rect` в `menu_button.py`; nav — `NavButton` + `NAV_CENTER_Y` / `nav_left_x` (киоск EdgeTab)
 
 ### Line-art фон
 
@@ -100,16 +100,16 @@ Negative: `watercolor, photorealistic, thick shading, dense pattern, scenery, bo
 
 - стиль ближе к **акварельным карточкам** (эталон `card_pilot_milk_bowl` / house / chick), не схематичный UI-outline;
 - один узнаваемый предмет для 3+; PNG RGBA, прозрачный фон;
-- `reverse` = предмет + мягкие стрелки ↔ (не recycle);
+- `reverse` = **«неверная» пара**, без стрелок ↔ / recycle / руки / текста. Ассеты **зафиксированы** (`ui/map_nodes/{theme}_reverse.png`) — не пересобирать без новой спеки. Еда/детёныш: related спереди + животное сзади слева (читаемость в круге узла); жилище: гнездо + кошка (отдельная композиция).
 - `finish` = **тема-акцент, пара уже вместе** (не галочка, не трофей, не рука, не ↔): тот же каст предметов, что у explore/match, но композиция «собрано».
 
 | Слот | Смысл 3+ | Еда | Дом | Детёныши |
 |------|----------|-----|-----|----------|
 | `explore` | смотреть / пробовать | кувшин наливает молоко в миску (без ложки) | сруб с открытой дверью | цыплёнок (заглядывает) |
 | `match` | животное строго в центре; второй предмет слева-снизу (~×1.5), чуть налезает | корова + гриб | рыба + сруб | курица + жеребёнок |
-| `reverse` | наоборот | миска + ↔ | сруб + ↔ | цыплёнок + ↔ |
+| `reverse` | **locked** «неверная» пара; еда/детёныш — related спереди, животное сзади слева | трава + медведь | гнездо + кошка | цыплёнок + корова |
 | `drag` | перетащи | рука + еда | рука + зверёк/сруб | рука + цыплёнок |
-| `finish` | пара вместе / страница собрана | корова + трава уже у ног (еда «припаркована»; не миска — миска только explore/reverse) | зверёк в дверном проёме открытого сруба (без руки) | курица + цыплёнок рядом (семья; не курица+жеребёнок) |
+| `finish` | пара вместе / страница собрана | корова + трава уже у ног (еда «припаркована»; миска — только explore) | зверёк в дверном проёме открытого сруба (без руки) | курица + цыплёнок рядом (семья; не курица+жеребёнок) |
 
 Hit-зона — квадрат `2×UIStyle.node_radius()` (доля ширины окна, ~dp(96) при ~800 px, clamp dp 56…180). На fullscreen / киоске соседние AABB разводятся через `separate_node_positions` (круглый collide ломает release внутри ScrollView). Алгоритм: clamp → разведение с учётом краёв (прижатый узел отдаёт щель соседу). При `KRL_KIOSK=1` левый inset = `KIOSK_SHELL_TAB_PX` (42), чтобы hit не залезал под язычок `krl-kiosk-shell`. Картинка ~83% диаметра; исходники ~320 px; ободок поверх.
 

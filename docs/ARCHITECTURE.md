@@ -1,17 +1,68 @@
 # Karielan Lapšilla — Architecture Spec
 
-Версия 4.1 — ноябрь 2026. Отражает текущий код в `app/`. Добавлен § «Linux touch (не ломать)».
+Версия 4.2 — декабрь 2026. Отражает текущий код в `app/` + целевые слои ядро / UI (§1.1). Linux touch — §8.
 
 ## 1. Обзор
 
-Модульная образовательная платформа на **Kivy**. Четыре опоры:
+Модульная образовательная платформа. Четыре опоры (сейчас все живут в Kivy-приложении `app/`):
 
 - **Menus** — экраны навигации; главное меню и карта игр — из JSON
 - **Games** — переиспользуемые движки (`match`, `explore`, `drag_feed`, `pair_review`). Продуктовые имена узлов тропы: **карточки**, **3-к-1**, **3-к-2**, **3-к-3**, **карточки-память** — см. [`PRODUCT_BRIEF.md`](PRODUCT_BRIEF.md) § «Доменный язык игр»
 - **Configs** — декларативные JSON для меню и игр
 - **Navigation** — стек истории, отдельный от Kivy `ScreenManager`
 
-Цель: новые игры/темы по возможности без копирования Python-логики.
+Цель: новые игры/темы по возможности без копирования Python-логики; три сборки делят **ядро**, различаются **BuildProfile** и UI-оболочкой.
+
+### 1.1 Сборки и слои (целевое)
+
+Продуктовый канон: **kiosk** / **web** / **android** — [`BACKLOG.md`](BACKLOG.md) § «Три сборки», [`PRODUCT_BRIEF.md`](PRODUCT_BRIEF.md).  
+Сейчас дерево файлов ещё монолит `app/`; физический пакет `core/` — BACKLOG 3.14 (когда стартует web или сервисы перестанут тянуть Kivy).
+
+```mermaid
+flowchart TB
+  subgraph core [Core_platform_agnostic]
+    configs[JSON_configs_entities]
+    services[Game_and_Progress_services]
+    profile[BuildProfile_flags]
+    nav_rules[Navigation_and_unlock_policy]
+  end
+  subgraph uiKivy [UI_Kivy]
+    screens[screens_widgets]
+    kivyApp[GameApp_bootstrap]
+  end
+  subgraph uiWeb [UI_Web_future]
+    webShell[Web_shell_VK_Yandex]
+  end
+  profile --> services
+  profile --> nav_rules
+  configs --> services
+  services --> screens
+  services --> webShell
+  kivyApp --> screens
+  kivyApp -->|"build_kiosk_or_android"| profile
+  webShell -->|"build_web"| profile
+```
+
+| Слой | Содержимое | Сборки |
+|------|------------|--------|
+| **Ядро** | `registry`, JSON configs/entities, сервисы match/explore/drag/pair_review/progress/audio (контракты), политика разблокировки карты, чтение BuildProfile | все три |
+| **UI Kivy** | `screens/`, `widgets/`, `main.py` bootstrap | **kiosk**, **android** (разный профиль, один движок) |
+| **UI Web** | отдельная оболочка (ещё нет) | **web** (VK / Яндекс / страница) |
+
+**Граница:** сервисы не импортируют виджеты; экраны читают профиль через `runtime_settings` / будущий loader.
+
+**BuildProfile** (будущий `configs/builds/{kiosk,web,android}.json` или `KRL_BUILD=…`):
+
+| Флаг | kiosk | web | android |
+|------|-------|-----|---------|
+| `input.mouse` | `blocked` (hide cursor / touch-first) | `allowed` | `none` (touch) |
+| `map.unlock` | `free` | `sequential` | `sequential` |
+| `demo` | true | false | false |
+| `idle` | true | false | false |
+| `attributions` | `main_footer` | `about_page` | `about_page` |
+| admin / parental | нет (лаунчер shell) | parental | parental |
+
+До появления JSON: те же смыслы частично через env в `runtime_settings.py` (`KRL_KIOSK` → fullscreen + hide cursor + idle).
 
 ## 2. Структура каталогов
 
@@ -19,7 +70,7 @@
 app/
 ├── main.py                      # GameApp: registry load, сервисы, навигация, ScreenManager
 ├── bootstrap_input.py           # Linux touch Config до Window (см. § «Linux touch»)
-├── runtime_settings.py          # env: KRL_IDLE (+ секунды); позже ← mode JSON
+├── runtime_settings.py          # env: KRL_KIOSK / KRL_IDLE / cursor; позже ← BuildProfile JSON
 ├── paths.py                     # BASE_DIR, load_data/load_config, asset_path
 ├── registry.py                  # ENTITY_FILES, RELATION_MAP
 ├── navigation/
@@ -79,7 +130,7 @@ app.go_back()             # pop + sm.current
 app.go_home()              # nav.reset("main_menu") + sm.current (demo / сброс стека)
 ```
 
-`runtime_settings.py` — env-флаги до P2 mode JSON. Idle (**киоск**, не mobile/app): `KRL_IDLE` (по умолчанию выкл.), `KRL_IDLE_MENU_SEC` / `KRL_IDLE_GAME_SEC` (120 / 180). `KRL_KIOSK=1` → fullscreen + hide cursor + idle (если `KRL_IDLE` не задан явно); `map_margin_left()` / `KIOSK_SHELL_TAB_PX` — левый inset карты под EdgeTab sibling-shell. `IdleService`: touch/key и навигация сбрасывают таймер; карта/stub → `go_home`; игра → `go_back`; на `main_menu` таймера нет; demo → `pause`/`resume`.
+`runtime_settings.py` — env-флаги до BuildProfile JSON (P2 / §1.1). Профиль **kiosk**: `KRL_KIOSK=1` → fullscreen + hide cursor (мышь заблокирована) + idle (если `KRL_IDLE` не задан явно). `KRL_IDLE_MENU_SEC` / `KRL_IDLE_GAME_SEC` (120 / 180). Профили **web**/**android**: idle выкл., demo выкл., цепочный unlock — ещё не в коде. `map_margin_left()` / `KIOSK_SHELL_TAB_PX` — левый inset карты под EdgeTab sibling-shell (только kiosk). `IdleService`: touch/key и навигация сбрасывают таймер; карта/stub → `go_home`; игра → `go_back`; на `main_menu` таймера нет; demo → `pause`/`resume`.
 
 **Правило:** вся навигация только через эти методы (не `manager.current` / `root.current`).
 
@@ -99,8 +150,9 @@ main_menu                    # configs/menus/main_menu.json
 
 ### BackButton / NextButton
 
-- `BackButton` → всегда `go_back()`
-- `NextButton` на `BaseScreen`: по умолчанию скрыт; `show_next(callback)` / `hide_next()`
+- `BackButton` → всегда `go_back()`; `NextButton` скрыт по умолчанию (`show_next` / `hide_next`)
+- Позиция: **mid-side** gutters (`UIStyle.NAV_CENTER_Y`); слева `nav_left_x()` учитывает `map_margin_left()` под EdgeTab киоска
+- Ассет: doodle-шеврон на акварельной нашивке (`ui/back.png` / `next.png`); hit шире картинки (`nav_hit_pad`)
 - Explore показывает Next после просмотра всех карточек
 
 ## 4. Экраны
@@ -312,5 +364,5 @@ RELATION_MAP = {
 
 - `AudioService`: paplay/ogg; клипы из MHKK (курс «Miun harpaukšet karielan kieleh») — см. CONTENT_RULES
 - Прогресс узлов карты: `maps[map_id][node_id]` в `map_progress.json` (еда/дом/детёныши раздельно); `reset_all` / `reset_map`
-- Demo attract: `DemoController` + `DemoBadge` (тропа food); вход — временные кнопки главного меню
-- Киоск / PIN / buildozer — не начаты
+- Demo attract: `DemoController` + `DemoBadge` (тропа food); вход — временные кнопки главного меню; целевой профиль — только **kiosk**
+- BuildProfile JSON / parental (web/android) / buildozer / web-UI — не начаты; kiosk admin PIN отклонён (лаунчер) — см. STATUS и BACKLOG

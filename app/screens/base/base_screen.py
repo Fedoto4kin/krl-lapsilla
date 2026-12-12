@@ -12,16 +12,15 @@ class BaseScreen(Screen):
         super().add_widget(self._root_layout)
         self.bind(size=self._fit_root, pos=self._fit_root)
 
-        self._back_btn = BackButton(
-            pos_hint={"x": 0.02, "top": 0.98}
-        )
+        # Mid-side gutters (UIStyle.NAV_CENTER_Y); left clears kiosk EdgeTab.
+        self._back_btn = BackButton(edge="left")
         self._root_layout.add_widget(self._back_btn)
         Clock.schedule_once(lambda *_: self._back_btn._update(), 0)
 
         self._next_btn = NextButton(
-            pos_hint={"right": 0.98, "top": 0.98},
+            edge="right",
             opacity=0,
-            disabled=True
+            disabled=True,
         )
         self._root_layout.add_widget(self._next_btn)
         Clock.schedule_once(lambda *_: self._next_btn._update(), 0)

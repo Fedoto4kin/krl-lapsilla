@@ -68,6 +68,12 @@ class UIStyle:
     NAV_SIDE_FRAC = 0.11
     NAV_SIDE_MIN = dp(48)
     NAV_SIDE_MAX = dp(128)
+    # Mid-side gutters (не верхние углы): центр по вертикали, отступ от края.
+    NAV_CENTER_Y = 0.50
+    NAV_EDGE_FRAC = 0.015
+    NAV_EDGE_MIN = dp(8)
+    NAV_EDGE_MAX = dp(28)
+    NAV_HIT_PAD_FRAC = 0.18  # невидимый padding вокруг картинки для тача
 
     # замок на заблокированных узлах — доли радиуса узла
     LOCK_W_FRAC = 0.21
@@ -185,6 +191,34 @@ class UIStyle:
             min_size=cls.NAV_SIDE_MIN,
             max_size=cls.NAV_SIDE_MAX,
         )
+
+    @classmethod
+    def nav_edge_pad(cls):
+        return cls.fit(
+            cls.NAV_EDGE_FRAC,
+            min_size=cls.NAV_EDGE_MIN,
+            max_size=cls.NAV_EDGE_MAX,
+        )
+
+    @classmethod
+    def nav_hit_pad(cls):
+        return cls.nav_side() * cls.NAV_HIT_PAD_FRAC
+
+    @classmethod
+    def nav_left_x(cls, parent_width=None):
+        """Left Back x; clears kiosk shell EdgeTab when KRL_KIOSK=1."""
+        from runtime_settings import map_margin_left
+
+        return float(map_margin_left()) + float(cls.nav_edge_pad())
+
+    @classmethod
+    def nav_right_x(cls, parent_width):
+        return float(parent_width) - float(cls.nav_side()) - float(cls.nav_edge_pad())
+
+    @classmethod
+    def nav_y(cls, parent_height):
+        side = float(cls.nav_side())
+        return float(parent_height) * float(cls.NAV_CENTER_Y) - side * 0.5
 
     @classmethod
     def lock_metrics(cls, radius=None):

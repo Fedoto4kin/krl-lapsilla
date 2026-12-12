@@ -1,6 +1,7 @@
 # STATUS — состояние проекта
 
-Обновлено: декабрь 2026. Сверять с кодом в `app/` перед началом задачи.
+Обновлено: декабрь 2026. Сверять с кодом в `app/` перед началом задачи.  
+Порядок работ: [`BACKLOG.md`](BACKLOG.md). Три сборки: там же § «Три сборки» и [`PRODUCT_BRIEF.md`](PRODUCT_BRIEF.md); слои ядро/UI — [`ARCHITECTURE.md`](ARCHITECTURE.md).
 
 ## Легенда
 
@@ -24,10 +25,28 @@
 | Entity registry + RELATION_MAP | done | `registry.py`; fail-fast если пул не загружен |
 | Paths / asset_path | done | `paths.py` — не от cwd |
 | Фабрика `get_service` | done | direction из entity_type/option_type |
-| Android mobile / buildozer | todo | план после пилота: [`PLAN_APK.md`](PLAN_APK.md); сборку не начинать |
-| Kiosk mode (Android/Linux) | partial | idle (0.8); `KRL_KIOSK` → desktop fullscreen (`auto` / SDL FULLSCREEN_DESKTOP, как Qt showFullScreen в voices) + hide cursor; exclusive только с `KRL_FULLSCREEN_EXCLUSIVE=1`; Linux multi-app UI — sibling [`krl-kiosk-shell`](../../krl-kiosk-shell/); Lock Task / Android immersive — позже; [`PLAN_APK.md`](PLAN_APK.md) |
-| Parental / admin PIN | todo | |
+| BuildProfile (`kiosk` / `web` / `android`) | todo | BACKLOG 2.1; пока env `runtime_settings` (`KRL_KIOSK` и др.) |
+| Android (`android` profile) / buildozer | todo | план после пилота: [`PLAN_APK.md`](PLAN_APK.md); сборку не начинать |
+| Kiosk (`kiosk` profile, Linux/Android) | partial | idle (0.8); `KRL_KIOSK` → fullscreen + hide cursor (мышь заблокирована); exclusive только с `KRL_FULLSCREEN_EXCLUSIVE=1`; Linux multi-app — sibling [`krl-kiosk-shell`](../../krl-kiosk-shell/) |
+| Web (`web` profile) / VK / Яндекс | todo | отдельная UI-оболочка над ядром; BACKLOG 3.10–3.13 |
+| Parental PIN (web/android) | todo | BACKLOG 2.7 / M3. Киоск: admin PIN **не делаем** — лаунчер `krl-kiosk-shell` (2.6 rejected) |
+| «Об приложении» / атрибуции в UI | todo | BACKLOG 0.9; тексты — CONTENT_RULES |
 | Офлайн-проверка целостности ассетов | todo | |
+
+## Три сборки (продукт принят; код ещё общий)
+
+Сейчас одна desktop-сборка: свободный порядок, кнопка робота, idle выкл. по умолчанию, курсор видим.  
+Целевое — [`BACKLOG.md`](BACKLOG.md) § «Три сборки» + M1–M3:
+
+| Поведение | Сейчас в коде | **kiosk** | **web** | **android** |
+|-----------|---------------|-----------|---------|-------------|
+| Мышь | разрешена (desktop) | **заблокирована** (hide cursor / touch-first) | **разрешена** (+ touch) | нет (touch) |
+| Порядок узлов | любой | свободный | по цепочке; возврат к пройденным — да | по цепочке; возврат ок |
+| Demo / робот | кнопка + food attract | да (→ скрытый жест) | нет | нет |
+| Idle → домой | есть, выкл. по умолчанию | вкл. | выкл. | выкл. |
+| Атрибуции | нет в UI | мелкотекст на главном | страница «Об приложении» | страница «Об приложении» |
+| Родительский / админ | нет | нет PIN — лаунчер shell | родительский раздел | родительский раздел |
+| UI | Kivy | Kivy | web-оболочка (позже) | Kivy |
 
 ## Темы контента
 
@@ -51,10 +70,12 @@
 | **3-к-3** | Drag and drop | done | `DragFeedScreen`; сверху↓вниз; ряд из 3 — `DRAG_BAND_MINOR`, из 2 — `MAJOR`. **еда/детёныш**: `related_onto_subject`. **жилище**: `subject_onto_related`. Похвала без слова ответа; тесты `tests/test_drag_feed_*.py` |
 | **карточки-память** | Финал `memory` (детёныш) | done | узел `finish`, `mode: "memory"`; «найди своих»; `tests/test_pair_review_service.py` |
 | *(finish)* | Финал `assemble` / `settle` | done | `pair_review`: еда — «собери страницу», жилище — жилец в дом; сверху↓вниз; обе полосы `FINISH_BAND_Y` + одинаковый card size; пара звучит целиком |
-| Найди по звуку | todo | нужен audio playback |
-| Сортировка по категориям | todo | |
-| Что лишнее? | todo | |
-| 2–3 доп. игры на категорию | todo | |
+| Найди по звуку | todo | audio playback уже есть (0.1–0.2); механика экрана — BACKLOG 1.6 |
+| Сортировка по категориям | todo | BACKLOG 1.7 |
+| Что лишнее? | todo | BACKLOG 1.8 |
+| 2–3 доп. игры на категорию | todo | BACKLOG 1.9 |
+
+UX после альфы: U1/U1a done; U2 иконки карты (`*_reverse.png` locked: food/home/baby) / U3 hint / U4 визуал — todo ([`BACKLOG.md`](BACKLOG.md)).
 
 ## Данные и медиа
 
@@ -66,10 +87,10 @@
 | Images animals/food | done | eats-набор и новые animals (wolf…sheep) |
 | Images home/baby | done | 14 home + 5 baby |
 | Audio playback | done | eats+home+baby из MHKK (0 missing); match: верный — enlarge → слово → похвала; ошибка — сразу ei/valehuš/hairahuš |
-| Прогресс карты | done | `ProgressService` по `map.id`; заливка — `color` из JSON; `done` — зелёный rim + ✓ снизу-справа; invite-волна; скролл: с меню → invite, из игры → тот же `scroll_y`; `map_progress.json`. Progress-bar (ТЗ) — не в UI; гипотеза на бету (BACKLOG 0.6) |
+| Прогресс карты | done | `ProgressService` по `map.id`; заливка — `color` из JSON; `done` — зелёный rim + ✓; invite-волна; скролл; `map_progress.json`. Progress-bar (ТЗ) — не в UI (BACKLOG 0.6). Цепочный гейт (M2) — ещё нет |
 | Сброс прогресса | done | `reset_all` / `reset_map`; временная кнопка ↻ на главном меню |
-| Demo attract (тема еда) | done | `DemoController` проходит food-тропу; выход — любой touch/key; бейдж робота; кнопка на главном меню (позже → скрытый жест) |
-| Автовозврат при бездействии | done | киоск: `KRL_IDLE=1` + опц. `KRL_IDLE_MENU_SEC`/`KRL_IDLE_GAME_SEC` (`runtime_settings`); app/mobile — выкл. по умолчанию; `IdleService` |
+| Demo attract (тема еда) | done | `DemoController` food-тропа; выход — touch/key; бейдж робота; кнопка на главном. Продукт: **только kiosk** (M1); web/android — убрать |
+| Автовозврат при бездействии | done | профиль kiosk: `KRL_IDLE=1` + опц. секунды; web/android — выкл.; `IdleService` |
 
 ## Документация LLM
 
@@ -77,21 +98,20 @@
 |------|------------|
 | `AGENTS.md` | Вход для агентов |
 | `docs/STATUS.md` | Что уже в сборке |
-| `docs/BACKLOG.md` | Порядок реализации P0→P3 |
+| `docs/BACKLOG.md` | Порядок реализации P0→P3 + три сборки |
 | `docs/PLAN_APK.md` | APK после пилота; сборку не начинать |
 | `docs/ARCHITECTURE.md` | Актуальная архитектура |
 | `docs/SCHEMAS.md` | JSON-контракты |
 | `docs/RECIPES.md` | How-to |
-| `docs/PRODUCT_BRIEF.md` | Продукт кратко |
-| `docs/CONTENT_RULES.md` | Лингвистика |
+| `docs/PRODUCT_BRIEF.md` | Продукт кратко + принятые UX / сборки |
+| `docs/CONTENT_RULES.md` | Лингвистика + тексты атрибуций |
 | `docs/LEXICON_HOME_BABY.md` | Черновик пар home/baby + gaps MHKK |
 | `Техническое задание.md` | Полное ТЗ |
 | `app/tech-doc.MD` | Указатель → ARCHITECTURE |
 
 ## Известные баги / долги кода
 
-- Озвучка: курс «Miun harpaukšet karielan kieleh» → MHKK `miun-harpaukset` → `tools/import_audio_from_mhkk.py` → `assets/audio/` (см. CONTENT_RULES)
+- Озвучка: курс «Miun harpaukšet karielan kieleh» (диктор И. Комиссарова) → MHKK `miun-harpaukset` → `tools/import_audio_from_mhkk.py` → `assets/audio/` (см. CONTENT_RULES). В UI атрибуций пока нет (0.9)
 - Пары eats: утка→`veziheinä`; курица→`šättä` (вместо бабочки/`kukkapölyne`)
 - Верно: random `hyvin`/`ka`/`da`/`verno`/`oigie`/`toži`/`moločča`; ошибка: random `ei`/`valehuš`/`hairahuš`
-
-- В ТЗ упоминаются `mobile.json` / kiosk configs — в репозитории их нет
+- BuildProfile `kiosk`/`web`/`android` — в репозитории нет; demo и свободный порядок пока у всех запусков одинаковы

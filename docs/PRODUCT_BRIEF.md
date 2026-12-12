@@ -46,6 +46,15 @@
 
 Один экран `MatchGameScreen` на forward и reverse во всех приключениях.
 
+#### Навигация Back / Next
+
+| Решение | Деталь |
+|---------|--------|
+| Позиция | Боковые gutters на **средней высоте** (`NAV_CENTER_Y`), не верхние углы |
+| Стиль | Doodle-шеврон + мягкая акварельная нашивка (`ui/back.png`, `ui/next.png`); рефы `art_refs/ui_nav_*` |
+| Киоск | Левый Back сдвигается на `map_margin_left()` / EdgeTab shell |
+| Hit | Невидимый pad вокруг иконки (`nav_hit_pad`); Next только через `show_next` |
+
 #### Правила layout: drag и финалы
 
 | Правило | 3-к-3 (`drag_feed`) | Финал assemble / settle |
@@ -56,7 +65,7 @@
 | Размер карточек в ряду | куски через `home_rects_in_band` | и куски, и цели через `home_rects` + один card-chrome (`DraggableCard` / `LabeledImage`) |
 | Не делать | flex-spacer с `size_hint_y=1` рядом с полосами (BoxLayout сжимает полосы) | менять baby `memory` под эти правила |
 
-JSON: [`SCHEMAS.md`](SCHEMAS.md); код: [`ARCHITECTURE.md`](ARCHITECTURE.md). Открыто: U2 иконки карты, U3 first-open hint — [`BACKLOG.md`](BACKLOG.md).
+JSON: [`SCHEMAS.md`](SCHEMAS.md); код: [`ARCHITECTURE.md`](ARCHITECTURE.md). Открыто: U2 иконки карты, U3 first-open hint, остальной U4 — [`BACKLOG.md`](BACKLOG.md).
 
 ## Принципы UX
 
@@ -67,15 +76,18 @@ JSON: [`SCHEMAS.md`](SCHEMAS.md); код: [`ARCHITECTURE.md`](ARCHITECTURE.md). 
 
 ## Сборки (план)
 
-| Сборка | Приоритет | Отличия |
-|--------|-----------|---------|
-| Android / Linux kiosk | высокий | immersive, lock task, admin PIN, автозапуск |
-| Android mobile | средний | обычный fullscreen, родительский раздел |
+Три профиля: **kiosk** / **web** / **android**. Ядро общее; UI — Kivy (kiosk+android) или отдельная web-оболочка. См. [`ARCHITECTURE.md`](ARCHITECTURE.md) § «Сборки и слои».
 
-Единый код, разные конфиги/флаги сборки (ещё не введены в репозиторий).
+| Сборка | Приоритет | Ввод | Карта | Прочее |
+|--------|-----------|------|-------|--------|
+| **Киоск** (Linux стенд; позже Android-киоск = тот же профиль) | высокий | мышь заблокирована | свободный порядок | demo/робот, idle; без admin PIN (лаунчер shell); атрибуции мелко на главном |
+| **Android** (телефон / планшет) | средний | touch, без мыши | по цепочке; возврат к пройденным ок | без робота; детский + родительский раздел; «Об приложении» |
+| **Web** (страница / VK / Яндекс.Игры) | позже | мышь разрешена (+ touch) | по цепочке; возврат ок | как android по прогрессу/родительскому; другой UI-движок |
+
+Флаги сборки ещё не в репозитории (`runtime_settings` / будущий BuildProfile). Подробнее: [`BACKLOG.md`](BACKLOG.md) § «Три сборки».
 
 ## Технологии
 
-Python + Kivy. Контент и структура меню/игр — JSON. Подробности: [`ARCHITECTURE.md`](ARCHITECTURE.md).
+Python + Kivy (киоск и Android). Контент и структура меню/игр — JSON (ядро). Web — отдельный UI над тем же ядром. Подробности: [`ARCHITECTURE.md`](ARCHITECTURE.md).
 
 Полное ТЗ: [`../Техническое задание.md`](../Техническое%20задание.md).
