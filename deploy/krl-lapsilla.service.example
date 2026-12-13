@@ -1,0 +1,14 @@
+[Unit]
+Description=Karielan Lapšilla session API
+After=network.target
+
+[Service]
+WorkingDirectory=/var/www/krl-lapsilla
+Environment=KRL_SESSION_DIR=/var/lib/krl-lapsilla/sessions
+Environment=KRL_COOKIE_SECURE=1
+ExecStart=/var/www/krl-lapsilla/.venv/bin/uvicorn server.main:app --host 127.0.0.1 --port 8090 --workers 1
+User=krl-lapsilla
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

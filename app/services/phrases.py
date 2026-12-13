@@ -1,8 +1,5 @@
-"""Shared praise and soft-wrong phrase ids.
+"""Praise and soft-wrong phrase ids. Implementation lives in ``core``."""
 
-Random choice stays in AudioService. Screens and the finale contract
-import these tuples so a new clip is added in one place.
-"""
+import _repo  # noqa: F401
 
-PRAISE_PHRASES = ("hyvin", "ka", "da", "verno", "oigie", "toži", "molocca")
-WRONG_PHRASES = ("ei", "valehuš", "hairahuš")
+from core.phrases import *  # noqa: E402,F403

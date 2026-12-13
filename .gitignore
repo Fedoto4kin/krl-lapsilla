@@ -26,3 +26,6 @@ Thumbs.db
 
 # Source materials (book PDFs, extracts) — local only, not in repo
 sources/
+
+# Web session progress (local / server data, not the repo)
+data/

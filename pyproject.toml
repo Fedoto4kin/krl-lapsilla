@@ -1,7 +1,7 @@
 [tool.ruff]
 target-version = "py310"
 line-length = 88
-src = ["app", "tests", "tools"]
+src = ["app", "core", "server", "tests", "tools"]
 extend-exclude = [".venv", "venv", "app/venv"]
 
 [tool.ruff.lint]
@@ -11,3 +11,6 @@ extend-exclude = [".venv", "venv", "app/venv"]
 [tool.ruff.lint.per-file-ignores]
 # apply_input_config() must run before Kivy imports Window.
 "app/main.py" = ["E402"]
+# Shims re-export the core package with import *.
+"app/services/{progress,theme_trail,match,explore,drag_feed,drag_feed_layout,pair_review}_service.py" = ["F403"]
+"app/services/{phrases,attributions}.py" = ["F403"]

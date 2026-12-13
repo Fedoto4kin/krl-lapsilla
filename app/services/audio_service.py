@@ -5,26 +5,25 @@ import subprocess
 
 from kivy.clock import Clock
 
+import _repo  # noqa: F401
+from core.audio_catalog import (  # noqa: E402
+    AUDIO_FOLDER,
+    MISSING_CLIP_GAP,
+    audio_folder,
+    available_phrase_ids,
+    resolve_clip,
+)
 
-# entity_type (registry / JSON) → folder under assets/audio/
-AUDIO_FOLDER = {
-    "animal": "animals",
-    "food": "food",
-    "home": "home",
-    "baby": "baby",
-}
-
-# Prefer formats that PulseAudio plays reliably.
-# MHKK source mp3 often fails; import script converts to ogg.
-_AUDIO_EXTS = (".ogg", ".wav", ".mp3")
-
-
-def audio_folder(entity_type: str) -> str:
-    return AUDIO_FOLDER.get(entity_type, entity_type)
-
-
-# Gap used when a clip is missing and the screen already continued on a short Clock.
-MISSING_CLIP_GAP = 0.05
+__all__ = [
+    "AUDIO_FOLDER",
+    "MISSING_CLIP_GAP",
+    "AudioService",
+    "audio_folder",
+    "play_entity_or_skip",
+    "play_phrase_or_skip",
+    "play_random_phrase_or_skip",
+    "skip_playback",
+]
 
 
 def _continue_after(on_complete, delay):
@@ -100,14 +99,7 @@ class AudioService:
         self._player_prefix, _ = _which_player()
 
     def resolve(self, category: str, entity_id: str):
-        if not category or not entity_id:
-            return None
-        base = os.path.join(self.audio_dir, category, entity_id)
-        for ext in _AUDIO_EXTS:
-            path = base + ext
-            if os.path.isfile(path):
-                return path
-        return None
+        return resolve_clip(self.audio_dir, category, entity_id)
 
     def has(self, category: str, entity_id: str) -> bool:
         return self.resolve(category, entity_id) is not None
@@ -254,7 +246,7 @@ class AudioService:
         )
 
     def available_phrases(self, phrase_ids):
-        return [pid for pid in phrase_ids if self.has_phrase(pid)]
+        return available_phrase_ids(self.audio_dir, phrase_ids)
 
     def play_random_phrase(self, phrase_ids, on_complete=None,
                            placeholder_duration=None):

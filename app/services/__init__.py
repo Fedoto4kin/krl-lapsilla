@@ -1,16 +1,16 @@
-from .match_service import MatchService
-from .explore_service import ExploreService
-from .drag_feed_service import DragFeedService
-from .pair_review_service import PairReviewService
-from .audio_service import AudioService, AUDIO_FOLDER, audio_folder
-from .progress_service import ProgressService
-from .demo_controller import DemoController
-from .idle_service import IdleService
+import _repo  # noqa: F401
+
+from .audio_service import AUDIO_FOLDER, AudioService, audio_folder  # noqa: E402
+from .drag_feed_service import DragFeedService  # noqa: E402
+from .explore_service import ExploreService  # noqa: E402
+from .idle_service import IdleService  # noqa: E402
+from .match_service import MatchService  # noqa: E402
+from .pair_review_service import PairReviewService  # noqa: E402
+from .progress_service import ProgressService  # noqa: E402
 
 __all__ = [
     "AUDIO_FOLDER",
     "AudioService",
-    "DemoController",
     "DragFeedService",
     "ExploreService",
     "IdleService",
