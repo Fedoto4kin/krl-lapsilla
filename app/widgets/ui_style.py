@@ -81,12 +81,8 @@ class UIStyle:
     NAV_EDGE_MAX = dp(28)
     NAV_HIT_PAD_FRAC = 0.50  # невидимый padding вокруг картинки для тача (киоск)
 
-    # замок на заблокированных узлах — доли радиуса узла
-    LOCK_W_FRAC = 0.21
-    LOCK_H_FRAC = 0.15
-    LOCK_RADIUS_FRAC = 0.03
-    LOCK_ARCH_H_FRAC = 0.07
-    LOCK_ARCH_W_FRAC = 0.06
+    # замок (SVG) на заблокированных узлах — доля радиуса узла
+    LOCK_SIDE_FRAC = 0.38
 
     # отступы экранов
     GRID_SPACING = dp(12)
@@ -253,15 +249,10 @@ class UIStyle:
         )
 
     @classmethod
-    def lock_metrics(cls, radius=None):
+    def lock_side(cls, radius=None):
+        """Square size for the padlock badge on a map node."""
         r = float(radius if radius is not None else cls.node_radius())
-        return {
-            "w": r * cls.LOCK_W_FRAC,
-            "h": r * cls.LOCK_H_FRAC,
-            "radius": max(dp(2), r * cls.LOCK_RADIUS_FRAC),
-            "arch_h": r * cls.LOCK_ARCH_H_FRAC,
-            "arch_w": r * cls.LOCK_ARCH_W_FRAC,
-        }
+        return max(dp(12), r * cls.LOCK_SIDE_FRAC)
 
     @staticmethod
     def animate_hover(widget):

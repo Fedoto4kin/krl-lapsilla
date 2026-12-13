@@ -10,6 +10,7 @@ from kivy.uix.floatlayout import FloatLayout
 from kivy.uix.image import Image
 from PIL import Image as PILImage
 
+from widgets.lock_mark import lock_mark_texture
 from widgets.ui_style import UIStyle
 from widgets.yes_mark import YES_MARK_RGB, yes_mark_texture
 
@@ -132,12 +133,19 @@ class MapNode(ButtonBehavior, FloatLayout):
         with self.canvas.after:
             self._rim_color = Color(0.62, 0.62, 0.66, 0.95)
             self._rim = Line(circle=(0, 0, 1), width=1)
-            self._lock_color = Color(0.55, 0.55, 0.55, 0)
-            self._lock_body = Line(
-                rounded_rectangle=(0, 0, 1, 1, 1),
-                width=UIStyle.BORDER_WIDTH,
+            # Black silhouette under the lock → ~1dp outline at any node size.
+            self._lock_outline_color = Color(0, 0, 0, 0)
+            self._lock_outline = Rectangle(
+                texture=lock_mark_texture(),
+                pos=(0, 0),
+                size=(0, 0),
             )
-            self._lock_arch = Line(points=[0, 0, 0, 0], width=UIStyle.BORDER_WIDTH)
+            self._lock_color = Color(1, 1, 1, 0)
+            self._lock = Rectangle(
+                texture=lock_mark_texture(),
+                pos=(0, 0),
+                size=(0, 0),
+            )
             self._check_color = Color(1, 1, 1, 0)
             self._check = Rectangle(
                 texture=yes_mark_texture(),
@@ -236,37 +244,37 @@ class MapNode(ButtonBehavior, FloatLayout):
             self._rim_color.rgba = (0.62, 0.62, 0.66, 0.95)
             self._rim.width = max(dp(1), r * 0.01)
 
+        # Same lower-right badge spot for lock and done checkmark.
+        bx, by, side = self._badge_anchor(cx, cy, r)
+
         if self.enabled:
+            self._lock_outline_color.a = 0
+            self._lock_outline.size = (0, 0)
             self._lock_color.a = 0
-            self._lock_arch.width = 0.01
+            self._lock.size = (0, 0)
         else:
-            lock = UIStyle.lock_metrics(r)
-            self._lock_color.rgba = (0.55, 0.55, 0.55, 1)
-            self._lock_body.rounded_rectangle = (
-                cx - lock["w"] / 2,
-                cy - lock["h"] / 2,
-                lock["w"],
-                lock["h"],
-                lock["radius"],
-            )
-            self._lock_body.width = UIStyle.BORDER_WIDTH
-            self._lock_arch.points = [
-                cx - lock["arch_w"], cy + lock["h"] / 2,
-                cx - lock["arch_w"], cy + lock["h"] / 2 + lock["arch_h"],
-                cx + lock["arch_w"], cy + lock["h"] / 2 + lock["arch_h"],
-                cx + lock["arch_w"], cy + lock["h"] / 2,
-            ]
-            self._lock_arch.width = UIStyle.BORDER_WIDTH
+            lock_side = UIStyle.lock_side(r)
+            outline = lock_side + 2 * dp(1)
+            self._lock_outline_color.a = 1
+            self._lock_outline.pos = (bx - outline * 0.5, by - outline * 0.5)
+            self._lock_outline.size = (outline, outline)
+            self._lock_color.a = 1
+            self._lock.pos = (bx - lock_side * 0.5, by - lock_side * 0.5)
+            self._lock.size = (lock_side, lock_side)
 
         if show_done:
-            # Square asset in the lower-right of the disc, outer corner inside the rim.
-            side = min(max(dp(12), r * 0.42), r * 0.85)
-            half_diag = side * 0.70710678118
-            reach = max(r - dp(1), side * 0.5)
-            shift = max(0.0, reach - half_diag) * 0.70710678118
             self._check_color.a = 1
-            self._check.pos = (cx + shift - side * 0.5, cy - shift - side * 0.5)
+            self._check.pos = (bx - side * 0.5, by - side * 0.5)
             self._check.size = (side, side)
         else:
             self._check_color.a = 0
             self._check.size = (0, 0)
+
+    @staticmethod
+    def _badge_anchor(cx, cy, r):
+        """Lower-right spot inside the disc. Returns (center_x, center_y, side)."""
+        side = min(max(dp(12), r * 0.42), r * 0.85)
+        half_diag = side * 0.70710678118
+        reach = max(r - dp(1), side * 0.5)
+        shift = max(0.0, reach - half_diag) * 0.70710678118
+        return cx + shift, cy - shift, side

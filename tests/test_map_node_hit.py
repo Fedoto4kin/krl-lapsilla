@@ -15,8 +15,12 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(APP_ROOT) not in sys.path:
     sys.path.insert(0, str(APP_ROOT))
 
+from kivy.metrics import dp  # noqa: E402
+
 from screens.menu.map_tiles import separate_node_positions  # noqa: E402
+from widgets.lock_mark import lock_mark_texture  # noqa: E402
 from widgets.map_node import MapNode  # noqa: E402
+from widgets.ui_style import UIStyle  # noqa: E402
 from widgets.yes_mark import YES_MARK_RGB, yes_mark_texture  # noqa: E402
 
 # Mirrors UIStyle.node_radius / map_edge_pad without needing a Window.
@@ -324,12 +328,29 @@ class MapNodeDoneTests(unittest.TestCase):
         self.assertAlmostEqual(node.node_color[0], 0.65, places=2)
         node._draw()
         self.assertGreater(node._lock_color.a, 0.5)
+        self.assertIs(node._lock.texture, lock_mark_texture())
+        # Lock sits on the same lower-right badge as the done checkmark.
+        r = node.radius
+        cx, cy = node.x + r, node.y + r
+        bx, by, _ = MapNode._badge_anchor(cx, cy, r)
+        lock_side = UIStyle.lock_side(r)
+        outline = lock_side + 2 * dp(1)
+        self.assertAlmostEqual(node._lock.size[0], lock_side, places=2)
+        self.assertAlmostEqual(node._lock.pos[0], bx - lock_side * 0.5, places=2)
+        self.assertAlmostEqual(node._lock.pos[1], by - lock_side * 0.5, places=2)
+        self.assertAlmostEqual(node._lock_outline.size[0], outline, places=2)
+        self.assertGreater(node._lock_outline_color.a, 0.5)
+        self.assertGreater(bx, cx)
+        self.assertLess(by, cy)
         node.set_enabled(True)
         self.assertTrue(node.enabled)
         self.assertFalse(node.disabled)
         self.assertAlmostEqual(node.node_color[0], 0.11, places=2)
         node._draw()
         self.assertEqual(node._lock_color.a, 0)
+        self.assertEqual(list(node._lock.size), [0, 0])
+        self.assertEqual(node._lock_outline_color.a, 0)
+        self.assertEqual(list(node._lock_outline.size), [0, 0])
 
 
 if __name__ == "__main__":
