@@ -214,6 +214,10 @@ button {
   padding: 5rem 1.5rem 2rem;
 }
 
+.menu-home {
+  padding: 2rem 1.5rem 8.5rem;
+}
+
 .mode-badge.map {
   position: fixed;
   top: 0.6rem;
