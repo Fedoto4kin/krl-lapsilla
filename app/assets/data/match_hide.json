@@ -9,6 +9,7 @@
     ["sheep", "grass"],
     ["goat", "grass"],
     ["duck", "grain"],
+    ["squirrel", "grain"],
     ["mouse", "nut"],
     ["squirrel", "mushroom"],
     ["bear", "mushroom"]

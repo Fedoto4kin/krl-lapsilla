@@ -125,9 +125,13 @@ class TestDragFeedRound(unittest.TestCase):
         hides = _load_hides("eats")
         self.assertIn(["hen", "bug"], hides)
         self.assertIn(["bird", "earthworm"], hides)
+        self.assertIn(["duck", "grain"], hides)
+        self.assertIn(["squirrel", "grain"], hides)
         svc = DragFeedService(animals, foods, relations, "eats", hides=hides)
         self.assertTrue(svc._conflicts_with_picked("bird", ["hen"]))
         self.assertTrue(svc._conflicts_with_picked("hen", ["bird"]))
+        self.assertTrue(svc._conflicts_with_picked("squirrel", ["mouse"]))
+        self.assertTrue(svc._conflicts_with_picked("duck", ["mouse"]))
         for _ in range(80):
             svc.reset()
             while True:
