@@ -73,7 +73,10 @@ const trailGroups = computed(() =>
           left,
           done: index < filled,
           style: {
-            transform: `translate(${(drift - 0.5) * 0.86}rem, ${gait + (rise - 0.5) * 0.42}rem) rotate(${(tilt - 0.5) * 24}deg) scale(${0.9 + scale * 0.16})`,
+            "--along": `${(drift - 0.5) * 0.86}rem`,
+            "--across": `${gait + (rise - 0.5) * 0.42}rem`,
+            "--tilt": `${(tilt - 0.5) * 24}deg`,
+            "--scale": String(0.9 + scale * 0.16),
           },
         }
       }),
@@ -129,7 +132,7 @@ async function restart() {
 </script>
 
 <template>
-  <main class="menu">
+  <main class="menu menu-home">
     <div v-if="mode" class="menu-tools">
       <!-- Temporary until the parental section (BACKLOG 2.7). -->
       <div class="mode-picks">

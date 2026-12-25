@@ -22,6 +22,7 @@ button {
 
 .shell {
   height: 100%;
+  height: 100dvh;
   position: relative;
   overflow: hidden;
 }
@@ -263,6 +264,8 @@ button {
   justify-content: center;
   width: 1.7rem;
   height: 1.7rem;
+  transform: translate(var(--along, 0), var(--across, 0))
+    rotate(var(--tilt, 0deg)) scale(var(--scale, 1));
 }
 
 .theme-trail img {
@@ -395,18 +398,26 @@ button {
 .icons {
   display: flex;
   align-items: flex-end;
+  justify-content: center;
   gap: 0.4rem;
   height: 8rem;
+  max-width: 100%;
 }
 
 .icons .big {
   height: 7.2rem;
+  max-width: 66%;
   object-fit: contain;
 }
 
 .icons .small {
   height: 3.6rem;
+  max-width: 34%;
   object-fit: contain;
+}
+
+.menu-mode .icons .big {
+  max-width: 100%;
 }
 
 .titles {
@@ -890,4 +901,567 @@ button {
   font-size: max(3.6rem, 16cqh);
   font-weight: 700;
   color: #5c4a32;
+}
+
+/* Mobile portrait & narrow screens (disjoint from landscape short-viewport block) */
+@media (max-width: 720px) and (min-height: 561px), (max-width: 519px) {
+  .nav {
+    top: 0.45rem;
+    width: 3.2rem;
+    height: 3.2rem;
+  }
+
+  .nav.back {
+    left: 0.45rem;
+  }
+
+  .nav.next {
+    right: 0.45rem;
+  }
+
+  .mode-badge.map {
+    top: 0.45rem;
+    width: 3rem;
+    height: 3rem;
+  }
+
+  .hero {
+    width: min(88%, 52rem);
+  }
+
+  .menu {
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 0.9rem 1rem 1.5rem;
+    overflow-y: auto;
+  }
+
+  .menu-mode {
+    justify-content: center;
+    gap: 1.1rem;
+  }
+
+  .menu-mode .theme {
+    width: min(100%, 22rem);
+    min-height: 0;
+    padding: 1rem 1.1rem;
+  }
+
+  .menu-mode .icons {
+    height: 6.4rem;
+  }
+
+  .menu-mode .icons .big {
+    height: 5.8rem;
+  }
+
+  .menu-tools {
+    position: static;
+    width: min(100%, 26rem);
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+  }
+
+  .mode-picks {
+    width: auto;
+    min-width: 0;
+    gap: 0.4rem;
+  }
+
+  .mode-pick {
+    flex: 0 0 auto;
+    width: 3.1rem;
+    height: 3.1rem;
+    padding: 0.22rem;
+  }
+
+  .restart {
+    padding: 0.5rem 0.85rem;
+    font-size: 0.95rem;
+    white-space: nowrap;
+  }
+
+  .menu-board {
+    width: min(100%, 26rem);
+    margin: auto 0;
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    gap: 0.6rem;
+  }
+
+  .theme-trail {
+    position: static;
+    flex: 0 0 2.7rem;
+    height: auto;
+    flex-direction: column;
+    align-items: center;
+    justify-content: stretch;
+    gap: 0.85rem;
+    padding: 0.35rem 0;
+  }
+
+  .theme-trail .step {
+    flex: 1 1 0;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0;
+  }
+
+  .theme-trail .paw {
+    width: 1.05rem;
+    height: 1.05rem;
+    transform: translate(
+        calc(var(--across, 0) * 0.72),
+        calc(var(--along, 0) * 0.45)
+      )
+      rotate(var(--tilt, 0deg)) scale(var(--scale, 1));
+  }
+
+  .theme-trail img {
+    width: 1.05rem;
+    height: 1.05rem;
+    transform: rotate(180deg);
+  }
+
+  .theme-row {
+    flex: 1 1 auto;
+    min-width: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.85rem;
+  }
+
+  .menu-home .theme {
+    width: 100%;
+    min-height: 7.4rem;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.75rem;
+    padding: 0.75rem 2.35rem 0.75rem 0.75rem;
+    text-align: left;
+  }
+
+  .menu-home .icons {
+    flex: 0 0 auto;
+    width: 6.2rem;
+    height: 5rem;
+    gap: 0.2rem;
+  }
+
+  .menu-home .icons .big {
+    height: 4.7rem;
+    max-width: 66%;
+  }
+
+  .menu-home .icons .small {
+    height: 2.5rem;
+    max-width: 34%;
+  }
+
+  .menu-home .titles {
+    min-width: 0;
+    align-items: flex-start;
+  }
+
+  .menu-home .krl {
+    font-size: 1.15rem;
+  }
+
+  .menu-home .ru {
+    font-size: 0.95rem;
+  }
+
+  .menu-home .theme .yes {
+    top: 0.5rem;
+    left: auto;
+    right: 0.55rem;
+    width: 1.9rem;
+    height: 1.9rem;
+  }
+
+  .menu-home .theme .lock {
+    top: 0.55rem;
+    right: 0.55rem;
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+
+  .node .mark,
+  .node .lock {
+    width: 1.25rem;
+    height: 1.25rem;
+    right: 0.1rem;
+    bottom: 0.1rem;
+  }
+
+  .node .mark {
+    right: calc(0.1rem + 4px);
+    bottom: calc(0.1rem + 4px);
+  }
+
+  .match {
+    gap: 1.25rem;
+    padding: 4rem 0.75rem 1.25rem;
+  }
+
+  .subject img {
+    width: min(22vh, 11.5rem);
+    height: min(22vh, 11.5rem);
+  }
+
+  .subject figcaption {
+    font-size: clamp(1.35rem, 6.2vw, 2rem);
+    line-height: 1.2;
+  }
+
+  .options {
+    gap: 0.5rem;
+  }
+
+  .option {
+    min-width: 0;
+    height: min(30vh, 14rem);
+    padding: 0.5rem 0.3rem 0.45rem;
+    border-width: 0.18rem;
+  }
+
+  .option span {
+    font-size: clamp(0.68rem, 3.1vw, 1.15rem);
+    overflow-wrap: anywhere;
+  }
+
+  .option .stamp {
+    width: 1.7rem;
+    height: 1.7rem;
+  }
+
+  .explore {
+    gap: 0.7rem;
+    padding: 4.1rem 0.75rem 1.25rem;
+  }
+
+  .face span {
+    font-size: clamp(0.75rem, min(11cqh, 9cqw), 1.25rem);
+  }
+
+  .drag {
+    padding: 4rem 0.6rem 0.8rem;
+    gap: 0.5rem;
+    justify-content: space-evenly;
+  }
+
+  .band {
+    width: 100%;
+    gap: 0.4rem;
+  }
+
+  .chip,
+  .slot {
+    flex: 0 1 min(22vh, 10rem);
+    width: 100%;
+    min-width: 0;
+  }
+
+  .chip span,
+  .drag.finish .slot span,
+  .memory-card span:not(.shirt) {
+    font-size: clamp(0.68rem, min(12cqh, 11cqw), 1.2rem);
+    overflow-wrap: anywhere;
+  }
+
+  .drag:not(.finish) .slot span {
+    font-size: clamp(0.78rem, min(13cqh, 12cqw), 1.35rem);
+    overflow-wrap: anywhere;
+  }
+
+  .memory {
+    gap: 0.55rem;
+    padding: 4.1rem 0.75rem 1.25rem;
+  }
+
+  .shirt {
+    font-size: clamp(2rem, 32cqh, 3.2rem);
+  }
+}
+
+/* Mobile landscape & short viewports (e.g. phone rotated sideways) */
+@media (max-height: 560px) and (min-width: 520px) {
+  .nav {
+    top: 0.4rem;
+    width: 3rem;
+    height: 3rem;
+  }
+
+  .nav.back {
+    left: 0.4rem;
+  }
+
+  .nav.next {
+    right: 0.4rem;
+  }
+
+  .mode-badge.map {
+    top: 0.4rem;
+    width: 2.8rem;
+    height: 2.8rem;
+  }
+
+  .hero {
+    gap: 0.35rem;
+  }
+
+  .hero .title {
+    max-height: 44vh;
+    width: auto;
+    max-width: 100%;
+  }
+
+  .menu {
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.45rem 1rem 0.65rem;
+    overflow-y: auto;
+  }
+
+  .menu-mode {
+    flex-direction: row;
+    gap: 1.2rem;
+    padding: 0.8rem 1rem;
+  }
+
+  .menu-tools {
+    position: static;
+    align-self: flex-end;
+    flex-direction: row;
+    align-items: center;
+    gap: 0.45rem;
+    width: auto;
+  }
+
+  .mode-picks {
+    width: auto;
+    min-width: 0;
+    gap: 0.35rem;
+  }
+
+  .mode-pick {
+    flex: 0 0 auto;
+    width: 2.45rem;
+    height: 2.45rem;
+    padding: 0.18rem;
+    border-radius: 0.65rem;
+  }
+
+  .restart {
+    padding: 0.38rem 0.7rem;
+    font-size: 0.85rem;
+    border-radius: 0.65rem;
+    white-space: nowrap;
+  }
+
+  .restart-icon {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .menu-board {
+    width: 100%;
+    max-width: 69rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.3rem;
+  }
+
+  .theme-trail {
+    position: static;
+    width: 100%;
+    height: 2.35rem;
+    gap: 0.9rem;
+  }
+
+  .theme-trail .step {
+    width: min(20rem, 30vw);
+  }
+
+  .theme-trail .paw,
+  .theme-trail img {
+    width: 1.05rem;
+    height: 1.05rem;
+  }
+
+  .theme-row {
+    width: 100%;
+    align-items: stretch;
+    gap: 0.9rem;
+  }
+
+  .theme {
+    width: min(20rem, 30vw);
+    min-height: 0;
+    gap: 0.35rem;
+    padding: 0.55rem 0.65rem 0.55rem;
+    border-width: 0.25rem;
+    border-radius: 1rem;
+  }
+
+  .theme .yes,
+  .theme .lock {
+    top: 0.4rem;
+    width: 1.55rem;
+    height: 1.55rem;
+  }
+
+  .theme .yes {
+    left: 0.4rem;
+  }
+
+  .theme .lock {
+    right: 0.4rem;
+  }
+
+  .icons {
+    height: clamp(3.6rem, 26vh, 6.2rem);
+    gap: 0.3rem;
+  }
+
+  .icons .big {
+    height: 92%;
+  }
+
+  .icons .small {
+    height: 48%;
+  }
+
+  .krl {
+    font-size: clamp(0.9rem, 4.3vh, 1.2rem);
+  }
+
+  .ru {
+    font-size: clamp(0.75rem, 3.4vh, 0.95rem);
+  }
+
+  .match {
+    gap: clamp(0.35rem, 2.2vh, 0.9rem);
+    padding: 0.45rem 3.8rem 0.55rem;
+  }
+
+  .subject {
+    gap: 0.15rem;
+    min-height: 0;
+  }
+
+  .subject img {
+    width: min(25vh, 7rem);
+    height: min(25vh, 7rem);
+  }
+
+  .subject figcaption {
+    font-size: clamp(1.05rem, 5.5vh, 1.65rem);
+    line-height: 1.15;
+  }
+
+  .options {
+    gap: 0.7rem;
+    min-height: 0;
+  }
+
+  .option {
+    min-width: 0;
+    height: min(44vh, 11rem);
+    gap: 0.2rem;
+    padding: 0.35rem 0.4rem 0.3rem;
+    border-width: 0.16rem;
+    border-radius: 0.65rem;
+  }
+
+  .option .art {
+    max-height: 70%;
+  }
+
+  .option span {
+    font-size: clamp(0.8rem, 4vh, 1.15rem);
+  }
+
+  .option .stamp {
+    top: 0.25rem;
+    right: 0.25rem;
+    width: 1.55rem;
+    height: 1.55rem;
+  }
+
+  .explore {
+    width: min(100%, 42rem);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.55rem;
+    padding: 0.6rem 3.8rem;
+    align-content: start;
+  }
+
+  .face span {
+    font-size: clamp(0.75rem, min(11cqh, 9cqw), 1.15rem);
+  }
+
+  .drag {
+    padding: 0.5rem 3.8rem 0.5rem;
+    gap: 0.4rem;
+    justify-content: center;
+  }
+
+  .drag.top-minor .pieces,
+  .drag.top-major .targets {
+    flex: 0 0 38%;
+  }
+
+  .drag.top-minor .targets,
+  .drag.top-major .pieces,
+  .drag.finish .pieces,
+  .drag.finish .targets {
+    flex: 0 0 46%;
+  }
+
+  .band {
+    width: 100%;
+    gap: 0.6rem;
+  }
+
+  .chip,
+  .slot {
+    flex: 0 1 min(30vh, 9rem);
+    width: 100%;
+    min-width: 0;
+  }
+
+  .chip span,
+  .drag.finish .slot span,
+  .memory-card span:not(.shirt) {
+    font-size: clamp(0.7rem, min(13cqh, 11cqw), 1.1rem);
+  }
+
+  .drag:not(.finish) .slot span {
+    font-size: clamp(0.8rem, min(15cqh, 12cqw), 1.25rem);
+  }
+
+  .memory {
+    width: min(100%, 108vh);
+    gap: 0.5rem;
+    padding: 0.6rem 3.8rem;
+    align-content: start;
+  }
+
+  .shirt {
+    font-size: clamp(1.8rem, 32cqh, 2.8rem);
+  }
 }

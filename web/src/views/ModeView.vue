@@ -18,7 +18,7 @@ const modes = [
 </script>
 
 <template>
-  <main class="menu">
+  <main class="menu menu-mode">
     <button
       v-for="mode in modes"
       :key="mode.id"
