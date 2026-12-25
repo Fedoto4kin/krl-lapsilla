@@ -42,7 +42,7 @@ class BuildProfile(Protocol):
     def theme_gates(self) -> bool:
         """Finished theme: carousel check and a pulsing Back on its map.
 
-        Each theme keeps its own trail; the first game is always available.
+        Web/android also offer Journey (sequential themes) and Overview.
         """
 
 

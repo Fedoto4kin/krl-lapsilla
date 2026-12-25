@@ -42,7 +42,15 @@ def resolve_sid(raw: str | None) -> tuple[str, bool]:
     return sid, False
 
 
-def progress_for(sid: str) -> ProgressService:
+def _session_dir(sid: str) -> Path:
     folder = session_root() / sid
     folder.mkdir(parents=True, exist_ok=True)
-    return ProgressService(str(folder / "map_progress.json"))
+    return folder
+
+
+def progress_for(sid: str) -> ProgressService:
+    return ProgressService(str(_session_dir(sid) / "map_progress.json"))
+
+
+def mode_path(sid: str) -> str:
+    return str(_session_dir(sid) / "play_mode.json")

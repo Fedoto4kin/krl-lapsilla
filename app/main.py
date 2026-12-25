@@ -51,8 +51,16 @@ from kivy.uix.screenmanager import NoTransition, ScreenManager
 from builds.profile import current_profile
 from navigation.stack import NavigationStack
 from registry import ENTITY_FILES, RELATION_MAP
+from core.play_mode import (
+    load_mode,
+    save_mode,
+    unlock_free,
+    uses_play_modes,
+    writes_progress,
+)
 from screens.menu.intro_screen import IntroScreen
 from screens.menu.main_menu_screen import MainMenuScreen
+from screens.menu.mode_select_screen import ModeSelectScreen
 from screens.menu.game_select_screen import GameSelectScreen
 from screens.menu.stub_screen import StubScreen
 from screens.game.match_game_screen import MatchGameScreen
@@ -73,6 +81,7 @@ from widgets.demo_badge import DemoBadge
 
 _SCREENS = (
     (IntroScreen, "intro"),
+    (ModeSelectScreen, "mode_select"),
     (MainMenuScreen, "main_menu"),
     (GameSelectScreen, "game_select"),
     (StubScreen, "stub_home"),
@@ -113,6 +122,8 @@ class GameApp(App):
         self.entities = {}
         self.audio = None
         self.progress = None
+        self.play_mode = None
+        self.play_mode_path = None
         self.profile = None
         self.demo = None
         self.demo_badge = None
@@ -147,6 +158,8 @@ class GameApp(App):
         self.audio = AudioService(ASSETS_DIR)
         progress_path = os.path.join(self.user_data_dir, "map_progress.json")
         self.progress = ProgressService(progress_path)
+        self.play_mode_path = os.path.join(self.user_data_dir, "play_mode.json")
+        self.play_mode = load_mode(self.play_mode_path)
         self.profile = current_profile()
         self.demo = (
             DemoController(self) if self.profile.demo_enabled() else None
@@ -353,8 +366,9 @@ class GameApp(App):
         sm = self.sm
         previous = sm.transition
         sm.transition = NoTransition()
-        self.nav.reset("main_menu")
-        sm.current = "main_menu"
+        target = self._after_intro_screen()
+        self.nav.reset(target)
+        sm.current = target
         sm.transition = previous
         if self.idle is not None:
             self.idle.bump()
@@ -365,15 +379,32 @@ class GameApp(App):
         else:
             self.progress_ctx = None
 
+    def _after_intro_screen(self) -> str:
+        if uses_play_modes(self.profile) and not self.play_mode:
+            return "mode_select"
+        return "main_menu"
+
+    def map_unlock_free(self) -> bool:
+        return unlock_free(self.profile, self.play_mode)
+
+    def records_progress(self) -> bool:
+        return writes_progress(self.profile, self.play_mode)
+
+    def set_play_mode(self, mode: str) -> None:
+        self.play_mode = save_mode(self.play_mode_path, mode)
+
     def mark_progress_started(self):
         ctx = self.progress_ctx
-        if not ctx or not self.progress:
+        if not ctx or not self.progress or not self.records_progress():
             return
         self.progress.mark_started(ctx["map_id"], ctx["node_id"])
 
     def mark_progress_done(self):
         ctx = self.progress_ctx
-        if not ctx or not self.progress:
+        if not ctx or not self.progress or not self.records_progress():
+            self.map_return_focus_invite = bool(
+                ctx and self.profile.focus_invite_after_complete()
+            )
             return
         self.progress.mark_done(ctx["map_id"], ctx["node_id"])
         # One-shot: this return follows a finished node. The profile decides

@@ -33,6 +33,8 @@ from server.play_kit import (
     entities,
     game_config,
     has_clip,
+    mark_done,
+    mark_started,
     phrase_url,
     require_ids,
     require_node,
@@ -191,6 +193,7 @@ def start_finish(sid: str, progress: ProgressService, body: dict) -> dict:
         body["node_id"],
         "pair_review",
         config=body["config"],
+        sid=sid,
     )
     cfg = game_config(body["config"])
     try:
@@ -200,7 +203,7 @@ def start_finish(sid: str, progress: ProgressService, body: dict) -> dict:
     current = service.new_round(batch_size=int(cfg.get("batch_size") or 3))
     if current is None:
         raise PlayError(400, "no rounds")
-    progress.mark_started(body["map_id"], body["node_id"])
+    mark_started(sid, progress, body["map_id"], body["node_id"])
     run = FinishRun(
         service, body["map_id"], body["node_id"], cfg, mode, current
     )
@@ -280,11 +283,10 @@ def drop_finish(sid: str, progress: ProgressService, body: dict) -> dict:
 
 
 def _advance_safe(run: FinishRun, progress: ProgressService, sid: str):
-    del sid
     nxt = run.service.new_round(batch_size=int(run.cfg.get("batch_size") or 3))
     praise = _step_urls(page_done_audio_steps(), *_types(run.cfg))
     if nxt is None:
-        progress.mark_done(run.map_id, run.node_id)
+        mark_done(sid, progress, run.map_id, run.node_id)
         return {
             "page_done": True,
             "finished": True,

@@ -224,6 +224,23 @@ class ProgressServiceTests(unittest.TestCase):
         self.assertTrue(playable("match"))
         self.assertFalse(playable("drag"))
 
+    def test_overview_unlock_matches_free_map(self):
+        from core.play_mode import MODE_OVERVIEW, unlock_free
+        from core.profile import AppProfile
+
+        self.assertTrue(unlock_free(AppProfile(), MODE_OVERVIEW))
+        order = ["explore", "match", "finish"]
+        self.assertTrue(
+            self.svc.is_node_playable(
+                "food",
+                "finish",
+                order,
+                catalog_enabled=True,
+                unlock_free=True,
+                enabled_ids=set(order),
+            )
+        )
+
     def test_playable_respects_catalog_disabled(self):
         order = ["explore", "match", "finish"]
         enabled = {"explore", "match"}

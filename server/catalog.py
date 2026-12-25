@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from core.paths import load_config, load_data
+from core.play_mode import theme_open, unlock_free
 from core.profile import current_profile
 from core.progress_service import STATUS_DONE
 from core.theme_trail import theme_done, theme_rows
@@ -47,14 +48,25 @@ def map_button(map_id: str, node_id: str) -> dict | None:
     return None
 
 
-def menu_payload(progress) -> dict:
+def _theme_rows() -> list:
+    return theme_rows(_menu().get("items") or [], load_config)
+
+
+def theme_is_open(progress, map_id: str, mode: str | None) -> bool:
+    return theme_open(progress, mode, map_id, _theme_rows(), current_profile())
+
+
+def menu_payload(progress, mode: str | None = None) -> dict:
     menu = _menu()
-    rows = {row["config"]: row for row in theme_rows(menu.get("items") or [], load_config)}
+    rows = {row["config"]: row for row in _theme_rows()}
+    profile = current_profile()
+    ordered = list(rows.values())
     themes = []
     for item in menu.get("items") or []:
         row = rows.get(item.get("config"))
         if row is None:
             continue
+        opened = theme_open(progress, mode, row["map_id"], ordered, profile)
         themes.append(
             {
                 "title": item.get("title") or "",
@@ -64,9 +76,10 @@ def menu_payload(progress) -> dict:
                 "icon_small": image_url(item.get("icon_small") or ""),
                 "map_id": row["map_id"],
                 "done": theme_done(progress, row["map_id"], row["node_ids"]),
+                "locked": not opened,
             }
         )
-    return {"themes": themes}
+    return {"themes": themes, "mode": mode}
 
 
 def _tile_catalog() -> dict:
@@ -74,7 +87,7 @@ def _tile_catalog() -> dict:
     return {tile["id"]: tile for tile in data.get("tiles") or [] if tile.get("id")}
 
 
-def map_payload(progress, map_id: str) -> dict | None:
+def map_payload(progress, map_id: str, mode: str | None = None) -> dict | None:
     found = _maps().get(map_id)
     if found is None:
         return None
@@ -83,7 +96,8 @@ def map_payload(progress, map_id: str) -> dict | None:
     positions = layout.get("positions") or []
     buttons = [btn for btn in (cfg.get("buttons") or []) if btn.get("id")]
     enabled_ids = [btn["id"] for btn in buttons if btn.get("enabled", True)]
-    unlock_free = current_profile().map_unlock_free()
+    opened = theme_is_open(progress, map_id, mode)
+    free = unlock_free(current_profile(), mode)
     invite = progress.next_invite(map_id, enabled_ids, enabled_ids=enabled_ids)
     catalog = _tile_catalog()
     tiles = []
@@ -107,12 +121,12 @@ def map_payload(progress, map_id: str) -> dict | None:
     for index, btn in enumerate(buttons):
         node_id = btn["id"]
         enabled = btn.get("enabled", True)
-        playable = progress.is_node_playable(
+        playable = opened and progress.is_node_playable(
             map_id,
             node_id,
             enabled_ids,
             catalog_enabled=enabled,
-            unlock_free=unlock_free,
+            unlock_free=free,
             enabled_ids=enabled_ids,
         )
         done = progress.status(map_id, node_id) == STATUS_DONE

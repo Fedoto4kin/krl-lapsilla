@@ -10,7 +10,9 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from core.paths import ASSETS_DIR
-from server.catalog import map_payload, menu_payload
+from core.play_mode import load_mode, normalize_mode, save_mode
+from server.catalog import map_payload, menu_payload, theme_is_open
+from server.sessions import COOKIE, MAX_AGE, mode_path, progress_for, resolve_sid
 from server.drag_play import clear_runs as clear_drag
 from server.drag_play import drop_piece, start_drag
 from server.drag_play import drop_run as drop_drag
@@ -24,7 +26,6 @@ from server.match_play import answer_match, start_match
 from server.match_play import clear_runs as clear_match
 from server.match_play import drop_run as drop_match
 from server.play_kit import PlayError
-from server.sessions import COOKIE, MAX_AGE, progress_for, resolve_sid
 
 
 def drop_run(sid: str) -> None:
@@ -126,17 +127,56 @@ async def _body(request: Request) -> dict:
     return document
 
 
+def _mode(sid: str):
+    return load_mode(mode_path(sid))
+
+
+@app.get("/api/play-mode")
+def get_play_mode(request: Request):
+    sid, minted = _session(request)
+    return _respond(request, {"mode": _mode(sid)}, sid=sid, minted=minted)
+
+
+@app.put("/api/play-mode")
+async def put_play_mode(request: Request):
+    sid, minted = _session(request)
+    try:
+        document = await request.json()
+    except Exception:
+        return _respond(
+            request,
+            {"error": "invalid json"},
+            sid=sid,
+            minted=minted,
+            status_code=400,
+        )
+    raw = document.get("mode") if isinstance(document, dict) else None
+    mode = normalize_mode(raw)
+    if mode is None:
+        return _respond(
+            request,
+            {"error": "mode must be journey or overview"},
+            sid=sid,
+            minted=minted,
+            status_code=400,
+        )
+    save_mode(mode_path(sid), mode)
+    return _respond(request, {"mode": mode}, sid=sid, minted=minted)
+
+
 @app.get("/api/menu")
 def get_menu(request: Request):
     sid, minted = _session(request)
-    body = menu_payload(progress_for(sid))
+    body = menu_payload(progress_for(sid), _mode(sid))
     return _respond(request, body, sid=sid, minted=minted)
 
 
 @app.get("/api/maps/{map_id}")
 def get_map(request: Request, map_id: str):
     sid, minted = _session(request)
-    body = map_payload(progress_for(sid), map_id)
+    progress = progress_for(sid)
+    mode = _mode(sid)
+    body = map_payload(progress, map_id, mode)
     if body is None:
         return _respond(
             request,
@@ -144,6 +184,14 @@ def get_map(request: Request, map_id: str):
             sid=sid,
             minted=minted,
             status_code=404,
+        )
+    if not theme_is_open(progress, map_id, mode):
+        return _respond(
+            request,
+            {"error": "theme is closed"},
+            sid=sid,
+            minted=minted,
+            status_code=403,
         )
     return _respond(request, body, sid=sid, minted=minted)
 

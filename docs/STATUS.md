@@ -29,28 +29,28 @@
 | Android (`android` profile) / buildozer | todo | план после пилота: [`PLAN_APK.md`](PLAN_APK.md); сборку не начинать |
 | Kiosk (`kiosk` profile, Linux/Android) | partial | idle (0.8); `KRL_KIOSK` → fullscreen + hide cursor; intro с атрибуциями+QR + бейдж 3+ (0.9); exclusive только с `KRL_FULLSCREEN_EXCLUSIVE=1`; Linux multi-app — sibling [`krl-kiosk-shell`](../../krl-kiosk-shell/) |
 | Web (`web` profile) / VK / Яндекс | partial | локальный MVP: Vue + FastAPI, три темы и все механики тропы; выкладка на свой сервер и площадки — BACKLOG 3.13 / 3.11–3.12 |
-| Parental PIN (web/android) | todo | BACKLOG 2.7 / M3. Киоск: admin PIN **не делаем** — лаунчер `krl-kiosk-shell` (2.6 rejected) |
+| Parental PIN (web/android) | todo | BACKLOG 2.7 / M3: туда же сброс прогресса и смена режима. Сейчас смена — временная кнопка на главном меню. Киоск: admin PIN **не делаем** — лаунчер `krl-kiosk-shell` (2.6 rejected) |
 | Intro (приветствие) | partial | холодный старт → `intro` у всех; футер+QR+3+ и CTA «Коснитесь экрана» только `KRL_KIOSK`; иначе без футера, CTA «Нажмите, чтобы начать» (до `KRL_BUILD`); android-фраза — в docs |
 | «Об приложении» / атрибуции в UI | partial | kiosk 0.9: атрибуции+QR на `intro` + бейдж 3+ (`KRL_KIOSK`); канон в `attributions.py`; web/android about — todo; Новак — `SHOW_NOVAK_LINE` pending |
 | Офлайн-проверка целостности ассетов | todo | |
 
 ## Три сборки (продукт принят; код ещё общий)
 
-Сейчас desktop без `KRL_KIOSK`: цепочный unlock (M2), idle выкл., курсор видим; холодный старт — intro; робот только при киоске.  
+Сейчас desktop без `KRL_KIOSK`: после intro выбор «Путешествие» / «Открытая карта»; Путешествие пишет прогресс и держит темы по цепочке; Открытая карта открывает всё без записи; idle выкл., курсор видим; холодный старт — intro; робот только при киоске.  
 Целевое — [`BACKLOG.md`](BACKLOG.md) § «Три сборки» + M3; next app/web: about + U3 hints → свой сервер → площадки.
 
 | Поведение | Сейчас в коде | **kiosk** | **web** | **android** |
 |-----------|---------------|-----------|---------|-------------|
 | Холодный старт | всегда `intro` | intro | intro | intro |
 | Мышь | разрешена (desktop) | **заблокирована** (hide cursor / touch-first) | **разрешена** (+ touch) | нет (touch) |
-| Порядок узлов | `profile.map_unlock_free()` | свободный | по цепочке; done ок | по цепочке; done ок |
+| Порядок узлов | киоск свободен; web/android — выбор | свободный | Путешествие: цепочка узлов и тем `food` → `home` → `baby`; Открытая карта: всё catalog-enabled открыто, прогресс не пишется | как web |
 | Demo / робот | только при `KRL_KIOSK` (кнопка + controller + badge) | только kiosk (→ скрытый жест) | нет | нет |
 | Idle → заставка | только `KRL_KIOSK`: 15 мин → intro + сброс; иначе выкл. | вкл. | нет | нет |
 | `go_home` | `attract_home_screen`: kiosk → intro; иначе `main_menu` | intro | `main_menu` | `main_menu` |
 | Атрибуции | футер на intro при `KRL_KIOSK` | на intro: текст+QR + 3+ | страница «Об приложении» | страница «Об приложении» |
 | Intro CTA | `KRL_KIOSK` → «Коснитесь…»; иначе «Нажмите…» | «Коснитесь экрана» | «Нажмите, чтобы начать» | «Коснитесь, чтобы начать» |
 | Прогресс web | local файл | local + idle reset | отдельно на площадке (`yandex:` / `vk:`) | local на устройстве |
-| Родительский / админ | нет | нет PIN — лаунчер shell | родительский раздел | родительский раздел |
+| Родительский / админ | нет | нет PIN — лаунчер shell | родительский раздел: сброс прогресса и смена режима | родительский раздел: сброс прогресса и смена режима |
 | UI | Kivy | Kivy | Vue локально (Vite + FastAPI) | Kivy |
 
 ## Темы контента
@@ -92,8 +92,8 @@ UX после альфы: U1/U1a done; U2 иконки карты (`*_reverse.pn
 | Images animals/food | done | eats-набор и новые animals (wolf…sheep) |
 | Images home/baby | done | 14 home + 5 baby |
 | Audio playback | done | eats+home+baby из MHKK (0 missing); match: верный — enlarge → слово → похвала; ошибка — сразу ei/valehuš/hairahuš |
-| Прогресс карты | done | `ProgressService` по `map.id`; заливка — `color` из JSON; `done` — зелёный rim + ✓; invite-волна; скролл; `map_progress.json`. Progress-bar (ТЗ) — не в UI (BACKLOG 0.6). M2: без киоска — цепочка + ч/б+замок (`is_node_playable`) |
-| Сброс прогресса | done | `reset_all` / `reset_map`; временная кнопка ↻ на главном меню |
+| Прогресс карты | done | `ProgressService` по `map.id`; заливка — `color` из JSON; `done` — зелёный rim + ✓; invite-волна; скролл; `map_progress.json`. Progress-bar (ТЗ) — не в UI (BACKLOG 0.6). Киоск — свободная карта. Web/android: Путешествие — цепочка узлов и тем, прогресс пишется; Открытая карта (`overview`) — все узлы открыты, `mark_*` не вызываются. Выбор в `play_mode.json` рядом с прогрессом; сброс ↻ / «Начать заново» его не трогает. Переключение сейчас — временная кнопка на главном меню; целевое — родительский раздел (2.7) |
+| Сброс прогресса | done | `reset_all` / `reset_map`; временная кнопка ↻ на главном меню Kivy. Web, Путешествие: кнопка «Начать заново» на главном меню; режим не сбрасывается. Киоск не трогаем |
 | Demo attract (тема еда) | done | только `KRL_KIOSK`: `DemoController` food-тропа; выход — touch/key; бейдж; кнопка на главном (M1). Без киоска — нет controller/кнопки/бейджа |
 | Автовозврат при бездействии | done | киоск: 15 мин тишины → intro и сброс прогресса (`KRL_IDLE_SEC`); робот по таймеру не стартует; web/android — выкл. |
 

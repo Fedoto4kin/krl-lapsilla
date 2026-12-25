@@ -26,6 +26,22 @@ export function getMenu() {
   return request("/api/menu")
 }
 
+export function getPlayMode() {
+  return request("/api/play-mode")
+}
+
+export function putPlayMode(mode) {
+  return request("/api/play-mode", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ mode }),
+  })
+}
+
+export function resetProgress() {
+  return post("/api/progress/reset")
+}
+
 export function getMap(mapId) {
   return request(`/api/maps/${encodeURIComponent(mapId)}`)
 }

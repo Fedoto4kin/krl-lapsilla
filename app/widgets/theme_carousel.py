@@ -60,6 +60,11 @@ class ThemeCarousel(FloatLayout):
         for i, card in enumerate(self._cards):
             card.done = bool(flags[i]) if i < len(flags) else False
 
+    def set_locked_flags(self, flags: list[bool]):
+        """Lock themes the current play mode does not open."""
+        for i, card in enumerate(self._cards):
+            card.locked = bool(flags[i]) if i < len(flags) else False
+
     def _n(self) -> int:
         return max(len(self._cards), 1)
 
@@ -152,6 +157,8 @@ class ThemeCarousel(FloatLayout):
         focus = self._focus_index()
         idx = card.item_index
         if idx == focus:
+            if card.locked:
+                return
             if self.on_select and self.items:
                 self.on_select(self.items[focus])
             return

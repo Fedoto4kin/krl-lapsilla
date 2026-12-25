@@ -95,6 +95,11 @@ class SessionServerTests(unittest.TestCase):
         themes = menu.json()["themes"]
         self.assertEqual([theme["map_id"] for theme in themes], ["food", "home", "baby"])
         self.assertFalse(any(theme["done"] for theme in themes))
+        self.assertFalse(themes[0]["locked"])
+        self.assertTrue(themes[1]["locked"])
+        self.assertTrue(themes[2]["locked"])
+        closed = self.left.get("/api/maps/home")
+        self.assertEqual(closed.status_code, 403)
         food = self.left.get("/api/maps/food")
         self.assertEqual(food.status_code, 200)
         nodes = food.json()["nodes"]
@@ -350,11 +355,19 @@ class SessionServerTests(unittest.TestCase):
         self._seed(
             self.left,
             {
+                "food": {
+                    "explore": "done",
+                    "match": "done",
+                    "reverse": "done",
+                    "drag": "done",
+                    "finish": "done",
+                },
                 "home": {
                     "explore": "done",
                     "match": "done",
                     "reverse": "done",
                     "drag": "done",
+                    "finish": "done",
                 },
                 "baby": {
                     "explore": "done",
@@ -419,3 +432,98 @@ class SessionServerTests(unittest.TestCase):
         self.assertEqual(matched.status_code, 200, matched.text)
         self.assertTrue(matched.json()["match"])
         self._assert_no_correct(matched.json())
+
+    def test_play_mode_is_remembered_and_reset_keeps_it(self):
+        empty = self.left.get("/api/play-mode")
+        self.assertEqual(empty.status_code, 200)
+        self.assertIsNone(empty.json()["mode"])
+        saved = self.left.put("/api/play-mode", json={"mode": "overview"})
+        self.assertEqual(saved.status_code, 200, saved.text)
+        self.assertEqual(saved.json()["mode"], "overview")
+        self.left.put(
+            "/api/progress",
+            json={"maps": {"food": {"explore": "done"}}},
+        )
+        cleared = self.left.post("/api/progress/reset")
+        self.assertEqual(cleared.json(), {"maps": {}})
+        self.assertEqual(self.left.get("/api/play-mode").json()["mode"], "overview")
+        other = self.right.get("/api/play-mode")
+        self.assertIsNone(other.json()["mode"])
+
+    def test_overview_opens_any_theme_and_does_not_write_progress(self):
+        chosen = self.left.put("/api/play-mode", json={"mode": "overview"})
+        self.assertEqual(chosen.status_code, 200, chosen.text)
+        menu = self.left.get("/api/menu").json()["themes"]
+        self.assertFalse(any(theme["locked"] for theme in menu))
+        home = self.left.get("/api/maps/home")
+        self.assertEqual(home.status_code, 200, home.text)
+        nodes = home.json()["nodes"]
+        match = next(node for node in nodes if node["id"] == "match")
+        self.assertTrue(match["playable"])
+        started = self.left.post(
+            "/api/explore/start",
+            json={"map_id": "home", "node_id": "explore"},
+        )
+        self.assertEqual(started.status_code, 200, started.text)
+        required = [
+            card["id"] for card in started.json()["cards"] if not card["locked"]
+        ]
+        done = self.left.post("/api/explore/complete", json={"opened": required})
+        self.assertEqual(done.status_code, 200, done.text)
+        self.assertEqual(self.left.get("/api/progress").json(), {"maps": {}})
+        food = self.left.get("/api/maps/food").json()["nodes"]
+        food_match = next(node for node in food if node["id"] == "match")
+        self.assertTrue(food_match["playable"])
+
+    def test_journey_writes_progress_and_unlocks_the_next_theme(self):
+        chosen = self.left.put("/api/play-mode", json={"mode": "journey"})
+        self.assertEqual(chosen.status_code, 200, chosen.text)
+        body = self._explore_start(self.left)
+        required = [card["id"] for card in body["cards"] if not card["locked"]]
+        done = self.left.post("/api/explore/complete", json={"opened": required})
+        self.assertEqual(done.status_code, 200, done.text)
+        self.assertEqual(
+            self.left.get("/api/progress").json()["maps"]["food"]["explore"],
+            "done",
+        )
+        self._seed(
+            self.left,
+            {
+                "food": {
+                    "explore": "done",
+                    "match": "done",
+                    "reverse": "done",
+                    "drag": "done",
+                    "finish": "done",
+                }
+            },
+        )
+        menu = self.left.get("/api/menu").json()["themes"]
+        self.assertTrue(menu[0]["done"])
+        self.assertFalse(menu[1]["locked"])
+        self.assertTrue(menu[2]["locked"])
+        home = self.left.get("/api/maps/home")
+        self.assertEqual(home.status_code, 200, home.text)
+        baby = self.left.get("/api/maps/baby")
+        self.assertEqual(baby.status_code, 403)
+
+    def test_kiosk_ignores_play_mode_and_keeps_maps_open(self):
+        os.environ["KRL_BUILD"] = "kiosk"
+        self.left.put("/api/play-mode", json={"mode": "journey"})
+        menu = self.left.get("/api/menu").json()["themes"]
+        self.assertFalse(any(theme["locked"] for theme in menu))
+        home = self.left.get("/api/maps/home")
+        self.assertEqual(home.status_code, 200, home.text)
+        match = next(
+            node for node in home.json()["nodes"] if node["id"] == "match"
+        )
+        self.assertTrue(match["playable"])
+        started = self.left.post(
+            "/api/explore/start",
+            json={"map_id": "home", "node_id": "explore"},
+        )
+        self.assertEqual(started.status_code, 200, started.text)
+        self.assertEqual(
+            self.left.get("/api/progress").json()["maps"]["home"]["explore"],
+            "in_progress",
+        )

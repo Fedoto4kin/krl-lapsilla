@@ -11,6 +11,7 @@ from kivy.uix.widget import Widget
 from kivy.graphics import Color, Line, Rectangle, RoundedRectangle
 
 from paths import asset_path
+from widgets.lock_mark import lock_mark_texture
 from widgets.sketch import glow_from_ink, sketch_round_rect
 from widgets.ui_style import UIStyle
 from widgets.watercolor_text import WatercolorText
@@ -59,6 +60,32 @@ class _DoneMark(Widget):
         self._rect.size = (draw_w, draw_h)
 
 
+class _LockMark(Widget):
+    """lock.svg in the card corner. Touches fall through to the card."""
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        with self.canvas:
+            Color(1, 1, 1, 1)
+            self._rect = Rectangle(
+                texture=lock_mark_texture(),
+                pos=self.pos,
+                size=self.size,
+            )
+        self.bind(pos=self._place, size=self._place)
+
+    def collide_point(self, x, y):
+        return False
+
+    def _place(self, *_):
+        side = min(float(self.width), float(self.height))
+        self._rect.size = (side, side)
+        self._rect.pos = (
+            float(self.x) + (float(self.width) - side) * 0.5,
+            float(self.y) + (float(self.height) - side) * 0.5,
+        )
+
+
 def _image_path(rel: str) -> str:
     if not rel:
         return ""
@@ -78,6 +105,7 @@ class ThemeCard(ButtonBehavior, FloatLayout):
     icon_small = StringProperty("")
     card_opacity = NumericProperty(1.0)
     done = BooleanProperty(False)
+    locked = BooleanProperty(False)
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -166,6 +194,12 @@ class ThemeCard(ButtonBehavior, FloatLayout):
             opacity=0,
         )
         self.add_widget(self._mark)
+        self._lock = _LockMark(
+            size_hint=(0.16, 0.14),
+            pos_hint={"center_x": 0.5, "center_y": 0.58},
+            opacity=0,
+        )
+        self.add_widget(self._lock)
 
         self.bind(
             pos=self._update_graphics,
@@ -178,12 +212,14 @@ class ThemeCard(ButtonBehavior, FloatLayout):
             icon_big=self._on_icon_big,
             icon_small=self._on_icon_small,
             done=self._update_graphics,
+            locked=self._on_locked,
             state=self._on_state,
         )
         self._on_icon_big()
         self._on_icon_small()
         self._on_focused()
         self._on_card_opacity()
+        self._on_locked()
 
     def set_item(self, item: dict | None):
         self._item = item or {}
@@ -241,15 +277,27 @@ class ThemeCard(ButtonBehavior, FloatLayout):
         self._set_wc_colors(self._title, ink, glow)
         self._set_wc_colors(self._subtitle, sub_fill, sub_glow)
 
+    def _icon_rgba(self):
+        if self.locked:
+            return (0.55, 0.55, 0.55, 1)
+        return (1, 1, 1, 1)
+
     def _on_icon_big(self, *_):
         path = _image_path(self.icon_big)
         self._big.source = path if path and os.path.isfile(path) else ""
         self._big.opacity = 1 if self._big.source else 0
+        self._big.color = self._icon_rgba()
 
     def _on_icon_small(self, *_):
         path = _image_path(self.icon_small)
         self._small.source = path if path and os.path.isfile(path) else ""
         self._small.opacity = 1 if self._small.source else 0
+        self._small.color = self._icon_rgba()
+
+    def _on_locked(self, *_):
+        self._on_icon_big()
+        self._on_icon_small()
+        self._update_graphics()
 
     def _on_focused(self, *_):
         show_text = 1.0 if self.focused else 0.0
@@ -296,4 +344,5 @@ class ThemeCard(ButtonBehavior, FloatLayout):
             wobble=dp(1.6),
             step=dp(12),
         )
-        self._mark.opacity = 1 if self.done else 0
+        self._mark.opacity = 1 if self.done and not self.locked else 0
+        self._lock.opacity = 1 if self.locked else 0

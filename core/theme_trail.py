@@ -2,7 +2,8 @@
 
 Each theme keeps its own trail. Game builds mark a theme done when every
 catalog node is finished; that is also when the map pulses Back.
-Themes do not lock one another.
+Journey on web/android opens the next theme only after the previous trail
+is done. Overview and kiosk leave every theme open.
 """
 
 from __future__ import annotations

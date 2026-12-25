@@ -18,6 +18,8 @@ from server.play_kit import (
     entities,
     game_config,
     has_clip,
+    mark_done,
+    mark_started,
     phrase_url,
     require_ids,
     require_node,
@@ -105,6 +107,7 @@ def start_drag(sid: str, progress: ProgressService, body: dict) -> dict:
         body["node_id"],
         "drag_feed",
         config=body["config"],
+        sid=sid,
     )
     cfg = game_config(body["config"])
     service = _build_service(cfg)
@@ -116,7 +119,7 @@ def start_drag(sid: str, progress: ProgressService, body: dict) -> dict:
     )
     if current is None:
         raise PlayError(400, "no rounds")
-    progress.mark_started(body["map_id"], body["node_id"])
+    mark_started(sid, progress, body["map_id"], body["node_id"])
     run = DragRun(service, body["map_id"], body["node_id"], cfg, current)
     _RUNS[sid] = run
     return {"round": _public_round(run)}
@@ -163,7 +166,7 @@ def drop_piece(sid: str, progress: ProgressService, body: dict) -> dict:
         direction=direction,
     )
     if nxt is None:
-        progress.mark_done(run.map_id, run.node_id)
+        mark_done(sid, progress, run.map_id, run.node_id)
         drop_run(sid)
         return {
             "ok": True,

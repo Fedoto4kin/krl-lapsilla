@@ -18,6 +18,13 @@ from builds.profile import (  # noqa: E402
     KioskProfile,
     current_profile,
 )
+from core.play_mode import (  # noqa: E402
+    MODE_JOURNEY,
+    MODE_OVERVIEW,
+    unlock_free,
+    uses_play_modes,
+    writes_progress,
+)
 
 
 def _reload_settings():
@@ -66,6 +73,20 @@ class BuildProfileMatrixTests(unittest.TestCase):
         self.assertEqual(profile.idle_default(), web.idle_default())
         self.assertEqual(profile.theme_gates(), web.theme_gates())
         self.assertIsInstance(profile, AppProfile)
+
+    def test_play_modes_only_on_web_and_android(self):
+        kiosk = KioskProfile()
+        web = AppProfile()
+        android = AndroidProfile()
+        self.assertFalse(uses_play_modes(kiosk))
+        self.assertTrue(uses_play_modes(web))
+        self.assertTrue(uses_play_modes(android))
+        self.assertTrue(unlock_free(kiosk, None))
+        self.assertFalse(unlock_free(web, MODE_JOURNEY))
+        self.assertTrue(unlock_free(web, MODE_OVERVIEW))
+        self.assertTrue(writes_progress(kiosk, MODE_OVERVIEW))
+        self.assertTrue(writes_progress(web, MODE_JOURNEY))
+        self.assertFalse(writes_progress(web, MODE_OVERVIEW))
 
 
 class CurrentProfileTests(unittest.TestCase):

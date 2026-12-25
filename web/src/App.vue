@@ -5,7 +5,9 @@ import {
   AUTO_LEAVE_MS,
   answerMatch,
   getMap,
+  getPlayMode,
   playList,
+  putPlayMode,
   startDrag,
   startExplore,
   startFinish,
@@ -20,8 +22,10 @@ import IntroView from "./views/IntroView.vue"
 import MapView from "./views/MapView.vue"
 import MatchView from "./views/MatchView.vue"
 import MenuView from "./views/MenuView.vue"
+import ModeView from "./views/ModeView.vue"
 
 const screen = ref("intro")
+const playMode = ref(null)
 const fading = ref(false)
 const mapId = ref("")
 const themeDone = ref(false)
@@ -36,7 +40,15 @@ const subjectEnlarged = ref(false)
 let leaveTimer = null
 let announceSeq = 0
 
-const showBack = computed(() => screen.value !== "menu" && screen.value !== "intro")
+const showBack = computed(() => {
+  if (screen.value === "menu" || screen.value === "intro") {
+    return false
+  }
+  if (screen.value === "mode") {
+    return Boolean(playMode.value)
+  }
+  return true
+})
 const pulseBack = computed(() => screen.value === "map" && themeDone.value)
 const inGame = computed(() =>
   ["explore", "match", "drag", "finish"].includes(screen.value),
@@ -105,15 +117,31 @@ watch(finished, (value) => {
   }
 })
 
-function enterMenu() {
+async function enterMenu() {
   if (fading.value) {
     return
   }
   fading.value = true
+  try {
+    const saved = await getPlayMode()
+    playMode.value = saved.mode || null
+  } catch {
+    playMode.value = null
+  }
   window.setTimeout(() => {
-    screen.value = "menu"
+    screen.value = playMode.value ? "menu" : "mode"
     fading.value = false
   }, 450)
+}
+
+async function chooseMode(mode) {
+  const saved = await putPlayMode(mode)
+  playMode.value = saved.mode
+  screen.value = "menu"
+}
+
+function onModeChange(mode) {
+  playMode.value = mode
 }
 
 function goMenu() {
@@ -279,6 +307,10 @@ function onBack() {
     leaveGame()
     return
   }
+  if (screen.value === "mode") {
+    screen.value = "menu"
+    return
+  }
   goMenu()
 }
 </script>
@@ -312,7 +344,12 @@ function onBack() {
     </button>
     <p v-if="error" class="banner">{{ error }}</p>
     <IntroView v-if="screen === 'intro'" :fading="fading" @enter="enterMenu" />
-    <MenuView v-else-if="screen === 'menu'" @open="openMap" />
+    <ModeView v-else-if="screen === 'mode'" @pick="chooseMode" />
+    <MenuView
+      v-else-if="screen === 'menu'"
+      @open="openMap"
+      @mode="onModeChange"
+    />
     <MapView v-else-if="screen === 'map'" :map-id="mapId" @open="openNode" />
     <ExploreView
       v-else-if="screen === 'explore'"

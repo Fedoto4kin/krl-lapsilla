@@ -7,10 +7,13 @@ import random
 
 from core.audio_catalog import audio_folder, available_phrase_ids, resolve_clip
 from core.paths import ASSETS_DIR, CONFIGS_DIR, load_config, load_data
+from core.play_mode import load_mode, writes_progress
+from core.profile import current_profile
 from core.progress_service import ProgressService
 from core.registry import ENTITY_FILES
 
-from server.catalog import image_url, map_button, map_payload
+from server.catalog import image_url, map_button, map_payload, theme_is_open
+from server.sessions import mode_path
 
 
 class PlayError(Exception):
@@ -83,6 +86,20 @@ def require_ids(body: dict, *keys: str) -> None:
         raise PlayError(400, ", ".join(missing) + " required")
 
 
+def session_mode(sid: str) -> str | None:
+    return load_mode(mode_path(sid))
+
+
+def mark_started(sid: str, progress: ProgressService, map_id: str, node_id: str) -> None:
+    if writes_progress(current_profile(), session_mode(sid)):
+        progress.mark_started(map_id, node_id)
+
+
+def mark_done(sid: str, progress: ProgressService, map_id: str, node_id: str) -> None:
+    if writes_progress(current_profile(), session_mode(sid)):
+        progress.mark_done(map_id, node_id)
+
+
 def require_node(
     progress: ProgressService,
     map_id: str,
@@ -90,8 +107,12 @@ def require_node(
     action: str,
     *,
     config: str | None = None,
+    sid: str | None = None,
 ) -> dict:
-    payload = map_payload(progress, map_id)
+    mode = session_mode(sid) if sid else None
+    if not theme_is_open(progress, map_id, mode):
+        raise PlayError(403, "theme is closed")
+    payload = map_payload(progress, map_id, mode)
     if payload is None:
         raise PlayError(404, "unknown map")
     for node in payload["nodes"]:

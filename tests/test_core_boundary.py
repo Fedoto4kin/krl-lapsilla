@@ -23,6 +23,7 @@ import core.match_service
 import core.pair_review_service
 import core.paths
 import core.phrases
+import core.play_mode
 import core.profile
 import core.progress_service
 import core.registry

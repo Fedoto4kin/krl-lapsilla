@@ -1,6 +1,7 @@
 from kivy.app import App
 
 from builds.profile import app_profile
+from core.play_mode import theme_open, uses_play_modes
 from paths import load_config
 from screens.base.base_screen import BaseScreen
 from services.theme_trail import theme_done, theme_rows
@@ -42,28 +43,37 @@ class MainMenuScreen(BaseScreen):
             return
         if not app_profile().theme_gates():
             self._carousel.set_done_flags([])
+            self._carousel.set_locked_flags([])
             return
         app = App.get_running_app()
         progress = getattr(app, "progress", None) if app is not None else None
+        mode = getattr(app, "play_mode", None) if app is not None else None
         menu = load_config("menus/main_menu.json")
+        rows = theme_rows(menu.get("items") or [], load_config)
         flags = []
+        locked = []
         for item in menu.get("items") or []:
             if item.get("action") != "menu":
                 flags.append(False)
+                locked.append(False)
                 continue
             row = theme_rows([item], load_config)
             if not row:
                 flags.append(False)
+                locked.append(False)
                 continue
-            flags.append(
-                theme_done(progress, row[0]["map_id"], row[0]["node_ids"])
-            )
+            map_id = row[0]["map_id"]
+            flags.append(theme_done(progress, map_id, row[0]["node_ids"]))
+            opened = theme_open(progress, mode, map_id, rows, app_profile())
+            locked.append(not opened)
         self._carousel.set_done_flags(flags)
+        self._carousel.set_locked_flags(locked)
 
     def _add_pilot_tools(self):
         """Temporary pilot controls; later → hidden gesture / admin panel.
 
         Demo/robot button only on kiosk (M1). Reset stays for all builds for now.
+        Mode switch on web/android is temporary until the parental section (2.7).
         """
         if self._pilot_tools is not None:
             return
@@ -76,6 +86,14 @@ class MainMenuScreen(BaseScreen):
         )
         self.add_widget(reset_btn)
         tools = [reset_btn]
+        if uses_play_modes(app_profile()):
+            mode_btn = PilotToolButton(
+                text="режим",
+                on_press_cb=self._on_switch_mode,
+                pos_hint={"right": 0.98, "top": 0.98},
+            )
+            self.add_widget(mode_btn)
+            tools.append(mode_btn)
         if app_profile().demo_enabled():
             demo_btn = PilotToolButton(
                 image="assets/images/ui/demo_robot.png",
@@ -91,6 +109,13 @@ class MainMenuScreen(BaseScreen):
         if app is not None:
             app.reset_progress()
         self._refresh_theme_marks()
+
+    def _on_switch_mode(self):
+        app = App.get_running_app()
+        if app is None:
+            return
+        self._persist_angle()
+        app.go_to("mode_select")
 
     def _on_start_demo(self):
         app = App.get_running_app()
@@ -122,5 +147,18 @@ class MainMenuScreen(BaseScreen):
 
     def _open_menu(self, config_path: str):
         app = App.get_running_app()
+        if uses_play_modes(app_profile()):
+            cfg = load_config(config_path)
+            menu = load_config("menus/main_menu.json")
+            rows = theme_rows(menu.get("items") or [], load_config)
+            opened = theme_open(
+                getattr(app, "progress", None),
+                getattr(app, "play_mode", None),
+                cfg.get("id"),
+                rows,
+                app_profile(),
+            )
+            if not opened:
+                return
         app.sm.get_screen("game_select").start_with_config(config_path)
         app.go_to("game_select")

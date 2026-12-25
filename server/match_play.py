@@ -12,8 +12,8 @@ from core.phrases import PRAISE_PHRASES, WRONG_PHRASES
 from core.progress_service import ProgressService
 from core.registry import ENTITY_FILES, RELATION_MAP
 
-from server.catalog import image_url, map_payload
-from server.play_kit import PlayError
+from server.catalog import image_url
+from server.play_kit import PlayError, mark_done, mark_started, require_node
 
 _RUNS: dict[str, "MatchRun"] = {}
 
@@ -98,20 +98,16 @@ def _direction(relation_key: str, entity_type: str, option_type: str) -> str:
     )
 
 
-def _node(map_id: str, node_id: str, config: str, progress: ProgressService) -> dict:
-    payload = map_payload(progress, map_id)
-    if payload is None:
-        raise PlayError(404, "unknown map")
-    for node in payload["nodes"]:
-        if node["id"] == node_id:
-            if node.get("config") != config:
-                raise PlayError(400, "config does not match the node")
-            if node.get("action") != "match":
-                raise PlayError(400, "not a match")
-            if not node.get("playable"):
-                raise PlayError(403, "node is closed")
-            return node
-    raise PlayError(404, "unknown node")
+def _node(
+    map_id: str,
+    node_id: str,
+    config: str,
+    progress: ProgressService,
+    sid: str,
+) -> dict:
+    return require_node(
+        progress, map_id, node_id, "match", config=config, sid=sid
+    )
 
 
 def _build_service(cfg: dict) -> MatchService:
@@ -156,14 +152,14 @@ def start_match(sid: str, progress: ProgressService, body: dict) -> dict:
     node_id = body.get("node_id")
     if not all(isinstance(item, str) and item for item in (config, map_id, node_id)):
         raise PlayError(400, "config, map_id and node_id are required")
-    _node(map_id, node_id, config, progress)
+    _node(map_id, node_id, config, progress, sid)
     cfg = _game_config(config)
     service = _build_service(cfg)
     options_count = int(cfg.get("options_count") or 3)
     current = service.new_round(options_count=options_count)
     if current is None:
         raise PlayError(400, "no rounds")
-    progress.mark_started(map_id, node_id)
+    mark_started(sid, progress, map_id, node_id)
     run = MatchRun(
         service,
         (map_id, node_id),
@@ -200,7 +196,7 @@ def answer_match(sid: str, progress: ProgressService, body: dict) -> dict:
         nxt = run.service.new_round(options_count=run.options_count)
         finished = nxt is None
         if finished:
-            progress.mark_done(run.map_id, run.node_id)
+            mark_done(sid, progress, run.map_id, run.node_id)
             drop_run(sid)
             return {
                 "ok": True,

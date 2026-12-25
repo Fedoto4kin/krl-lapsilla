@@ -200,7 +200,12 @@ class GameSelectScreen(BaseScreen):
         node_id = btn_cfg.get("id")
         progress = self._progress()
         map_id = self._map_id()
-        unlock_free = app_profile().map_unlock_free()
+        app = App.get_running_app()
+        unlock_free = (
+            app.map_unlock_free()
+            if app is not None and hasattr(app, "map_unlock_free")
+            else app_profile().map_unlock_free()
+        )
         if not progress or not map_id or not node_id:
             return catalog_ok and unlock_free
         return progress.is_node_playable(

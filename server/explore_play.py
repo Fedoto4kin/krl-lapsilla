@@ -12,6 +12,8 @@ from server.play_kit import (
     card,
     entities,
     has_clip,
+    mark_done,
+    mark_started,
     require_ids,
     require_node,
 )
@@ -38,7 +40,7 @@ def start_explore(sid: str, progress: ProgressService, body: dict) -> dict:
     require_ids(body, "map_id", "node_id")
     map_id = body["map_id"]
     node_id = body["node_id"]
-    button = require_node(progress, map_id, node_id, "explore")
+    button = require_node(progress, map_id, node_id, "explore", sid=sid)
     relation_key = button.get("relation_key")
     entity_type = button.get("entity_type") or "animal"
     if relation_key not in RELATION_MAP:
@@ -70,7 +72,7 @@ def start_explore(sid: str, progress: ProgressService, body: dict) -> dict:
             required.add(pair["key"])
         else:
             muted.append(item)
-    progress.mark_started(map_id, node_id)
+    mark_started(sid, progress, map_id, node_id)
     _RUNS[sid] = ExploreRun(map_id, node_id, required)
     return {"cards": voiced + muted, "required": len(required)}
 
@@ -88,6 +90,6 @@ def complete_explore(sid: str, progress: ProgressService, body: dict) -> dict:
         raise PlayError(409, "no explore")
     if not run.required.issubset(set(opened)):
         raise PlayError(400, "not all cards opened")
-    progress.mark_done(run.map_id, run.node_id)
+    mark_done(sid, progress, run.map_id, run.node_id)
     drop_run(sid)
     return {"done": True}
