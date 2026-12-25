@@ -11,6 +11,10 @@ export default defineConfig({
       },
     }),
   ],
+  build: {
+    // Separate hashed JS/CSS bundle (/static/) from game media (/assets/images, /assets/audio)
+    assetsDir: "static",
+  },
   server: {
     port: 5173,
     proxy: {

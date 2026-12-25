@@ -1,0 +1,38 @@
+.git
+.venv
+venv
+**/venv
+**/.venv
+__pycache__
+*.py[cod]
+.pytest_cache
+.mypy_cache
+.ruff_cache
+
+data/
+docs/
+sources/
+tests/
+tools/
+deploy/
+services/nginx/
+
+web/node_modules
+web/dist
+
+# Kivy-only code (not used by server/ or core/)
+app/screens
+app/widgets
+app/services
+app/builds
+app/navigation
+app/*.py
+app/tech-doc.MD
+
+# Binary media are bind-mounted read-only in docker-compose.internal.yml
+app/assets/images
+app/assets/audio
+
+*.log
+run.txt
+Техническое задание.*

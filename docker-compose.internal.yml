@@ -1,0 +1,38 @@
+services:
+  api:
+    container_name: kiza_api
+    restart: unless-stopped
+    build:
+      context: ./
+      dockerfile: services/api/Dockerfile
+    volumes:
+      - ./app/assets:/app/app/assets:ro
+      - ./app/configs:/app/app/configs:ro
+      - ./data:/app/data
+    # Host nginx (systemd) proxies /api/ -> 127.0.0.1:8004
+    ports:
+      - "127.0.0.1:8004:8090"
+    environment:
+      - KRL_BUILD=web
+      - KRL_SESSION_DIR=/app/data/sessions
+      - KRL_COOKIE_SECURE=${KRL_COOKIE_SECURE:-1}
+    networks:
+      - kiza-internal
+
+  client:
+    container_name: kiza_client
+    image: node:22-alpine
+    profiles: ["build"]
+    working_dir: /app
+    volumes:
+      - ./web:/app
+      - kiza_web_node_modules:/app/node_modules
+    networks:
+      - kiza-internal
+
+volumes:
+  kiza_web_node_modules:
+
+networks:
+  kiza-internal:
+    driver: bridge
