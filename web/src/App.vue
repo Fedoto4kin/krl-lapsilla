@@ -350,7 +350,12 @@ function onBack() {
       @open="openMap"
       @mode="onModeChange"
     />
-    <MapView v-else-if="screen === 'map'" :map-id="mapId" @open="openNode" />
+    <MapView
+      v-else-if="screen === 'map'"
+      :map-id="mapId"
+      :play-mode="playMode"
+      @open="openNode"
+    />
     <ExploreView
       v-else-if="screen === 'explore'"
       :cards="cards"

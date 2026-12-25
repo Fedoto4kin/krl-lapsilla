@@ -6,6 +6,7 @@ import { trailSegments } from "../mapTrail"
 
 const props = defineProps({
   mapId: { type: String, required: true },
+  playMode: { type: String, default: null },
 })
 const emit = defineEmits(["open"])
 const map = ref(null)
@@ -117,6 +118,15 @@ const trailViewBox = computed(
 
 const trailColor = computed(() => cssColor(map.value && map.value.trail_color))
 
+const modeIcon = computed(() =>
+  props.playMode === "overview"
+    ? "/assets/images/ui/mode_overview.png"
+    : "/assets/images/ui/mode_journey.png",
+)
+const modeTitle = computed(() =>
+  props.playMode === "overview" ? "Открытая карта" : "Путешествие",
+)
+
 const boardStyle = computed(() => {
   const tile = map.value && map.value.tiles.find((item) => item.w && item.h)
   const ratio = tile ? tile.h / tile.w : 2 / 3
@@ -150,6 +160,12 @@ function tileStyle(tile) {
 
 <template>
   <main v-if="map" ref="scroller" class="map-scroll">
+    <img
+      v-if="playMode"
+      class="mode-badge map"
+      :src="modeIcon"
+      :alt="modeTitle"
+    />
     <div class="board">
       <div ref="sheetEl" class="sheet" :style="boardStyle">
         <img

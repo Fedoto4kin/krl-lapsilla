@@ -95,6 +95,8 @@ class SessionServerTests(unittest.TestCase):
         themes = menu.json()["themes"]
         self.assertEqual([theme["map_id"] for theme in themes], ["food", "home", "baby"])
         self.assertFalse(any(theme["done"] for theme in themes))
+        self.assertEqual(themes[0]["done_count"], 0)
+        self.assertEqual(themes[0]["node_count"], 5)
         self.assertFalse(themes[0]["locked"])
         self.assertTrue(themes[1]["locked"])
         self.assertTrue(themes[2]["locked"])
@@ -185,7 +187,10 @@ class SessionServerTests(unittest.TestCase):
         )
         other = self.right.get("/api/progress").json()["maps"]["food"]
         self.assertNotEqual(other.get("match"), "done")
-        self.assertTrue(self.left.get("/api/menu").json()["themes"][0]["done"] is False)
+        food_theme = self.left.get("/api/menu").json()["themes"][0]
+        self.assertFalse(food_theme["done"])
+        self.assertGreaterEqual(food_theme["done_count"], 1)
+        self.assertEqual(food_theme["node_count"], 5)
 
     def _explore_start(self, client, map_id="food"):
         started = client.post(

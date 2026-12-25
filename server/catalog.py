@@ -67,6 +67,14 @@ def menu_payload(progress, mode: str | None = None) -> dict:
         if row is None:
             continue
         opened = theme_open(progress, mode, row["map_id"], ordered, profile)
+        node_ids = row["node_ids"]
+        done_count = 0
+        if progress and row["map_id"]:
+            done_count = sum(
+                1
+                for node_id in node_ids
+                if progress.status(row["map_id"], node_id) == STATUS_DONE
+            )
         themes.append(
             {
                 "title": item.get("title") or "",
@@ -75,7 +83,9 @@ def menu_payload(progress, mode: str | None = None) -> dict:
                 "icon_big": image_url(item.get("icon_big") or ""),
                 "icon_small": image_url(item.get("icon_small") or ""),
                 "map_id": row["map_id"],
-                "done": theme_done(progress, row["map_id"], row["node_ids"]),
+                "done": theme_done(progress, row["map_id"], node_ids),
+                "done_count": done_count,
+                "node_count": len(node_ids),
                 "locked": not opened,
             }
         )
