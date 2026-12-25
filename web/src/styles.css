@@ -1,0 +1,736 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  font-family: "DejaVu Sans", "Noto Sans", sans-serif;
+  color: #243028;
+  background: #f4efe4;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+.shell {
+  height: 100%;
+  position: relative;
+  overflow: hidden;
+}
+
+.nav {
+  position: absolute;
+  top: 0.6rem;
+  z-index: 3;
+  width: 4.6rem;
+  height: 4.6rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.nav.back {
+  left: 0.6rem;
+}
+
+.nav.next {
+  right: 0.6rem;
+}
+
+.shell.map .nav.back {
+  left: calc(max(12px, (100% - 42rem) / 2) + 0.6rem);
+}
+
+.shell.map .nav.next {
+  right: calc(max(12px, (100% - 42rem) / 2) + 0.6rem);
+}
+
+.shell.game .nav.back {
+  left: calc((100% - min(100%, 50rem)) / 2 + 0.6rem);
+}
+
+.shell.game .nav.next {
+  right: calc((100% - min(100%, 50rem)) / 2 + 0.6rem);
+}
+
+.nav img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.wash.pulse {
+  animation: wash 1.15s ease-in-out infinite;
+}
+
+@keyframes wash {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.intro {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: #fff;
+  cursor: pointer;
+  overflow: hidden;
+  opacity: 1;
+  transition: opacity 0.45s linear;
+}
+
+.intro.fading {
+  opacity: 0;
+}
+
+.motif.sky {
+  opacity: 0;
+}
+
+.motif {
+  position: absolute;
+  width: 4rem;
+  height: 4rem;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+.hero {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  transform: translate(-50%, -50%);
+  width: min(70%, 52rem);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.7rem;
+  pointer-events: none;
+}
+
+.hero .title {
+  width: 100%;
+  height: auto;
+}
+
+.subtitle {
+  color: rgb(89, 97, 107);
+  font-style: italic;
+  font-size: clamp(1.1rem, 2.4vh, 1.7rem);
+}
+
+.cta {
+  color: rgb(31, 133, 122);
+  font-weight: 700;
+  font-size: clamp(1.15rem, 3.2vh, 2rem);
+}
+
+.pulse {
+  position: relative;
+  width: clamp(3rem, 7vh, 6rem);
+  height: clamp(3rem, 7vh, 6rem);
+}
+
+.pulse .core {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 28%;
+  height: 28%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: rgb(28, 158, 117);
+}
+
+.pulse .ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 46%;
+  height: 46%;
+  border-radius: 50%;
+  border: 2px solid rgba(28, 158, 117, 0.45);
+  transform: translate(-50%, -50%) scale(0.35);
+  animation: ring 1.5s linear infinite;
+}
+
+.pulse .ring.late {
+  animation-delay: 0.6s;
+}
+
+@keyframes ring {
+  from {
+    transform: translate(-50%, -50%) scale(0.35);
+    opacity: 0.7;
+  }
+  to {
+    transform: translate(-50%, -50%) scale(1.7);
+    opacity: 0;
+  }
+}
+
+.banner {
+  position: absolute;
+  top: 0.8rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  margin: 0;
+  padding: 0.35rem 0.8rem;
+  background: #fff;
+  border-radius: 0.6rem;
+}
+
+.menu {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem;
+  padding: 5rem 1.5rem 2rem;
+}
+
+.theme {
+  position: relative;
+  width: min(22rem, 30vw);
+  min-height: 16rem;
+  border: 0.35rem solid var(--ink, #2a7a72);
+  border-radius: 1.4rem;
+  background: #fffdf8;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 1.2rem 1rem 1rem;
+}
+
+.theme .yes {
+  position: absolute;
+  top: 0.7rem;
+  left: 0.7rem;
+  width: 2.4rem;
+  height: 2.4rem;
+}
+
+.icons {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.4rem;
+  height: 8rem;
+}
+
+.icons .big {
+  height: 7.2rem;
+  object-fit: contain;
+}
+
+.icons .small {
+  height: 3.6rem;
+  object-fit: contain;
+}
+
+.titles {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.krl {
+  font-size: 1.25rem;
+}
+
+.ru {
+  color: #5c675f;
+}
+
+.map-scroll {
+  height: 100%;
+  overflow: auto;
+  padding: 0 12px;
+  background: #e7f2df;
+}
+
+.board {
+  width: min(100%, 42rem);
+  min-height: 100%;
+  margin: 0 auto;
+  overflow: hidden;
+  padding: 15vh 0;
+  background: #fff;
+}
+
+.sheet {
+  position: relative;
+  width: 100%;
+}
+
+.tile {
+  position: absolute;
+  height: auto;
+  pointer-events: none;
+  transform: translateY(var(--parallax-lag, 0px));
+}
+
+.trail {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.trail polyline {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.trail circle {
+  fill: rgba(255, 255, 255, 0.6);
+}
+
+.node {
+  position: absolute;
+  width: min(6.5rem, 15.5%);
+  height: auto;
+  aspect-ratio: 1;
+  margin: 0;
+  padding: 0.45rem;
+  border: 0.1rem solid rgba(158, 158, 168, 0.95);
+  border-radius: 50%;
+  background-color: #fff;
+  background-image:
+    radial-gradient(
+      circle closest-side at center,
+      color-mix(in srgb, var(--wash, #a6a6a6) 10%, transparent) 0 78%,
+      transparent 78%
+    ),
+    radial-gradient(
+      circle closest-side at center,
+      color-mix(in srgb, var(--wash, #a6a6a6) 18%, transparent) 0 100%,
+      transparent 100%
+    );
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+}
+
+.node:disabled {
+  cursor: default;
+}
+
+.node.locked {
+  filter: grayscale(1);
+}
+
+.node.invite {
+  animation: invite-glow 1.5s ease-in-out infinite;
+}
+
+@keyframes invite-glow {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0.35rem 0.08rem rgba(28, 158, 117, 0.42),
+      0 0 0.95rem 0.22rem rgba(28, 158, 117, 0.26);
+  }
+  50% {
+    box-shadow:
+      0 0 0.75rem 0.2rem rgba(28, 158, 117, 0.72),
+      0 0 1.55rem 0.42rem rgba(28, 158, 117, 0.46);
+  }
+}
+
+.node.done {
+  border-width: 0.18rem;
+  border-color: #2db848;
+}
+
+.node .icon {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.node .mark,
+.node .lock {
+  position: absolute;
+  width: 1.7rem;
+  height: 1.7rem;
+  right: 0.15rem;
+  bottom: 0.15rem;
+}
+
+.node .mark {
+  right: calc(0.15rem + 12px);
+  bottom: calc(0.15rem + 12px);
+}
+
+.match {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2rem;
+  width: min(100%, 50rem);
+  margin: 0 auto;
+  padding: 5rem 1.5rem 2rem;
+}
+
+.subject,
+.option {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+/* Kiosk: match subject FONT_XL = sp(36); option cards CARD_LABEL_FONT = sp(22).
+   Картинки match уже ограничены 22vh/16rem — кегль в rem, как sp на киоске. */
+.subject figcaption {
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+  text-transform: uppercase;
+  color: #000;
+}
+
+.option span {
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  text-transform: uppercase;
+  color: #1a1a1a;
+}
+
+.subject {
+  cursor: pointer;
+}
+
+.subject img {
+  width: min(22vh, 16rem);
+  height: min(22vh, 16rem);
+  object-fit: contain;
+  transition: transform 0.28s ease;
+}
+
+.subject img.enlarged {
+  transform: scale(1.22);
+}
+
+/* Kiosk MatchOptionCard = FlipCard: white plate + ink rim, unlike borderless drag. */
+.option {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  flex: 1 1 0;
+  width: auto;
+  max-width: 16.5rem;
+  height: min(34vh, 18.5rem);
+  margin: 0;
+  padding: 0.85rem 0.5rem 0.6rem;
+  border: 0.22rem solid #1a1c1e;
+  border-radius: 0.8rem;
+  background: #fff;
+  box-shadow: inset 0 0 0 0.08rem rgba(20, 20, 26, 0.18);
+  cursor: pointer;
+}
+
+.option .art {
+  width: 86%;
+  height: auto;
+  max-height: 74%;
+  flex: 1 1 auto;
+  min-height: 0;
+  object-fit: contain;
+  transition: transform 0.42s ease;
+}
+
+.option:disabled {
+  cursor: default;
+}
+
+.option .art.enlarged {
+  transform: scale(1.35);
+}
+
+.option .stamp {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.35rem;
+  width: 2.4rem;
+  height: 2.4rem;
+  z-index: 1;
+}
+
+.options {
+  display: flex;
+  gap: 1rem;
+  align-items: stretch;
+  justify-content: center;
+  width: min(100%, 50rem);
+}
+
+.explore {
+  height: 100%;
+  overflow: auto;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 1.4rem;
+  width: min(100%, 50rem);
+  margin: 0 auto;
+  padding: 6rem 1.5rem 2rem;
+  align-content: start;
+}
+
+.flip {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  border: 0.22rem solid #1a1c1e;
+  border-radius: 0.8rem;
+  background: #fff;
+  padding: 0.6rem;
+  cursor: pointer;
+  container-type: size;
+}
+
+.flip.locked {
+  opacity: 0.75;
+  cursor: default;
+}
+
+.flip-inner {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.3s ease;
+}
+
+.flip-inner.turned {
+  transform: rotateY(180deg);
+}
+
+.face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  backface-visibility: hidden;
+}
+
+.face.back {
+  transform: rotateY(180deg);
+}
+
+.face img {
+  width: 70%;
+  height: 70%;
+  object-fit: contain;
+  transition: transform 0.28s ease;
+}
+
+.face img.enlarged {
+  transform: scale(1.18);
+}
+
+/* Kiosk FlipCard: CARD_LABEL_FONT sp(22), height dp(52) at CARD_HEIGHT dp(360). */
+.face span {
+  font-size: max(1.375rem, 6.111cqh);
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  text-transform: uppercase;
+  color: #1a1a1a;
+}
+
+.flip .stamp {
+  position: absolute;
+  right: 0.4rem;
+  bottom: 0.4rem;
+  width: 2rem;
+  height: 2rem;
+}
+
+.drag {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 50rem);
+  margin: 0 auto;
+  padding: 5rem 1.2rem 1.2rem;
+  gap: 0.8rem;
+}
+
+.drag.top-minor .pieces {
+  flex: 0 0 28%;
+}
+
+.drag.top-minor .targets,
+.drag.top-major .pieces {
+  flex: 0 0 40%;
+}
+
+.drag.top-major .targets {
+  flex: 0 0 28%;
+}
+
+.drag.finish .pieces,
+.drag.finish .targets {
+  flex: 0 0 40%;
+}
+
+.band {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1rem;
+}
+
+.chip,
+.slot {
+  position: relative;
+  width: min(22vh, 11rem);
+  height: 100%;
+  max-height: 100%;
+  border: 0;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  cursor: grab;
+  container-type: size;
+}
+
+.slot {
+  cursor: pointer;
+}
+
+.chip img,
+.slot img {
+  width: 80%;
+  height: 70%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+/* Drag pieces: CARD_LABEL_FONT sp(22). Targets: FONT_LG sp(28). Finish: both sp(22). */
+.chip span,
+.drag.finish .slot span,
+.memory-card span:not(.shirt) {
+  font-size: max(1.375rem, 6.111cqh);
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  text-transform: uppercase;
+  color: #1a1a1a;
+}
+
+.drag:not(.finish) .slot span {
+  font-size: max(1.75rem, 7.778cqh);
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+  text-transform: uppercase;
+  color: #000;
+}
+
+.slot.hover img {
+  transform: scale(1.12);
+}
+
+.slot .park {
+  position: absolute;
+  right: 8%;
+  bottom: 18%;
+  width: 32%;
+  height: 32%;
+}
+
+.park-flyer {
+  position: fixed;
+  z-index: 6;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.memory {
+  height: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: auto;
+  align-content: start;
+  align-items: start;
+  gap: 0.8rem;
+  width: min(100%, 50rem);
+  margin: 0 auto;
+  padding: 6rem 1.5rem 1.5rem;
+  overflow: auto;
+}
+
+.memory-card {
+  border: 0.22rem solid #1a1c1e;
+  border-radius: 0.8rem;
+  background: #efe0c4;
+  width: 100%;
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  cursor: pointer;
+  container-type: size;
+}
+
+.memory-card.up,
+.memory-card.matched {
+  background: #fff;
+}
+
+.memory-card img {
+  width: 70%;
+  height: 60%;
+  object-fit: contain;
+}
+
+.shirt {
+  font-size: max(3.6rem, 16cqh);
+  font-weight: 700;
+  color: #5c4a32;
+}

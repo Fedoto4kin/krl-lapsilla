@@ -29,3 +29,7 @@ sources/
 
 # Web session progress (local / server data, not the repo)
 data/
+
+# Web client
+node_modules/
+web/dist/

@@ -2,12 +2,43 @@
 
 from __future__ import annotations
 
+import json
 import os
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 
+from core.paths import ASSETS_DIR
+from server.catalog import map_payload, menu_payload
+from server.drag_play import clear_runs as clear_drag
+from server.drag_play import drop_piece, start_drag
+from server.drag_play import drop_run as drop_drag
+from server.explore_play import clear_runs as clear_explore
+from server.explore_play import complete_explore, start_explore
+from server.explore_play import drop_run as drop_explore
+from server.finish_play import clear_runs as clear_finish
+from server.finish_play import drop_finish, flip_finish, start_finish
+from server.finish_play import drop_run as drop_finish_run
+from server.match_play import answer_match, start_match
+from server.match_play import clear_runs as clear_match
+from server.match_play import drop_run as drop_match
+from server.play_kit import PlayError
 from server.sessions import COOKIE, MAX_AGE, progress_for, resolve_sid
+
+
+def drop_run(sid: str) -> None:
+    drop_match(sid)
+    drop_explore(sid)
+    drop_drag(sid)
+    drop_finish_run(sid)
+
+
+def clear_all_runs() -> None:
+    clear_match()
+    clear_explore()
+    clear_drag()
+    clear_finish()
 
 app = FastAPI()
 
@@ -80,4 +111,123 @@ async def put_progress(request: Request):
 def reset_progress(request: Request):
     sid, minted = _session(request)
     progress_for(sid).reset_all()
+    drop_run(sid)
     return _respond(request, {"maps": {}}, sid=sid, minted=minted)
+
+
+async def _body(request: Request) -> dict:
+    raw = await request.body()
+    if not raw:
+        return {}
+    try:
+        document = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise PlayError(400, "invalid json") from exc
+    return document
+
+
+@app.get("/api/menu")
+def get_menu(request: Request):
+    sid, minted = _session(request)
+    body = menu_payload(progress_for(sid))
+    return _respond(request, body, sid=sid, minted=minted)
+
+
+@app.get("/api/maps/{map_id}")
+def get_map(request: Request, map_id: str):
+    sid, minted = _session(request)
+    body = map_payload(progress_for(sid), map_id)
+    if body is None:
+        return _respond(
+            request,
+            {"error": "unknown map"},
+            sid=sid,
+            minted=minted,
+            status_code=404,
+        )
+    return _respond(request, body, sid=sid, minted=minted)
+
+
+@app.post("/api/match/start")
+async def post_match_start(request: Request):
+    sid, minted = _session(request)
+    try:
+        body = start_match(sid, progress_for(sid), await _body(request))
+    except PlayError as exc:
+        return _respond(
+            request,
+            {"error": exc.message},
+            sid=sid,
+            minted=minted,
+            status_code=exc.status,
+        )
+    return _respond(request, body, sid=sid, minted=minted)
+
+
+@app.post("/api/match/answer")
+async def post_match_answer(request: Request):
+    sid, minted = _session(request)
+    try:
+        body = answer_match(sid, progress_for(sid), await _body(request))
+    except PlayError as exc:
+        return _respond(
+            request,
+            {"error": exc.message},
+            sid=sid,
+            minted=minted,
+            status_code=exc.status,
+        )
+    return _respond(request, body, sid=sid, minted=minted)
+
+
+async def _play(request: Request, handler):
+    sid, minted = _session(request)
+    try:
+        body = handler(sid, progress_for(sid), await _body(request))
+    except PlayError as exc:
+        return _respond(
+            request,
+            {"error": exc.message},
+            sid=sid,
+            minted=minted,
+            status_code=exc.status,
+        )
+    return _respond(request, body, sid=sid, minted=minted)
+
+
+@app.post("/api/explore/start")
+async def post_explore_start(request: Request):
+    return await _play(request, start_explore)
+
+
+@app.post("/api/explore/complete")
+async def post_explore_complete(request: Request):
+    return await _play(request, complete_explore)
+
+
+@app.post("/api/drag/start")
+async def post_drag_start(request: Request):
+    return await _play(request, start_drag)
+
+
+@app.post("/api/drag/drop")
+async def post_drag_drop(request: Request):
+    return await _play(request, drop_piece)
+
+
+@app.post("/api/finish/start")
+async def post_finish_start(request: Request):
+    return await _play(request, start_finish)
+
+
+@app.post("/api/finish/drop")
+async def post_finish_drop(request: Request):
+    return await _play(request, drop_finish)
+
+
+@app.post("/api/finish/flip")
+async def post_finish_flip(request: Request):
+    return await _play(request, flip_finish)
+
+
+app.mount("/assets", StaticFiles(directory=ASSETS_DIR), name="assets")

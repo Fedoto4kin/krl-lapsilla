@@ -4,7 +4,7 @@
 
 ## 1. Обзор
 
-Модульная образовательная платформа. Четыре опоры (сейчас все живут в Kivy-приложении `app/`):
+Модульная образовательная платформа. Четыре опоры (ядро в `core/`, Kivy в `app/`, веб-оболочка в `web/` + `server/`):
 
 - **Menus** — экраны навигации; главное меню и карта игр — из JSON
 - **Games** — переиспользуемые движки (`match`, `explore`, `drag_feed`, `pair_review`). Продуктовые имена узлов тропы: **карточки**, **3-к-1**, **3-к-2**, **3-к-3**, **карточки-память** — см. [`PRODUCT_BRIEF.md`](PRODUCT_BRIEF.md) § «Доменный язык игр»
@@ -16,7 +16,7 @@
 ### 1.1 Сборки и слои (целевое)
 
 Продуктовый канон: **kiosk** / **web** / **android** — [`BACKLOG.md`](BACKLOG.md) § «Три сборки», [`PRODUCT_BRIEF.md`](PRODUCT_BRIEF.md).  
-Сейчас дерево файлов ещё монолит `app/`; физический пакет `core/` — BACKLOG 3.14 (когда стартует web или сервисы перестанут тянуть Kivy).
+Пакет `core/` уже вынесен (BACKLOG 3.14): сервисы игр и прогресс без Kivy/DOM. Локальный web-MVP: Vue рисует экраны, FastAPI на `:8090` проверяет ходы.
 
 ```mermaid
 flowchart TB
@@ -30,8 +30,8 @@ flowchart TB
     screens[screens_widgets]
     kivyApp[GameApp_bootstrap]
   end
-  subgraph uiWeb [UI_Web_future]
-    webShell[Web_shell_VK_Yandex]
+  subgraph uiWeb [UI_Web]
+    webShell[Vue_shell_local]
   end
   profile --> services
   profile --> nav_rules
@@ -47,7 +47,7 @@ flowchart TB
 |------|------------|--------|
 | **Ядро** | `registry`, JSON configs/entities, сервисы match/explore/drag/pair_review/progress/audio (контракты), политика разблокировки карты, чтение BuildProfile | все три |
 | **UI Kivy** | `screens/`, `widgets/`, `main.py` bootstrap | **kiosk**, **android** (разный профиль, один движок) |
-| **UI Web** | отдельная оболочка (ещё нет) | **web** (VK / Яндекс / страница) |
+| **UI Web** | Vue 3 + Vite (`web/`), API в `server/` | **web** (локальная страница; VK / Яндекс / выкладка — позже) |
 
 **Граница:** сервисы не импортируют виджеты. Продуктовые отличия сборок — методы `app.profile` ([`app/builds/profile.py`](../app/builds/profile.py)), не `if KRL_KIOSK`. Новое отличие = метод на `BuildProfile`. Окно и ввод (fullscreen, cursor, `map_margin_left`) остаются в `runtime_settings`.
 
@@ -375,4 +375,4 @@ RELATION_MAP = {
 - `AudioService`: paplay/ogg; клипы из MHKK (курс «Miun harpaukšet karielan kieleh») — см. CONTENT_RULES
 - Прогресс узлов карты: `maps[map_id][node_id]` в `map_progress.json` (еда/дом/детёныши раздельно); `reset_all` / `reset_map`
 - Demo attract: только `KRL_KIOSK` — `DemoController` + `DemoBadge` (тропа food); кнопка на главном; web/android — нет (M1)
-- BuildProfile JSON / parental (web/android) / buildozer / web-UI — не начаты; kiosk admin PIN отклонён (лаунчер) — см. STATUS и BACKLOG
+- BuildProfile JSON / parental (web/android) / buildozer — не начаты; kiosk admin PIN отклонён (лаунчер) — см. STATUS и BACKLOG. Web-UI локально есть (Vue + FastAPI); выкладка на свой сервер — BACKLOG 3.13

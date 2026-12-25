@@ -28,7 +28,7 @@
 | BuildProfile (`kiosk` / `web` / `android`) | todo | BACKLOG 2.1; пока env `runtime_settings` (`KRL_KIOSK` и др.) |
 | Android (`android` profile) / buildozer | todo | план после пилота: [`PLAN_APK.md`](PLAN_APK.md); сборку не начинать |
 | Kiosk (`kiosk` profile, Linux/Android) | partial | idle (0.8); `KRL_KIOSK` → fullscreen + hide cursor; intro с атрибуциями+QR + бейдж 3+ (0.9); exclusive только с `KRL_FULLSCREEN_EXCLUSIVE=1`; Linux multi-app — sibling [`krl-kiosk-shell`](../../krl-kiosk-shell/) |
-| Web (`web` profile) / VK / Яндекс | todo | отдельная UI-оболочка над ядром; BACKLOG 3.10–3.13 |
+| Web (`web` profile) / VK / Яндекс | partial | локальный MVP: Vue + FastAPI, три темы и все механики тропы; выкладка на свой сервер и площадки — BACKLOG 3.13 / 3.11–3.12 |
 | Parental PIN (web/android) | todo | BACKLOG 2.7 / M3. Киоск: admin PIN **не делаем** — лаунчер `krl-kiosk-shell` (2.6 rejected) |
 | Intro (приветствие) | partial | холодный старт → `intro` у всех; футер+QR+3+ и CTA «Коснитесь экрана» только `KRL_KIOSK`; иначе без футера, CTA «Нажмите, чтобы начать» (до `KRL_BUILD`); android-фраза — в docs |
 | «Об приложении» / атрибуции в UI | partial | kiosk 0.9: атрибуции+QR на `intro` + бейдж 3+ (`KRL_KIOSK`); канон в `attributions.py`; web/android about — todo; Новак — `SHOW_NOVAK_LINE` pending |
@@ -51,7 +51,7 @@
 | Intro CTA | `KRL_KIOSK` → «Коснитесь…»; иначе «Нажмите…» | «Коснитесь экрана» | «Нажмите, чтобы начать» | «Коснитесь, чтобы начать» |
 | Прогресс web | local файл | local + idle reset | отдельно на площадке (`yandex:` / `vk:`) | local на устройстве |
 | Родительский / админ | нет | нет PIN — лаунчер shell | родительский раздел | родительский раздел |
-| UI | Kivy | Kivy | web-оболочка (позже) | Kivy |
+| UI | Kivy | Kivy | Vue локально (Vite + FastAPI) | Kivy |
 
 ## Темы контента
 
@@ -119,4 +119,4 @@ UX после альфы: U1/U1a done; U2 иконки карты (`*_reverse.pn
 - Озвучка: курс «Miun harpaukšet karielan kieleh» (диктор Ирина Комиссарова) → MHKK `miun-harpaukset` → `tools/import_audio_from_mhkk.py` → `assets/audio/` (см. CONTENT_RULES). Intro: холодный старт у всех; атрибуции на intro только при `KRL_KIOSK`
 - Пары eats: утка→`veziheinä`; курица→`šättä` (вместо бабочки/`kukkapölyne`)
 - Верно: random `hyvin`/`ka`/`da`/`verno`/`oigie`/`toži`/`moločča`; ошибка: random `ei`/`valehuš`/`hairahuš`
-- Продуктовые правила сборок — `app/builds/profile.py` (`KRL_BUILD` или `KRL_KIOSK`). JSON-конфиги сборок ещё нет. Next: about + U3 hints; web — свой сервер, потом площадки
+- Продуктовые правила сборок — `app/builds/profile.py` (`KRL_BUILD` или `KRL_KIOSK`). JSON-конфиги сборок ещё нет. Next: about + U3 hints; web — выкладка локальной страницы на свой сервер, потом площадки
