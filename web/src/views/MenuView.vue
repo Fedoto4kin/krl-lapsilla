@@ -9,7 +9,6 @@ const mode = ref(null)
 const restarting = ref(false)
 const switching = ref(false)
 
-const journey = computed(() => mode.value === "journey")
 const nextMode = computed(() =>
   mode.value === "overview" ? "journey" : "overview",
 )
@@ -77,7 +76,6 @@ async function restart() {
         {{ switchLabel }}
       </button>
       <button
-        v-if="journey"
         class="restart"
         type="button"
         :disabled="restarting"

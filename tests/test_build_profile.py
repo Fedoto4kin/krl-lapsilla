@@ -86,7 +86,7 @@ class BuildProfileMatrixTests(unittest.TestCase):
         self.assertTrue(unlock_free(web, MODE_OVERVIEW))
         self.assertTrue(writes_progress(kiosk, MODE_OVERVIEW))
         self.assertTrue(writes_progress(web, MODE_JOURNEY))
-        self.assertFalse(writes_progress(web, MODE_OVERVIEW))
+        self.assertTrue(writes_progress(web, MODE_OVERVIEW))
 
 
 class CurrentProfileTests(unittest.TestCase):

@@ -138,7 +138,7 @@ app.enter_main_menu()      # intro → карусель; web/android без ре
 
 Холодный старт всегда `intro` (пустой nav). `attract_home_screen()` / `go_home` / idle → `profile.home_screen()` (киоск: intro; web/android: `main_menu`).
 
-`app.profile` выбирается в `GameApp.build()` (`current_profile()`). Экраны зовут `app_profile()`, не сравнивают env. Киоск: свободная карта, без рецентра после Next, demo, футер intro, idle по умолчанию. Web/android (`theme_gates`): после intro режим `journey` или `overview` в `play_mode.json`; Путешествие пишет прогресс, держит узлы по цепочке и открывает следующую тему только после `theme_done` предыдущей; Открытая карта (`overview`) открывает все catalog-enabled узлы и темы и не вызывает `mark_started` / `mark_done`. Переключение сейчас — временная кнопка на главном меню; целевое место — родительский раздел (BACKLOG 2.7) вместе со сбросом прогресса. Рецентр на invite после Next; галочка на полностью пройденной теме и пульс Back только на её карте. Без demo и без футера. `KRL_IDLE=0` гасит заставку на киоске; на web/android idle не включается. `map_margin_left()` / `KIOSK_SHELL_TAB_PX` — левый inset карты под EdgeTab (только `KRL_KIOSK`, это хром окна). `IdleService`: touch/key и навигация сбрасывают таймер; робот сам не стартует.
+`app.profile` выбирается в `GameApp.build()` (`current_profile()`). Экраны зовут `app_profile()`, не сравнивают env. Киоск: свободная карта, без рецентра после Next, demo, футер intro, idle по умолчанию. Web/android (`theme_gates`): после intro режим `journey` или `overview` в `play_mode.json`; оба режима пишут прогресс (`mark_started` / `mark_done`); Путешествие держит узлы по цепочке и открывает следующую тему только после `theme_done` предыдущей; Открытая карта (`overview`) открывает все catalog-enabled узлы и темы, отмечает пройденные и подсвечивает следующий рекомендованный invite-волной. Переключение сейчас — временная кнопка на главном меню; целевое место — родительский раздел (BACKLOG 2.7) вместе со сбросом прогресса. Рецентр на invite после Next; галочка на полностью пройденной теме и пульс Back только на её карте. Без demo и без футера. `KRL_IDLE=0` гасит заставку на киоске; на web/android idle не включается. `map_margin_left()` / `KIOSK_SHELL_TAB_PX` — левый inset карты под EdgeTab (только `KRL_KIOSK`, это хром окна). `IdleService`: touch/key и навигация сбрасывают таймер; робот сам не стартует.
 
 **Web-площадки (канон, SDK позже):** свой сервер → затем Яндекс/VK. Прогресс **по площадкам отдельно** (один человек в Яндексе и VK = два клиента). Киоск/Android — один локальный прогресс. Площадка даёт iframe + user id; игровой прогресс ведёт наше ядро. Контракт на потом: `PlayerIdentity` + `ProgressStore` (BACKLOG 3.15).
 
@@ -151,7 +151,7 @@ app.enter_main_menu()      # intro → карусель; web/android без ре
 ```
 intro → mode_select (web/android, если режим ещё не выбран) → main_menu
 main_menu                    # configs/menus/main_menu.json; locked-тема не открывается
-                             # web + Путешествие: «Начать заново» сбрасывает прогресс, режим остаётся
+                             # web: «Начать заново» сбрасывает прогресс, режим остаётся
   └─ action "menu" → game_select + start_with_config(map)
        ├─ action "explore" → go_to("explore")
        ├─ action "match"|"game" → match_game.start_with_config(cfg) → go_to("match_game")

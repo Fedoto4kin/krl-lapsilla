@@ -58,9 +58,8 @@ def unlock_free(profile, mode: str | None) -> bool:
 
 
 def writes_progress(profile, mode: str | None) -> bool:
-    if not uses_play_modes(profile):
-        return True
-    return mode != MODE_OVERVIEW
+    """Every play mode persists progress (like kiosk), even when unlocked."""
+    return True
 
 
 def theme_open(progress, mode: str | None, map_id: str | None, rows: list, profile) -> bool:

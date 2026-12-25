@@ -450,7 +450,7 @@ class SessionServerTests(unittest.TestCase):
         other = self.right.get("/api/play-mode")
         self.assertIsNone(other.json()["mode"])
 
-    def test_overview_opens_any_theme_and_does_not_write_progress(self):
+    def test_overview_opens_any_theme_and_writes_progress_like_kiosk(self):
         chosen = self.left.put("/api/play-mode", json={"mode": "overview"})
         self.assertEqual(chosen.status_code, 200, chosen.text)
         menu = self.left.get("/api/menu").json()["themes"]
@@ -458,22 +458,55 @@ class SessionServerTests(unittest.TestCase):
         home = self.left.get("/api/maps/home")
         self.assertEqual(home.status_code, 200, home.text)
         nodes = home.json()["nodes"]
-        match = next(node for node in nodes if node["id"] == "match")
-        self.assertTrue(match["playable"])
+        self.assertTrue(all(node["playable"] for node in nodes))
+        explore = next(node for node in nodes if node["id"] == "explore")
+        self.assertTrue(explore["invite"])
+
         started = self.left.post(
             "/api/explore/start",
             json={"map_id": "home", "node_id": "explore"},
         )
         self.assertEqual(started.status_code, 200, started.text)
+        self.assertEqual(
+            self.left.get("/api/progress").json()["maps"]["home"]["explore"],
+            "in_progress",
+        )
         required = [
             card["id"] for card in started.json()["cards"] if not card["locked"]
         ]
         done = self.left.post("/api/explore/complete", json={"opened": required})
         self.assertEqual(done.status_code, 200, done.text)
-        self.assertEqual(self.left.get("/api/progress").json(), {"maps": {}})
-        food = self.left.get("/api/maps/food").json()["nodes"]
-        food_match = next(node for node in food if node["id"] == "match")
-        self.assertTrue(food_match["playable"])
+        self.assertEqual(
+            self.left.get("/api/progress").json()["maps"]["home"]["explore"],
+            "done",
+        )
+        after = self.left.get("/api/maps/home").json()["nodes"]
+        by_id = {node["id"]: node for node in after}
+        self.assertTrue(by_id["explore"]["done"])
+        self.assertFalse(by_id["explore"]["invite"])
+        self.assertTrue(by_id["match"]["invite"])
+        self.assertTrue(all(node["playable"] for node in after))
+
+        # Completing an out-of-order node marks it done without blocking
+        # or losing the recommended next invite (first not-done in trail order).
+        food_match = self.left.post(
+            "/api/match/start",
+            json={
+                "config": "games/food_match.json",
+                "map_id": "food",
+                "node_id": "match",
+            },
+        )
+        self.assertEqual(food_match.status_code, 200, food_match.text)
+        self._finish(self.left, food_match.json()["round"])
+        food_nodes = {
+            node["id"]: node
+            for node in self.left.get("/api/maps/food").json()["nodes"]
+        }
+        self.assertTrue(food_nodes["match"]["done"])
+        self.assertTrue(food_nodes["explore"]["invite"])
+        self.assertFalse(food_nodes["match"]["invite"])
+        self.assertTrue(all(node["playable"] for node in food_nodes.values()))
 
     def test_journey_writes_progress_and_unlocks_the_next_theme(self):
         chosen = self.left.put("/api/play-mode", json={"mode": "journey"})
