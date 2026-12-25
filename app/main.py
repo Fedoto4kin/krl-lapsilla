@@ -53,6 +53,7 @@ from navigation.stack import NavigationStack
 from registry import ENTITY_FILES, RELATION_MAP
 from core.play_mode import (
     load_mode,
+    progress_filename,
     save_mode,
     unlock_free,
     uses_play_modes,
@@ -156,11 +157,10 @@ class GameApp(App):
                 f"match_hide.json has unknown relations: {sorted(unknown)}"
             )
         self.audio = AudioService(ASSETS_DIR)
-        progress_path = os.path.join(self.user_data_dir, "map_progress.json")
-        self.progress = ProgressService(progress_path)
+        self.profile = current_profile()
         self.play_mode_path = os.path.join(self.user_data_dir, "play_mode.json")
         self.play_mode = load_mode(self.play_mode_path)
-        self.profile = current_profile()
+        self.progress = self._open_progress()
         self.demo = (
             DemoController(self) if self.profile.demo_enabled() else None
         )
@@ -390,8 +390,14 @@ class GameApp(App):
     def records_progress(self) -> bool:
         return writes_progress(self.profile, self.play_mode)
 
+    def _open_progress(self) -> ProgressService:
+        filename = progress_filename(self.profile, self.play_mode)
+        return ProgressService(os.path.join(self.user_data_dir, filename))
+
     def set_play_mode(self, mode: str) -> None:
         self.play_mode = save_mode(self.play_mode_path, mode)
+        self.progress = self._open_progress()
+        self.progress_ctx = None
 
     def mark_progress_started(self):
         ctx = self.progress_ctx

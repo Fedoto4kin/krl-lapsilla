@@ -508,6 +508,83 @@ class SessionServerTests(unittest.TestCase):
         self.assertFalse(food_nodes["match"]["invite"])
         self.assertTrue(all(node["playable"] for node in food_nodes.values()))
 
+    def test_overview_and_journey_keep_separate_progress_stores(self):
+        # Play in Open Map: complete food/explore and home/explore.
+        self.left.put("/api/play-mode", json={"mode": "overview"})
+        for map_id in ("food", "home"):
+            body = self._explore_start(self.left, map_id=map_id)
+            required = [
+                card["id"] for card in body["cards"] if not card["locked"]
+            ]
+            done = self.left.post(
+                "/api/explore/complete", json={"opened": required}
+            )
+            self.assertEqual(done.status_code, 200, done.text)
+
+        overview_progress = self.left.get("/api/progress").json()["maps"]
+        self.assertEqual(overview_progress["food"]["explore"], "done")
+        self.assertEqual(overview_progress["home"]["explore"], "done")
+
+        # Start another run in overview, then switch to journey: active run is
+        # dropped and journey has its own untouched (empty) progress store.
+        started_before_switch = self._explore_start(self.left, map_id="baby")
+        req_baby = [
+            card["id"]
+            for card in started_before_switch["cards"]
+            if not card["locked"]
+        ]
+        self.left.put("/api/play-mode", json={"mode": "journey"})
+        stale = self.left.post(
+            "/api/explore/complete", json={"opened": req_baby}
+        )
+        self.assertEqual(stale.status_code, 409)
+        self.assertEqual(self.left.get("/api/progress").json(), {"maps": {}})
+        self.assertEqual(self.left.get("/api/maps/home").status_code, 403)
+        food_journey = {
+            node["id"]: node
+            for node in self.left.get("/api/maps/food").json()["nodes"]
+        }
+        self.assertFalse(food_journey["explore"]["done"])
+        self.assertTrue(food_journey["explore"]["invite"])
+        self.assertFalse(food_journey["match"]["playable"])
+
+        # Complete food/explore in journey, then reset journey progress.
+        j_body = self._explore_start(self.left, map_id="food")
+        j_req = [card["id"] for card in j_body["cards"] if not card["locked"]]
+        self.assertEqual(
+            self.left.post(
+                "/api/explore/complete", json={"opened": j_req}
+            ).status_code,
+            200,
+        )
+        self.assertEqual(
+            self.left.get("/api/progress").json(),
+            {"maps": {"food": {"explore": "done"}}},
+        )
+        self.assertEqual(
+            self.left.post("/api/progress/reset").json(), {"maps": {}}
+        )
+
+        # Switching back to Open Map restores the untouched overview progress.
+        self.left.put("/api/play-mode", json={"mode": "overview"})
+        restored = self.left.get("/api/progress").json()["maps"]
+        self.assertEqual(restored["food"]["explore"], "done")
+        self.assertEqual(restored["home"]["explore"], "done")
+        self.assertEqual(restored["baby"]["explore"], "in_progress")
+
+        # Seed Journey again, reset Open Map, and verify Journey stays intact.
+        self.left.put("/api/play-mode", json={"mode": "journey"})
+        self._seed(self.left, {"food": {"explore": "done"}})
+        self.left.put("/api/play-mode", json={"mode": "overview"})
+        self.assertEqual(
+            self.left.post("/api/progress/reset").json(), {"maps": {}}
+        )
+        self.left.put("/api/play-mode", json={"mode": "journey"})
+        self.assertEqual(
+            self.left.get("/api/progress").json(),
+            {"maps": {"food": {"explore": "done"}}},
+        )
+
     def test_journey_writes_progress_and_unlocks_the_next_theme(self):
         chosen = self.left.put("/api/play-mode", json={"mode": "journey"})
         self.assertEqual(chosen.status_code, 200, chosen.text)

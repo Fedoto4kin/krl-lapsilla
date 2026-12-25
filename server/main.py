@@ -161,6 +161,7 @@ async def put_play_mode(request: Request):
             status_code=400,
         )
     save_mode(mode_path(sid), mode)
+    drop_run(sid)
     return _respond(request, {"mode": mode}, sid=sid, minted=minted)
 
 

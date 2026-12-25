@@ -11,6 +11,9 @@ MODE_JOURNEY = "journey"
 MODE_OVERVIEW = "overview"
 VALID_MODES = frozenset({MODE_JOURNEY, MODE_OVERVIEW})
 
+PROGRESS_FILE_DEFAULT = "map_progress.json"
+PROGRESS_FILE_OVERVIEW = "map_progress_overview.json"
+
 
 def normalize_mode(value) -> str | None:
     if isinstance(value, str) and value in VALID_MODES:
@@ -60,6 +63,17 @@ def unlock_free(profile, mode: str | None) -> bool:
 def writes_progress(profile, mode: str | None) -> bool:
     """Every play mode persists progress (like kiosk), even when unlocked."""
     return True
+
+
+def progress_filename(profile, mode: str | None) -> str:
+    """Filename for the active progress store.
+
+    Kiosk keeps a single store. Web and android keep Journey and Open Map
+    in separate files so switching modes never mixes or resets the other trail.
+    """
+    if uses_play_modes(profile) and mode == MODE_OVERVIEW:
+        return PROGRESS_FILE_OVERVIEW
+    return PROGRESS_FILE_DEFAULT
 
 
 def theme_open(progress, mode: str | None, map_id: str | None, rows: list, profile) -> bool:

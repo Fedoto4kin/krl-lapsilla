@@ -21,6 +21,9 @@ from builds.profile import (  # noqa: E402
 from core.play_mode import (  # noqa: E402
     MODE_JOURNEY,
     MODE_OVERVIEW,
+    PROGRESS_FILE_DEFAULT,
+    PROGRESS_FILE_OVERVIEW,
+    progress_filename,
     unlock_free,
     uses_play_modes,
     writes_progress,
@@ -87,6 +90,21 @@ class BuildProfileMatrixTests(unittest.TestCase):
         self.assertTrue(writes_progress(kiosk, MODE_OVERVIEW))
         self.assertTrue(writes_progress(web, MODE_JOURNEY))
         self.assertTrue(writes_progress(web, MODE_OVERVIEW))
+        self.assertEqual(
+            progress_filename(kiosk, MODE_OVERVIEW), PROGRESS_FILE_DEFAULT
+        )
+        self.assertEqual(
+            progress_filename(web, None), PROGRESS_FILE_DEFAULT
+        )
+        self.assertEqual(
+            progress_filename(web, MODE_JOURNEY), PROGRESS_FILE_DEFAULT
+        )
+        self.assertEqual(
+            progress_filename(web, MODE_OVERVIEW), PROGRESS_FILE_OVERVIEW
+        )
+        self.assertEqual(
+            progress_filename(android, MODE_OVERVIEW), PROGRESS_FILE_OVERVIEW
+        )
 
 
 class CurrentProfileTests(unittest.TestCase):

@@ -7,6 +7,8 @@ import re
 import secrets
 from pathlib import Path
 
+from core.play_mode import load_mode, progress_filename
+from core.profile import current_profile
 from core.progress_service import ProgressService
 
 COOKIE = "krl_sid"
@@ -48,8 +50,10 @@ def _session_dir(sid: str) -> Path:
     return folder
 
 
-def progress_for(sid: str) -> ProgressService:
-    return ProgressService(str(_session_dir(sid) / "map_progress.json"))
+def progress_for(sid: str, mode: str | None = None) -> ProgressService:
+    resolved = mode if mode is not None else load_mode(mode_path(sid))
+    filename = progress_filename(current_profile(), resolved)
+    return ProgressService(str(_session_dir(sid) / filename))
 
 
 def mode_path(sid: str) -> str:
