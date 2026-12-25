@@ -269,7 +269,7 @@ RELATION_MAP = {
   direction: `forward` если `(entity_type, option_type) == RELATION_MAP[key]`, иначе `reverse`
 - `"explore"` → `ExploreService(subject, relations, relation_key, related)`
 - `"drag_feed"` → `DragFeedService(...)`
-- `"pair_review"` → `PairReviewService(subject, related, relations, relation_key)`
+- `"pair_review"` → `PairReviewService(..., hides=)`
 - Незагруженный пул → явный `ValueError`
 
 ### MatchService
@@ -322,7 +322,7 @@ RELATION_MAP = {
 
 Ключи отношений: `eats`, `home`, `baby`. `null` = пара ещё не задана.
 
-Спорные пары, которые match не показывает ни в одну сторону, — `assets/data/match_hide.json`: списки `[животное, related]` по ключу отношения. Канон туда не входит. Explore файл не читает.
+Спорные пары, которые нельзя показывать рядом, — `assets/data/match_hide.json`: списки `[животное, related]` по ключу отношения. Канон туда не входит. Match не кладёт такую пару в варианты. Drag и финал не сажают на одну страницу животных, у которых канон одного спрятан у другого. Explore файл не читает.
 
 ## 7. Виджеты (кратко)
 

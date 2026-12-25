@@ -84,6 +84,7 @@ def _build_service(cfg: dict) -> tuple[PairReviewService, str]:
         relations=load_data("relation.json"),
         relation_key=cfg["relation_key"],
         batch_size=int(cfg.get("batch_size") or 3),
+        hides=load_data("match_hide.json").get(cfg["relation_key"]) or [],
     )
     service.filter_voiced(
         has_subject=lambda eid: has_clip(subject_type, eid),

@@ -78,6 +78,13 @@ def _load_relation_bundle(relation_key: str):
     return animals, related, relations
 
 
+def _load_hides(relation_key: str):
+    data = APP_ROOT / "assets" / "data"
+    return json.loads((data / "match_hide.json").read_text(encoding="utf-8")).get(
+        relation_key
+    ) or []
+
+
 class TestPairVoiceContract(unittest.TestCase):
     def test_correct_join_is_animal_then_related_without_praise(self):
         steps = correct_join_audio_steps("cat", "milk")
@@ -210,6 +217,55 @@ class TestPairReviewRounds(unittest.TestCase):
         seen = [animal for rnd in rounds for animal in rnd["animals"]]
         self.assertEqual(len(seen), 3)
         self.assertTrue(set(seen) <= set(subjects))
+
+    def test_food_finish_keeps_hen_off_grain_pages(self):
+        """Hen also fits grain; mouse's grain must not share her assemble page."""
+        animals, foods, relations = _load_relation_bundle("eats")
+        hides = _load_hides("eats")
+        self.assertIn(["hen", "grain"], hides)
+        svc = PairReviewService(
+            animals, foods, relations, "eats", batch_size=3, hides=hides
+        )
+        self.assertTrue(svc._conflicts_with_picked("hen", ["mouse"]))
+        self.assertTrue(svc._conflicts_with_picked("mouse", ["hen"]))
+        for _ in range(80):
+            svc.reset()
+            rounds = _drain(svc, 3)
+            self.assertGreaterEqual(len(rounds), 1)
+            for rnd in rounds:
+                self.assertEqual(len(rnd["animals"]), 3)
+                animals_on_page = set(rnd["animals"])
+                foods_on_page = set(rnd["options"])
+                self.assertFalse({"cow", "hen", "mouse"} <= animals_on_page, rnd)
+                self.assertFalse(
+                    "hen" in animals_on_page and "grain" in foods_on_page,
+                    rnd,
+                )
+                for animal in rnd["animals"]:
+                    hidden = svc._hide_related.get(animal, set())
+                    others = foods_on_page - {rnd["mapping"][animal]}
+                    self.assertFalse(hidden & others, rnd)
+
+    def test_home_finish_keeps_pike_off_duck_pages(self):
+        animals, homes, relations = _load_relation_bundle("home")
+        hides = _load_hides("home")
+        svc = PairReviewService(
+            animals, homes, relations, "home", batch_size=3, hides=hides
+        )
+        self.assertTrue(svc._conflicts_with_picked("pike", ["duck"]))
+        self.assertTrue(svc._conflicts_with_picked("duck", ["pike"]))
+        for _ in range(80):
+            svc.reset()
+            rounds = _drain(svc, 3)
+            self.assertGreaterEqual(len(rounds), 1)
+            for rnd in rounds:
+                self.assertEqual(len(rnd["animals"]), 3)
+                self.assertFalse({"pike", "duck"} <= set(rnd["animals"]), rnd)
+                homes_on_page = set(rnd["options"])
+                for animal in rnd["animals"]:
+                    hidden = svc._hide_related.get(animal, set())
+                    others = homes_on_page - {rnd["mapping"][animal]}
+                    self.assertFalse(hidden & others, rnd)
 
     def test_filter_voiced_drops_a_silent_side(self):
         svc = PairReviewService(SUBJECTS, RELATED, RELATIONS, "eats")

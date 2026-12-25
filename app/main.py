@@ -286,6 +286,7 @@ class GameApp(App):
                 related_entities=related,
                 relations=self.relations,
                 relation_key=relation_key,
+                hides=hides,
             ),
         }
         try:

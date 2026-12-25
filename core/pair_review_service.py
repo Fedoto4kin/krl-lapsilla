@@ -138,6 +138,8 @@ class PairReviewService:
 
     Each page has exactly ``batch_size`` animals (or is dropped). A random
     leftover shorter than ``batch_size`` is cut off, not carried forward.
+    Hide pairs from ``match_hide.json`` keep two animals off one page when
+    one animal's canonical related id would also read as true for the other.
     """
 
     def __init__(
@@ -147,6 +149,7 @@ class PairReviewService:
         relations,
         relation_key,
         batch_size=3,
+        hides=None,
     ):
         if batch_size < 1:
             raise ValueError("batch_size must be >= 1")
@@ -155,6 +158,7 @@ class PairReviewService:
         self.relations = relations
         self.relation_key = relation_key
         self.batch_size = batch_size
+        self._hide_related = {}
         self.sequence = [
             entity
             for entity, rel in relations.items()
@@ -162,10 +166,42 @@ class PairReviewService:
             and entity in subject_entities
             and rel.get(relation_key) in related_entities
         ]
+        self._load_hides(hides or [])
         self._deck = []
         self._pages = None
         self._rounds_done = 0
         self.reset()
+
+    def _load_hides(self, hides):
+        if not isinstance(hides, list):
+            raise ValueError(
+                f"hides for {self.relation_key!r} must be a list of [animal, related]"
+            )
+        seen = set()
+        for pair in hides:
+            if (
+                not isinstance(pair, (list, tuple))
+                or len(pair) != 2
+                or not all(isinstance(item, str) for item in pair)
+            ):
+                raise ValueError(
+                    f"hide pair must be [animal, related], got {pair!r}"
+                )
+            animal, related = pair
+            if (animal, related) in seen:
+                continue
+            seen.add((animal, related))
+            if animal not in self.subject_entities:
+                continue
+            if related not in self.related_entities:
+                continue
+            canonical = (self.relations.get(animal) or {}).get(self.relation_key)
+            if related == canonical:
+                raise ValueError(
+                    f"hide pair [{animal!r}, {related!r}] "
+                    f"is the canonical {self.relation_key!r} pair"
+                )
+            self._hide_related.setdefault(animal, set()).add(related)
 
     @property
     def rounds_done(self):
@@ -190,46 +226,55 @@ class PairReviewService:
     def _related_of(self, animal):
         return self.relations[animal][self.relation_key]
 
-    def _take_unique_from(self, deck, size):
-        """Pop up to ``size`` animals whose related ids differ.
+    def _conflicts_with_picked(self, animal, picked):
+        """Shared related or a hide that makes another pair look true."""
+        related = self._related_of(animal)
+        animal_hide = self._hide_related.get(animal, ())
+        for other in picked:
+            other_related = self._related_of(other)
+            if related == other_related:
+                return True
+            if related in self._hide_related.get(other, ()):
+                return True
+            if other_related in animal_hide:
+                return True
+        return False
+
+    def _take_compatible_from(self, deck, size):
+        """Deal ``size`` animals whose canonical pairs do not clash.
 
         A shared related id cannot sit on one page: the child could not
-        tell the two slots apart. Skipped animals go back on the deck.
+        tell the two slots apart. A hide clash is the same problem: hen
+        would also accept grain sitting next to mouse. Reshuffle retries
+        cover an unlucky greedy order. Animals that do not fit stay for
+        a later page.
         """
-        need = min(size, len(deck))
-        if need < 1:
+        if len(deck) < size:
             return None, deck
-        picked = []
-        used = set()
-        skipped = []
-        while deck and len(picked) < need:
-            animal = deck.pop()
-            related = self._related_of(animal)
-            if related in used:
-                skipped.append(animal)
-                continue
-            used.add(related)
-            picked.append(animal)
-        if skipped:
-            deck.extend(skipped)
-        if not picked:
-            return None, deck
-        return picked, deck
-
-    def _drop_short_tail(self, pages):
-        """Cut a last page that did not fill ``batch_size``."""
-        if pages and len(pages[-1]) < self.batch_size:
-            pages.pop()
+        for _ in range(max(1, len(deck))):
+            random.shuffle(deck)
+            picked = []
+            skipped = []
+            for animal in deck:
+                if len(picked) < size and not self._conflicts_with_picked(
+                    animal, picked
+                ):
+                    picked.append(animal)
+                else:
+                    skipped.append(animal)
+            if len(picked) == size:
+                return picked, skipped
+            deck = picked + skipped
+        return None, deck
 
     def _build_pages(self):
         deck = list(self._deck)
         pages = []
-        while deck:
-            page, deck = self._take_unique_from(deck, self.batch_size)
+        while len(deck) >= self.batch_size:
+            page, deck = self._take_compatible_from(deck, self.batch_size)
             if not page:
                 break
             pages.append(page)
-        self._drop_short_tail(pages)
         self._pages = pages
 
     def new_round(self, batch_size=None):
