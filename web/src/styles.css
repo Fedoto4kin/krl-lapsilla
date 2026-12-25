@@ -241,7 +241,7 @@ button {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: calc(100% + 0.4rem);
+  top: calc(100% + 0.4rem);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1287,6 +1287,7 @@ button {
 
   .theme-trail {
     position: static;
+    order: 2;
     width: 100%;
     height: 2.35rem;
     gap: 0.9rem;
