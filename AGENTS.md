@@ -36,6 +36,7 @@
     - Круглый `MapNode.collide_point` не возвращать: ломает release внутри ScrollView; AABB + `separate_node_positions`.
     - `separate_node_positions`: после clamp продолжать разведение; узел у края отдаёт щель соседу (не «half-nudge», который съедает clamp). Под `KRL_KIOSK` — `margin_left=map_margin_left()` / `KIOSK_SHELL_TAB_PX` (42), чтобы AABB не уходили под EdgeTab shell. Тесты: `tests/test_map_node_hit.py` (в т.ч. киоск-разрешения).
 11. **Линтер** — после правок Python: `ruff check app tests tools` из корня (конфиг `pyproject.toml`, пакет в `requirements-dev.txt`). `E402` в `app/main.py` не «чинить»: `apply_input_config()` обязан выполниться до импорта `Window`.
+12. **Web-картинки (правило двух экземпляров)** — при добавлении, замене или удалении любого PNG в `app/assets/images/` обязательно синхронизировать зеркало `app/assets_web/images/**/*.webp` командой `.venv/bin/python tools/build_web_assets.py --clean` (проверка: `--check` и `tests/test_web_assets.py`). См. [`docs/ART_GUIDE.md`](docs/ART_GUIDE.md).
 
 ## Что можно без нового Python
 
@@ -44,7 +45,7 @@
 | Новый match в теме «еда» | JSON в `configs/games/` + кнопка в menu map (`action: "match"`) |
 | Новый узел на карте (stub/match/explore) | Правка `configs/menus/*.json` |
 | Подключить тему home/baby (данные готовы) | entities JSON + menu map + правка `main_menu.json` |
-| Новые животные/еда (если лексика согласована) | `assets/data/*.json` + картинки |
+| Новые животные/еда (если лексика согласована) | `assets/data/*.json` + PNG в `assets/images/` + `tools/build_web_assets.py --clean` |
 
 ## Что требует Python
 

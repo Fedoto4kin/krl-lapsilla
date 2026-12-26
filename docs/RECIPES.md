@@ -41,7 +41,7 @@ Drag-and-drop: `action: "drag_feed"`. Тот же экран/сервис; на�
 ## R2. Новая сущность в теме «еда»
 
 1. Согласовать `krl` по [`CONTENT_RULES.md`](CONTENT_RULES.md).
-2. Добавить PNG в `assets/images/animals/` или `food/`.
+2. Добавить мастер PNG в `app/assets/images/animals/` или `food/` и пересобрать web-копии (`.venv/bin/python tools/build_web_assets.py --clean`).
 3. Запись в `entities_animals.json` или `entities_food.json`.
 4. Связь в `relation.json` (`eats`: id еды).
 5. Проверить match и explore.
@@ -53,7 +53,7 @@ Drag-and-drop: `action: "drag_feed"`. Тот же экран/сервис; на�
 `RELATION_MAP` / `ENTITY_FILES` уже знают `home`/`baby`. MainMenu ведёт на stub.
 
 1. Создать `assets/data/entities_home.json` или `entities_baby.json` (схема entities).
-2. Положить картинки в `assets/images/home/` или `baby/`.
+2. Положить мастер PNG в `app/assets/images/home/` или `baby/` и обновить web-копии (`tools/build_web_assets.py --clean`).
 3. Заполнить `home` / `baby` в `relation.json` (не `null`).
 4. Убедиться, что тип есть в `ENTITY_FILES` в [`app/registry.py`](../app/registry.py) (уже есть) — файл подхватится при старте.
 5. Создать `configs/menus/home_games_map.json` (или baby) по образцу food map.
@@ -134,7 +134,7 @@ Drag-and-drop: `action: "drag_feed"`. Тот же экран/сервис; на�
 - [ ] Навигация только через `go_to` / `go_back`
 - [ ] Конфиги валидный JSON (без trailing comma)
 - [ ] Все id в `relation.json` существуют в entities
-- [ ] Картинки по путям из JSON на месте
+- [ ] Картинки по путям из JSON на месте, web-копии синхронизированы (`tools/build_web_assets.py --check`)
 - [ ] Карельские формы не выдуманы
 - [ ] `STATUS.md` обновлён, если менялся scope фичи
 - [ ] Не закоммичены venv / секреты

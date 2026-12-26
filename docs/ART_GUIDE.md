@@ -193,12 +193,19 @@ Hit-зона — квадрат `2×UIStyle.node_radius()` (доля ширин�
 
 ## Техтребования к файлам
 
-| Параметр | Значение |
-|----------|----------|
-| Формат | PNG, RGBA |
-| Размер | ориентир **~1024 px** по длинной стороне |
-| Пути | `assets/images/animals/`, `food/`, `home/`, `baby/`, `common/`, `ui/` |
-| Ссылка в JSON | путь относительно `app/` (см. метки ниже) |
+Каждое растровое изображение хранится в **двух экземплярах** (единый источник правды — мастер PNG, web-экземпляр собирается скриптом):
+
+| Экземпляр | Путь | Формат и размер | Назначение |
+|-----------|------|-----------------|------------|
+| **Мастер** | `app/assets/images/{animals,food,home,baby,common,ui}/*.png` | PNG RGBA, ориентир **~1024 px** по длинной стороне | Киоск, Android, fallback |
+| **Web-копия** | `app/assets_web/images/.../*.webp` | WebP RGBA (карточки ≤ 512 px q=82, широкие баннеры ≤ 1400 px q=85, мелкий line-art без уменьшения) | Веб-версия (nginx прозрачно отдаёт по `Accept: image/webp`) |
+
+- Ссылка в JSON: всегда путь на мастер относительно `app/` (`assets/images/…/*.png`, см. метки ниже). Менять пути в JSON/Vue под `.webp` не нужно.
+- Генерация и синхронизация web-экземпляров после добавления или замены любого PNG:
+  ```bash
+  .venv/bin/python tools/build_web_assets.py --tracked --clean
+  ```
+  (для локально добавленного, ещё не проиндексированного в git PNG — без `--tracked`). Проверка синхронности: `--check` и тест `tests/test_web_assets.py`.
 
 ### Метки имён (что менять)
 
@@ -278,6 +285,7 @@ Negative UI: `watercolor wash, photorealistic, thick shading, dense pattern, UI 
 8. [ ] Старый `{id}.stub.png` убран; копия в `art_refs/card_pilot_{id}.png`
 9. [ ] Для исключений (`water_grass`, `grain`, …) — сверка с таблицей выше
 10. [ ] При новом стороннем источнике — атрибуция
+11. [ ] Сгенерирована/обновлена web-копия в `app/assets_web/images/` (`.venv/bin/python tools/build_web_assets.py --clean`) и проходит `tests/test_web_assets.py`
 
 ---
 
